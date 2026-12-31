@@ -1,0 +1,144 @@
+{
+  "name": "plan118",
+  "productName": "Plan118",
+  "version": "1.0.0",
+  "description": "Einsatzplanung für Schweizer Feuerwehren",
+  "license": "AGPL-3.0-only",
+  "author": {
+    "name": "Patrick Joss",
+    "email": "patjoss@users.noreply.github.com"
+  },
+  "homepage": "https://plan118.ch",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/patjoss/Plan118.git"
+  },
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "bauen": "node bauen.js",
+    "start": "node bauen.js && electron .",
+    "test": "node bauen.js --test && node --test \"test/einheit/*.test.js\" && node test/oberflaeche/alle.js",
+    "pruefen": "eslint . && prettier --check .",
+    "formatieren": "eslint . --fix ; prettier --write .",
+    "paket": "node bauen.js && electron-builder --publish never"
+  },
+  "build": {
+    "appId": "ch.plan118.app",
+    "productName": "Plan118",
+    "directories": {
+      "buildResources": "bau",
+      "output": "ausgabe"
+    },
+    "files": [
+      "desktop/**",
+      "web/**",
+      "package.json",
+      "LICENSE"
+    ],
+    "extraFiles": [
+      {
+        "from": "web/fremd/LIZENZEN.txt",
+        "to": "LIZENZEN.txt"
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "patjoss",
+        "repo": "Plan118"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Plan118-${version}-Windows.${ext}"
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "rpm"
+      ],
+      "category": "Office",
+      "maintainer": "Patrick Joss <patjoss@users.noreply.github.com>",
+      "synopsis": "Einsatzplanung für Schweizer Feuerwehren",
+      "artifactName": "Plan118.${ext}",
+      "syncDesktopName": true,
+      "vendor": "Patrick Joss",
+      "desktop": {
+        "entry": {
+          "Icon": "ch.plan118.app"
+        }
+      }
+    },
+    "copyright": "Copyright © 2026 Patrick Joss",
+    "deb": {
+      "fpm": [
+        "bau/ch.plan118.app.metainfo.xml=/usr/share/metainfo/ch.plan118.app.metainfo.xml",
+        "bau/icon.png=/usr/share/icons/hicolor/512x512/apps/ch.plan118.app.png"
+      ]
+    },
+    "rpm": {
+      "fpm": [
+        "bau/ch.plan118.app.metainfo.xml=/usr/share/metainfo/ch.plan118.app.metainfo.xml",
+        "bau/icon.png=/usr/share/icons/hicolor/512x512/apps/ch.plan118.app.png"
+      ],
+      "afterRemove": "bau/nach-entfernen-rpm.tpl"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "qrcode-generator": "2.0.4",
+    "sax": "^1.8.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource/barlow": "^6.0.1",
+    "@mapbox/vector-tile": "^2.0.5",
+    "basic-ftp": "^6.2.8",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "fflate": "^0.8.4",
+    "globals": "^17.15.1",
+    "jspdf": "^4.2.1",
+    "maplibre-gl": "^5.24.2",
+    "marked": "^18.4.5",
+    "pbf": "^4.0.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "proj4": "^2.23.1",
+    "sql.js": "^1.17.0",
+    "ssh2": "^2.0.0"
+  },
+  "desktopName": "plan118.desktop",
+  "overrides": {
+    "semver": "^7.8.6",
+    "tar": "^8.0.2",
+    "minimatch@9": "^11.0.8",
+    "minimatch@10": "^11.0.8"
+  }
+}

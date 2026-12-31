@@ -1,0 +1,129 @@
+/* Übersicht als PDF: A4 quer. Der Browser teilt die Seiten ein und wiederholt den Kopf der Tabelle. */
+@page {
+  margin: 0 0 13mm;
+  font:
+    500 9pt Barlow,
+    Arial,
+    sans-serif;
+  color: #59616c;
+  @bottom-left {
+    content: 'HINWEIS';
+    padding-left: 9mm;
+  }
+  @bottom-right {
+    content: 'Seite ' counter(page) ' von ' counter(pages);
+    padding-right: 9mm;
+  }
+}
+.ul {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ul th,
+.ul td {
+  text-align: left;
+}
+.ul .kopf th {
+  padding: 0 0 6px;
+  font-weight: 400;
+}
+.ul .bk {
+  --ft: -40px;
+  padding: 12px 34px;
+  font-size: 14px;
+}
+.ul .bk b {
+  font-size: 23px;
+  line-height: 1.1;
+}
+.ul .spalten th {
+  padding: 7px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #59616c;
+  border-bottom: 2px solid var(--farbe);
+  vertical-align: bottom;
+}
+.ul tbody tr {
+  break-inside: avoid;
+}
+.ul td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #e3e6ea;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.ul tr > :first-child {
+  padding-left: 34px;
+}
+.ul tr > :last-child {
+  padding-right: 34px;
+}
+.ul .kopf > th:first-child {
+  padding-inline: 0;
+}
+.ul .zahlen td {
+  padding-block: 8px 2px;
+  border: 0;
+}
+.ul .zahlen span {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 5px 13px;
+  border: 1px solid #d9dce1;
+  border-radius: 9px;
+  color: #59616c;
+}
+.ul .zahlen b {
+  margin-right: 5px;
+  font-size: 17px;
+  color: #16181d;
+}
+.ul .gruppe td {
+  padding-top: 15px;
+  font-size: 18px;
+  font-weight: 700;
+  border-bottom: 1.5px solid #b6bcc5;
+}
+.ul .gruppe small {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #59616c;
+}
+.ul .gruppe {
+  break-after: avoid;
+}
+.ul .nr {
+  white-space: nowrap;
+  font-weight: 700;
+}
+.ul .mitte {
+  text-align: center;
+}
+.ul i {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+  white-space: nowrap;
+}
+.ul i.gruen {
+  color: #166534;
+  background: #dcfce7;
+}
+.ul i.gelb {
+  color: #854d0e;
+  background: #fef3c7;
+}
+.ul i.rot {
+  color: #b91c1c;
+  background: #fee2e2;
+}

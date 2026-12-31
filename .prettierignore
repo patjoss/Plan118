@@ -1,0 +1,9 @@
+web/
+desktop/fremd/
+ausgabe/
+node_modules/
+package-lock.json
+docs/bilder/
+*.md
+*.html
+*.svg

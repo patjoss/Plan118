@@ -1,0 +1,376 @@
+/* Listen aller Werkzeuge im Stil der Startseite: runde Filter, Tabelle als Karte. Der Kopf steht in kopf.css.
+   Steht nach dem Stylesheet des Werkzeugs. */
+#v-liste {
+  padding: 0 0 28px;
+}
+#v-liste > :not(.seitenkopf) {
+  margin-inline: 24px;
+}
+/* Eine Zeile: Stand, wichtigste Auswahl, «Filter» und die aktiven Filter, rechts Anzahl und Gruppen */
+#filterzeile {
+  gap: 8px;
+  margin-top: 14px;
+}
+#filterzeile :is(#filter, #uk-filter, .zeile) {
+  gap: 8px;
+}
+#filterzeile #filter {
+  display: contents;
+}
+#filterzeile > button,
+#filterzeile :is(.standknopf, #b-filter, .aktiv, #gruppe),
+#filterzeile #filter .zeile > select {
+  min-height: 36px;
+  padding: 4px 13px;
+  border: 1px solid #d5d9de;
+  border-radius: 18px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+#filterzeile :is(#filter .zeile > select, #gruppe) {
+  field-sizing: content;
+  width: auto;
+  max-width: 230px;
+  margin: 0;
+  font-weight: 500;
+}
+#filterzeile :is(button, select):hover {
+  border-color: #888;
+}
+#filterzeile .standknopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 6px;
+}
+#filterzeile .standknopf[aria-pressed='true'] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.standknopf.leise {
+  opacity: 0.55;
+}
+#filterzeile #filter select.an {
+  border-color: var(--farbe);
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  font-weight: 600;
+}
+#filter select.an option {
+  background: #fff;
+  color: #111;
+}
+#b-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#b-filter::before {
+  content: '';
+  width: 14px;
+  height: 11px;
+  /* drei kürzer werdende Striche */
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 14px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 50% / 9px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 100% / 4px 2px no-repeat;
+}
+#b-filter:has(+ #m-filter:popover-open) {
+  border-color: #111;
+}
+.filterzahl:empty {
+  display: none;
+}
+.filterzahl {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+#filterzeile .aktiv {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--farbe) 13%, #fff);
+}
+.aktiv span {
+  font-size: 18px;
+  line-height: 1;
+}
+#filterzeile #b-filterweg {
+  padding-inline: 8px;
+  border-color: transparent;
+  background: none;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#filterzeile #gruppe-feld {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  white-space: nowrap;
+}
+#filter-n {
+  margin-inline: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4b5159;
+}
+@media (max-width: 1150px) {
+  #gruppe-feld span {
+    display: none;
+  }
+}
+#m-filter {
+  width: min(620px, 92vw);
+  padding: 16px;
+}
+#m-filter:popover-open {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+}
+#m-filter label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+#m-filter select {
+  min-height: 38px;
+  font-size: 15px;
+}
+.standknopf .punkt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1;
+}
+.standknopf .punkt.gruen {
+  /* nur hell */
+  background: #00803a;
+}
+.standknopf .punkt.gelb {
+  /* nur hell */
+  background: #ffd500;
+  color: #111;
+}
+.standknopf .punkt.rot {
+  /* nur hell */
+  background: #d8101c;
+}
+
+/* Tabelle als Karte. «clip» statt «hidden», damit die Spaltentitel beim Scrollen oben bleiben */
+#v-liste #listenteil,
+#v-liste #uk-karte {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #16181d26;
+  overflow: clip;
+}
+#v-liste #listenteil {
+  background: #fff;
+}
+#v-liste > #listenteil,
+#v-liste #uebersicht {
+  margin-top: 16px;
+}
+#v-liste #leer {
+  margin: 0;
+  padding: 22px;
+}
+#v-liste table {
+  margin: 0;
+}
+#v-liste th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f0f2f4;
+  color: #4b5159;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid #d5d9de;
+}
+#v-liste th button {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#v-liste th button:hover {
+  color: #111;
+  background: #e3e6ea;
+}
+#v-liste th button:focus-visible {
+  outline: 2px solid #2f6fd0;
+  outline-offset: -3px;
+}
+#v-liste th i {
+  margin-left: 6px;
+  font-style: normal;
+  font-size: 11px;
+}
+#v-liste th:has(button) {
+  padding: 0;
+}
+#v-liste td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #e8eaed;
+  vertical-align: middle;
+}
+#v-liste tbody tr:last-child td {
+  border-bottom: 0;
+}
+#v-liste tbody :is(.ort, .ort:hover) {
+  background: #fff;
+}
+#v-liste .ort td {
+  padding-top: 18px;
+  border-top: 1px solid #d5d9de;
+  border-bottom: 2px solid var(--farbe);
+  font-size: 18px;
+  font-weight: 600;
+}
+#v-liste tbody tr.ort:first-child td {
+  border-top: 0;
+}
+#v-liste .ort span {
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: #f0f2f4;
+  font-size: 13px;
+  font-weight: 600;
+}
+#v-liste tbody :is(.strasse, .strasse:hover) {
+  background: #f7f8f9;
+}
+#v-liste .strasse td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  color: #4b5159;
+}
+/* Stand eines Eintrags. Dieselben Farben wie in der Übersicht als PDF und Excel. */
+#v-liste td :is(.marke, .faellig, .lage) {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #854d0e;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#v-liste td .marke.gruen {
+  background: #dcfce7;
+  color: #166534;
+}
+#v-liste td .marke.rot {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Die Meldung steht über der Leiste mit den Aktionen */
+body:has(#v-liste:not([hidden]) > #serie:not([hidden])) #meldung {
+  bottom: 92px;
+}
+
+/* Aktionen als Menüs */
+.aktionsmenu {
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  inset: auto;
+  width: 330px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid #d5d9de;
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 10px 34px #16181d40;
+}
+.aktionsmenu:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.aktionsmenu > p {
+  margin: 4px 10px 6px;
+  font-size: 13px;
+  color: #555;
+}
+.aktionsmenu .punktknopf {
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  font-weight: 600;
+}
+.aktionsmenu .punktknopf:hover {
+  background: #f0f2f4;
+}
+.aktionsmenu small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: #555;
+}
+.aktionsmenu label {
+  margin: 0 10px;
+}
+.aktionsmenu label:not(.ck) select {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+}
+.aktionsmenu hr {
+  width: calc(100% - 20px);
+  margin: 6px 10px;
+  border: 0;
+  border-top: 1px solid #d5d9de;
+}
+.aktionsmenu .haupt {
+  margin: 8px 10px 6px;
+  border-radius: 9px;
+}
+
+/* Ebenen: für welche Ortschaften eine Quelle gilt */
+fieldset.eb-gilt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+fieldset.eb-gilt legend {
+  padding: 0 4px;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+.eb-gilt label {
+  margin: 0;
+}

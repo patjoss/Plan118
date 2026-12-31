@@ -1,0 +1,174 @@
+/* Grundlage der Oberfläche von «Waldbrandkarten», «Einsatzinformationen» und «Hochwasser» */
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 400;
+  src: url(../fremd/barlow-400.woff2);
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 600 700;
+  src: url(../fremd/barlow-600.woff2);
+}
+:root {
+  --farbe: #c8102e;
+  --auf-farbe: #fff;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.4 Barlow,
+    'Segoe UI',
+    sans-serif;
+  color: #111;
+  background: #f3f5f7;
+}
+.sp {
+  flex: 1;
+}
+main {
+  padding: 12px 20px;
+}
+h1 {
+  font-size: 21px;
+  margin: 0;
+}
+h2 {
+  font-size: 18px;
+  margin: 0;
+}
+h3 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+aside h3:first-child {
+  margin-top: 0;
+}
+.zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  padding: 6px 11px;
+  border: 1px solid #8a919b;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:hover {
+  background: #eee;
+}
+button.haupt {
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  border-color: var(--farbe);
+}
+button.haupt:hover {
+  filter: brightness(0.9);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #2f6fd0;
+  outline-offset: 1px;
+}
+#ebene:focus-visible {
+  outline: 0;
+}
+input:not([type='checkbox'], [type='range']),
+select,
+textarea {
+  padding: 6px 8px;
+  border: 1px solid #8a919b;
+  border-radius: 8px;
+  background: #fff;
+  min-width: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  margin-top: 14px;
+}
+th {
+  background: #111;
+  color: #fff;
+  text-align: left;
+}
+th,
+td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #ddd;
+}
+tbody tr {
+  cursor: pointer;
+}
+tbody tr:hover {
+  background: #eef3fb;
+}
+td:first-child button {
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: bold;
+}
+td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+td:last-child button {
+  font-size: 13px;
+  padding: 4px 8px;
+  margin-left: 6px;
+}
+label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+label > input:not([type='checkbox'], [type='range']),
+label > select,
+label > textarea {
+  display: block;
+  width: 100%;
+  font-size: 15px;
+  margin-top: 2px;
+}
+label.ck {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+label > input[type='range'] {
+  display: block;
+  width: 100%;
+}
+.zwei {
+  display: grid;
+  gap: 0 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.klein {
+  font-size: 13px;
+  color: #555;
+  margin: 4px 0 8px;
+}

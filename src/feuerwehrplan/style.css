@@ -1,0 +1,751 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 400;
+  src: url(../fremd/barlow-400.woff2);
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 600 700;
+  src: url(../fremd/barlow-600.woff2);
+}
+:root {
+  --farbe: #c8102e;
+  --auf-farbe: #fff;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.4 Barlow,
+    'Segoe UI',
+    sans-serif;
+  color: #111;
+  background: #f3f5f7;
+}
+.sp {
+  flex: 1;
+}
+main {
+  padding: 12px 20px;
+}
+.mitte {
+  max-width: 560px;
+  margin: 12vh auto;
+}
+h1 {
+  font-size: 21px;
+  margin: 0;
+}
+h2 {
+  font-size: 18px;
+  margin: 0;
+}
+h3 {
+  font-size: 15px;
+  margin: 14px 0 4px;
+}
+.zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  padding: 6px 11px;
+  border: 1px solid #8a919b;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:hover {
+  background: #eee;
+}
+button.haupt {
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  border-color: var(--farbe);
+}
+button.haupt:hover {
+  filter: brightness(0.9);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #2f6fd0;
+  outline-offset: 1px;
+}
+#ebene:focus-visible {
+  outline: 0;
+}
+input:not([type='checkbox'], [type='range']),
+select,
+textarea {
+  padding: 6px 8px;
+  border: 1px solid #8a919b;
+  border-radius: 8px;
+  background: #fff;
+  min-width: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  margin-top: 14px;
+}
+th {
+  background: #111;
+  color: #fff;
+  text-align: left;
+}
+th,
+td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #ddd;
+}
+tbody tr {
+  cursor: pointer;
+}
+tbody tr:hover {
+  background: #eef3fb;
+}
+td.nr {
+  white-space: nowrap;
+}
+td button {
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: bold;
+}
+.marke {
+  padding: 1px 7px;
+  background: #ffd500;
+  font-size: 13px;
+}
+label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+label > input:not([type='checkbox'], [type='range']),
+label > select,
+label > textarea {
+  display: block;
+  width: 100%;
+  font-size: 15px;
+  margin-top: 2px;
+}
+label.ck {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+label > input[type='range'] {
+  display: block;
+  width: 100%;
+}
+.zwei {
+  display: grid;
+  gap: 0 10px;
+  grid-template-columns: 1fr 1fr;
+}
+.klein {
+  font-size: 13px;
+  color: #555;
+  margin: 4px 0 8px;
+}
+#blaetter {
+  gap: 6px;
+}
+#blaetter button[aria-selected='true'] {
+  background: #16181d;
+  color: #fff;
+  border-color: #16181d;
+}
+.drei {
+  display: grid;
+  grid-template-columns: 236px minmax(420px, 1fr) 262px;
+  gap: 14px;
+  align-items: start;
+  padding-top: 8px;
+}
+aside {
+  background: #fff;
+  border: 1px solid #bbb;
+  padding: 10px;
+  max-height: calc(100vh - 150px);
+  overflow: auto;
+}
+aside h3:first-child {
+  margin-top: 0;
+}
+.werk {
+  min-height: 40px;
+  padding-bottom: 6px;
+}
+#hinweis {
+  font-size: 13px;
+  color: #444;
+}
+#rahmen {
+  position: relative;
+  width: 100%;
+  border: 1px solid #111;
+  background: #ddd;
+  overflow: hidden;
+}
+#karte,
+#ebene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ebene {
+  touch-action: none;
+}
+#rahmen.frei {
+  outline: 3px solid #2f6fd0;
+}
+#rahmen.frei #ebene {
+  pointer-events: none;
+}
+.funkz {
+  display: grid;
+  grid-template-columns: 1fr 150px auto;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#treffer button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+  margin-top: -1px;
+}
+dialog {
+  border: 2px solid #111;
+  border-radius: 8px;
+  width: min(640px, 94vw);
+  max-height: 94vh;
+  padding: 18px;
+}
+dialog::backdrop {
+  background: #0008;
+}
+dialog .zeile {
+  margin-top: 8px;
+}
+.daten {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.daten b {
+  display: block;
+}
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.knoepfe button {
+  font-size: 13px;
+  padding: 5px 8px;
+}
+
+#ansicht {
+  display: flex;
+}
+#uebersicht {
+  margin-top: 12px;
+}
+#uebersicht.beides {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+#uebersicht.beides #uebkarte {
+  position: sticky;
+  top: 8px;
+}
+#uebersicht.karte #listenteil:not(:has(#leer:not([hidden]))) {
+  display: none;
+}
+#uk-karte {
+  height: 420px;
+  border: 1px solid #111;
+  background: #ddd;
+}
+#tab small {
+  display: block;
+  color: #555;
+}
+#tab .gruppe td {
+  background: #e4e4e0;
+  font-weight: bold;
+}
+#tab .gruppe span {
+  font-weight: normal;
+  color: #444;
+  margin-left: 10px;
+}
+#tab .plan.hervor {
+  background: #dbe7fa;
+}
+#tab .plan.zuletzt {
+  background: #fff6c2;
+}
+.s-status {
+  white-space: nowrap;
+}
+.s-status .punkt {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  border-width: 1px;
+}
+@media (max-width: 2300px) {
+  .beides .s-datum,
+  .beides .s-von,
+  .beides .s-freigabe {
+    display: none;
+  }
+}
+@media (max-width: 1800px) {
+  .beides .s-blaetter,
+  .beides .s-ver {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  #uebersicht.beides {
+    grid-template-columns: 1fr;
+  }
+  #uebersicht.beides #uebkarte {
+    position: static;
+  }
+}
+.punkt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #111;
+  font: bold 13px/1 Arial;
+  font-style: normal;
+  color: #fff;
+}
+.punkt.gruen,
+button.punkt.gruen:hover {
+  background: #00803a;
+}
+.punkt.gelb,
+button.punkt.gelb:hover {
+  background: #ffd500;
+  color: #111;
+}
+.punkt.rot,
+button.punkt.rot:hover {
+  background: #d8101c;
+}
+button.punkt:hover,
+button.punkt.hervor,
+button.punkt:focus-visible {
+  z-index: 3;
+  box-shadow: 0 0 0 3px #111;
+}
+.uk-info {
+  max-height: 300px;
+  overflow: auto;
+  font: 14px/1.4 Arial;
+}
+.uk-info > div {
+  padding: 4px 0 10px;
+}
+.uk-info > div + div {
+  border-top: 1px solid #bbb;
+  padding-top: 10px;
+}
+.uk-info b,
+.uk-info span {
+  display: block;
+  margin-bottom: 4px;
+}
+.uk-info b {
+  font-size: 16px;
+  padding-right: 18px;
+}
+.uk-info i {
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+  border-width: 1px;
+}
+
+.fliegt {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.zieht,
+.zieht * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+#lupe button {
+  min-width: 34px;
+}
+#z-ganz {
+  min-width: 66px;
+  font-size: 13px;
+}
+#b-hand[aria-pressed='true'] {
+  background: #16181d;
+  color: #fff;
+}
+.werk button {
+  font-size: 14px;
+}
+#leiste {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  background: #fff;
+  border: 1px solid #111;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #0004;
+}
+#leiste button {
+  border: 0;
+  border-radius: 0;
+  padding: 5px 7px;
+  display: flex;
+}
+#leiste button + button {
+  border-left: 1px solid #ddd;
+}
+#leiste svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#menu {
+  position: absolute;
+  z-index: 6;
+  min-width: 250px;
+  background: #fff;
+  border: 1px solid #111;
+  border-radius: 8px;
+  box-shadow: 0 3px 12px #0005;
+  padding: 4px 0;
+}
+#menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+#menu button:focus {
+  background: #e8f0fc;
+  outline: 0;
+}
+#menu kbd {
+  font: 12px Arial;
+  color: #666;
+}
+#menu hr {
+  border: 0;
+  border-top: 1px solid #ddd;
+  margin: 4px 0;
+}
+#schreiben {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  field-sizing: content;
+  min-width: 90px;
+  max-width: 420px;
+  padding: 4px 8px;
+  text-align: center;
+  line-height: 1.25;
+  font-family: Arial;
+  font-weight: bold;
+  border: 2px solid #2f6fd0;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+}
+.drei3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#d-hilfe {
+  width: min(1000px, 95vw);
+}
+#kuerzel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 0 28px;
+}
+#kuerzel dl {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+#kuerzel dt {
+  font-weight: bold;
+}
+#kuerzel dd {
+  margin: 0;
+}
+.werk {
+  flex-wrap: nowrap;
+  height: 42px;
+}
+.werk button,
+.werk #lupe {
+  flex: none;
+}
+#hinweis {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.2;
+}
+.werk .sp {
+  display: none;
+}
+.marke {
+  white-space: nowrap;
+}
+
+.wasser {
+  border: 1px solid #ccc;
+  padding: 6px 8px;
+  margin: 8px 0;
+}
+.wasser summary {
+  font-weight: bold;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+.rechnung {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.rechnung td {
+  padding: 2px 0;
+  border: 0;
+}
+.rechnung td + td {
+  text-align: right;
+}
+.rechnung tr:last-child td {
+  border-top: 1px solid #111;
+  font-weight: bold;
+}
+.rechnung tr {
+  cursor: default;
+}
+.rechnung tr:hover {
+  background: none;
+}
+#pruef-liste {
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+}
+#pruef-liste li {
+  border-left: 6px solid #ffd500;
+  background: #f6f6f4;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+}
+#pruef-liste .gut {
+  border-color: #00803a;
+}
+#pruef-liste button {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+}
+.bau > div {
+  display: flex;
+  margin: 4px 0;
+}
+.bau button {
+  border-radius: 8px 0 0 8px;
+  flex: 1;
+  text-align: left;
+  font-size: 13px;
+}
+.bau button + button {
+  flex: none;
+  border-radius: 0 8px 8px 0;
+  border-left: 0;
+}
+
+#nr-stand {
+  display: block;
+  font-size: 12.5px;
+  color: #555;
+  min-height: 17px;
+}
+#nr-stand.fehler {
+  color: #a80f1c;
+  font-weight: bold;
+}
+#v-einst h2 {
+  margin-top: 26px;
+}
+#v-einst > div > button,
+#v-einst .zeile {
+  margin-top: 8px;
+}
+#e-schlauch {
+  max-width: 140px;
+}
+
+/* Funk, Abschnitte und Sichtbarkeit */
+#d-neu h3 {
+  margin: 18px 0 2px;
+}
+.funkz {
+  grid-template-columns: 1fr 190px 34px;
+}
+.funkz .weg {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  color: #555c66;
+  padding: 0;
+}
+.funkz .weg:hover {
+  color: #a00015;
+  background: #fde4e6;
+}
+#ep-liste {
+  display: grid;
+  gap: 4px;
+  max-height: 250px;
+  overflow: auto;
+  margin: 4px 0 8px;
+  padding: 3px;
+}
+#ep-liste button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid #d5d9de;
+  border-radius: 9px;
+  background: #fff;
+  text-align: left;
+}
+#ep-liste button[aria-pressed='true'] {
+  border-color: var(--farbe);
+  box-shadow: inset 0 0 0 1px var(--farbe);
+}
+#ep-liste span {
+  flex: 1;
+}
+#ep-liste small {
+  display: block;
+  color: #555c66;
+}
+#ep-liste em {
+  font-style: normal;
+  color: #555c66;
+  font-size: 13px;
+}
+#verbindung {
+  margin: 0 0 8px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #fff6bf;
+  border: 1px solid #e2cd3a;
+}
+.sicht {
+  margin: 14px 0;
+  padding: 10px 12px 8px;
+  border: 1px solid #d5d9de;
+  border-radius: 10px;
+  background: #f7f8f9;
+}
+.sicht h3 {
+  margin: 0 0 6px;
+}
+.sicht > label:last-child {
+  margin-bottom: 4px;
+}
+.fehlt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.fehlt span {
+  flex: 1;
+}
+.fehlt button {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.sicht summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 3px 0;
+}
+/* Schmales Fenster: Der Hinweis bekommt eine eigene Zeile */
+@media (max-width: 1330px) {
+  #mitte > .werk {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .werk #hinweis {
+    order: 1;
+    flex-basis: 100%;
+    -webkit-line-clamp: 1;
+  }
+}

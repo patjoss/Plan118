@@ -1,0 +1,167 @@
+/* Dazu für «Einsatzinformationen» und «Hochwasser»: Eingabe links, Karte rechts */
+#v-edit {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding-bottom: 10px;
+}
+aside {
+  background: #fff;
+  border: 1px solid #bbb;
+  padding: 10px;
+  overflow: auto;
+  min-height: 0;
+}
+.zweiteilig {
+  display: grid;
+  grid-template-columns: minmax(330px, 400px) minmax(420px, 1fr);
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+aside {
+  border: 0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 1px 3px #16181d26;
+}
+aside label {
+  font-size: 14px;
+  margin-bottom: 11px;
+}
+textarea {
+  resize: vertical;
+}
+.fehler {
+  color: #a80f1c;
+  margin: -4px 0 10px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 13px;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+  font-size: 14px;
+}
+.knopfwahl {
+  display: flex;
+  gap: 5px;
+}
+.knopfwahl legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 3px;
+}
+.knopfwahl {
+  flex-wrap: wrap;
+}
+.knopfwahl label {
+  position: relative;
+  flex: 1;
+  margin: 0;
+}
+.knopfwahl input {
+  position: absolute;
+  opacity: 0;
+}
+.knopfwahl span {
+  display: block;
+  padding: 7px 8px;
+  border: 1px solid #c4c9d0;
+  border-radius: 9px;
+  background: #fff;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.knopfwahl input:checked + span {
+  border-color: #16181d;
+  background: #16181d;
+  color: #fff;
+  font-weight: 600;
+}
+.knopfwahl input:focus-visible + span {
+  outline: 3px solid #2f6fd0;
+  outline-offset: 1px;
+}
+dialog {
+  border: 0;
+  border-radius: 14px;
+  width: min(620px, 94vw);
+  max-height: 94vh;
+  padding: 18px 20px;
+}
+dialog::backdrop {
+  background: #0008;
+}
+#oben-rechts {
+  position: absolute;
+  z-index: 2;
+}
+#mitte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+#rahmen {
+  position: relative;
+  flex: 1;
+  border-radius: 12px;
+  background: #ddd;
+  overflow: hidden;
+  box-shadow: 0 1px 3px #16181d26;
+}
+#oben-rechts {
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 210px);
+}
+#oben-rechts > :is(input, select, button) {
+  border-color: transparent;
+  box-shadow: 0 2px 8px #0003;
+}
+#suche {
+  width: 200px;
+}
+#treffer {
+  position: absolute;
+  top: 42px;
+  right: 0;
+  width: 330px;
+  max-height: 280px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 14px #0004;
+}
+#treffer button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+}
+#quelle {
+  /* nur hell */
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 7px;
+  background: #fffc;
+  color: #333;
+  font-size: 11px;
+}
+#hinweis {
+  min-height: 21px;
+  margin: 6px 2px 0;
+  font-size: 13px;
+  color: #444;
+}

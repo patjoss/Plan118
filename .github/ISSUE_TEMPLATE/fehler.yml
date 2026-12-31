@@ -1,0 +1,27 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues sind öffentlich. Bitte keine echten Pläne, Telefonnummern, Schlüsselstandorte oder Zugangsdaten anhängen.
+  - type: textarea
+    id: was
+    attributes:
+      { label: Was ist passiert?, description: 'Was hast du gemacht, was hast du erwartet, was kam stattdessen?' }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, description: Steht im Programm unten links. }
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes: { label: System, options: [Windows, 'Debian, Ubuntu', 'Fedora, openSUSE', anderes] }
+    validations: { required: true }
+  - type: dropdown
+    id: ort
+    attributes:
+      {
+        label: Speicherort,
+        options: [Google Drive, Ordner oder Netzlaufwerk, 'abgeglichener Ordner (OneDrive, Dropbox, Nextcloud)']
+      }

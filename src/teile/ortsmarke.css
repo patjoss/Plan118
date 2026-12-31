@@ -1,0 +1,177 @@
+/* Stelle und Zeichen auf der Online-Karte (ortsmarke.js) */
+.marke-aussehen {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 10px;
+  min-width: min(230px, 100%);
+}
+.marke-aussehen,
+.marke-stelle {
+  margin-top: 8px;
+}
+.marke-wahl summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.marke-wahl summary::after {
+  content: '▾';
+  margin-left: auto;
+}
+.marke-wahl[open] summary::after {
+  content: '▴';
+}
+.marke-wahl summary small {
+  display: block;
+}
+.marke-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.marke-raster button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 2px solid transparent;
+  background: none;
+}
+.marke-raster button[aria-pressed='true'] {
+  border-color: currentColor;
+}
+.marke-farben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+div.marke-aussehen .marke-farben button {
+  min-width: 0;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--farbe, #c8102e);
+  box-shadow: 0 0 0 1px #8a919b;
+}
+div.marke-aussehen .marke-farben button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px #16181d;
+}
+.marke-stelle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: end;
+  gap: 10px;
+}
+.marke-arten {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.marke-arten button {
+  border-radius: 0;
+}
+.marke-arten button[aria-pressed='true'] {
+  background: #16181d;
+  color: #fff;
+}
+.marke-bild {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--farbe, #c8102e);
+  color: #fff;
+}
+.marke-bild.leer {
+  width: 20px;
+  height: 20px;
+  margin: 7px;
+}
+.marke-bild svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+dialog.marke-fenster {
+  width: min(860px, 94vw);
+  max-width: none;
+}
+.marke-fenster h2 {
+  margin: 0 0 12px;
+}
+.marke-suche {
+  position: relative;
+}
+.marke-suche input {
+  width: 100%;
+}
+.marke-treffer {
+  position: absolute;
+  z-index: 3;
+  inset: 100% 0 auto;
+  max-height: 260px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #8a919b;
+}
+.marke-treffer button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+}
+.marke-karte {
+  height: min(56vh, 520px);
+  margin-top: 10px;
+  cursor: crosshair;
+}
+.marke-karte canvas {
+  cursor: crosshair;
+}
+.marke-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 84px;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.marke-liste:empty {
+  display: none;
+}
+.marke-liste li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  border: 1px solid #8a919b;
+  border-radius: 99px;
+}
+.marke-liste button {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+}
+.marke-knoepfe {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

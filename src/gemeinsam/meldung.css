@@ -1,0 +1,55 @@
+/* Kurze Meldung unten in der Mitte, gleich im Programm und in allen Werkzeugen */
+#meldung {
+  position: fixed;
+  inset: auto auto 24px 50%;
+  z-index: 20;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 80vw;
+  margin: 0;
+  padding: 12px 20px;
+  background: #fff;
+  color: #16181d;
+  border: 1px solid #c5cad1;
+  border-radius: 6px;
+  box-shadow: 0 4px 18px #0004;
+}
+#meldung:empty {
+  display: none;
+}
+#meldung.fehler {
+  background: #a80f1c;
+  border-color: #a80f1c;
+  color: #fff;
+}
+/* Fenster «Einsatzplan auch aktualisieren» (epwartet.js) */
+.epwartet {
+  width: min(560px, 94vw);
+}
+.epwartet ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.epwartet li {
+  padding: 6px 0;
+}
+.epwartet small {
+  display: block;
+  margin-left: 26px;
+}
+.epwartet .zeile {
+  justify-content: flex-end;
+}
+
+/* «?» in einem Fenster öffnet die Anleitung dazu */
+.h-frage {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+}

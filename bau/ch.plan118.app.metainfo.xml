@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ch.plan118.app</id>
+  <name>Plan118</name>
+  <summary>Einsatzplanung für Schweizer Feuerwehren</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <developer id="io.github.patjoss">
+    <name>Patrick Joss</name>
+  </developer>
+  <description>
+    <p>Plan118 erstellt einheitliche Einsatzpläne als PDF, mit Situationsplan, Piktogrammen, Hydranten, Kontakten und Anhängen. Mehrere Personen arbeiten mit demselben Ordner oder mit Google Drive.</p>
+    <p>Privates Projekt, kein offizieller Dienst und keine Alarmierung. Ohne Gewähr.</p>
+  </description>
+  <launchable type="desktop-id">plan118.desktop</launchable>
+  <url type="homepage">https://plan118.ch</url>
+  <url type="vcs-browser">https://github.com/patjoss/Plan118</url>
+  <url type="bugtracker">https://github.com/patjoss/Plan118/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

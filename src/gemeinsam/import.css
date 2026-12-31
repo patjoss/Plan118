@@ -1,0 +1,43 @@
+/* Fenster «Importieren» */
+.importfenster {
+  width: min(560px, 94vw);
+}
+.importfenster p {
+  margin: 4px 0 8px;
+  color: #59616c;
+}
+.importfenster ol {
+  display: grid;
+  gap: 16px;
+  margin: 14px 0;
+  padding-left: 22px;
+}
+.importfenster li::marker {
+  font-weight: 700;
+}
+.import-ziel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 18px;
+  border: 2px dashed #c4c9d0;
+  border-radius: 12px;
+}
+.import-ziel.ziel {
+  border-color: #2f6fd0;
+}
+.import-inhalt,
+.import-hinweise ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.import-hinweise {
+  max-height: 34vh;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 4px solid #f07d00;
+  background: #fff4e5;
+  overflow: auto;
+}

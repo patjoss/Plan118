@@ -1,0 +1,31 @@
+/* Was sich während der Arbeit ändert und mehrere Dateien brauchen */
+export const zustand = {
+  wurzel: null,
+  ziel: null,
+  einst: undefined,
+  listeAlt: false,
+  doc: null,
+  blatt: null,
+  istNeu: false,
+  geaendert: false,
+  wahl: null,
+  setzen: null,
+  zug: null,
+  karte: null,
+  gesperrt: true,
+  S: 1,
+  VX: 0,
+  VY: 0,
+  gezeigt: '',
+  raum: false,
+  hand: false,
+  gewaehlt: [],
+  ueber: null,
+  geist: null,
+  linienHilfe: [],
+  ablage: [],
+  ablageBlatt: '',
+  // anfang: Stand beim Öffnen oder letzten Veröffentlichen, zum Verwerfen
+  anfang: null,
+  seitAnfang: false
+};

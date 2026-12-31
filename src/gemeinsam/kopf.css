@@ -1,0 +1,252 @@
+/* Der farbige Kopf jeder Seite und die weissen Karten darunter. Gilt für die Hülle und alle Werkzeuge und steht nach deren Stylesheet.
+   «schlank» ist der Kopf der Editoren: Dort zählt jeder Zentimeter für die Zeichnung. */
+.seitenkopf {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 20px 24px;
+  border: 0;
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  overflow: hidden;
+}
+.seitenkopf::after {
+  content: '';
+  position: absolute;
+  right: 34%;
+  top: -40px;
+  width: 170px;
+  height: 170px;
+  background: currentColor;
+  opacity: 0.13;
+  mask: url(/plan118.svg) center/contain no-repeat;
+  pointer-events: none;
+}
+.seitenkopf > * {
+  position: relative;
+  z-index: 1;
+}
+.seitenkopf h1 {
+  margin-right: 8px;
+  font-size: 27px;
+  line-height: 1.2;
+}
+.seitenkopf button {
+  min-height: 42px;
+  padding: 7px 16px;
+  border: 1px solid color-mix(in srgb, var(--auf-farbe) 55%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--auf-farbe);
+  font-weight: 600;
+}
+.seitenkopf button:hover {
+  background: color-mix(in srgb, var(--auf-farbe) 16%, transparent);
+}
+.seitenkopf button.haupt,
+.seitenkopf :is(#ansicht, #teile) [aria-pressed='true'] {
+  border-color: var(--auf-farbe);
+  background: var(--auf-farbe);
+  color: var(--farbe);
+}
+.seitenkopf :is(#ansicht, #teile) {
+  display: flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--auf-farbe) 18%, transparent);
+}
+.seitenkopf :is(#ansicht, #teile) button {
+  min-height: 36px;
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 8px;
+}
+.seitenkopf input[type='search'] {
+  /* wächst zuerst, danach der Zwischenraum */
+  flex: 1000 1 170px;
+  max-width: 340px;
+  width: auto;
+  min-height: 42px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  font-size: 16px;
+}
+.seitenkopf :focus-visible {
+  outline: 3px solid var(--auf-farbe);
+  outline-offset: 2px;
+}
+
+.seitenkopf.schlank {
+  gap: 8px 10px;
+  min-height: 62px;
+  padding: 9px 20px;
+}
+.seitenkopf.schlank::after {
+  display: none;
+}
+.seitenkopf.schlank h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.seitenkopf.schlank button {
+  min-height: 38px;
+  padding: 5px 13px;
+}
+.seitenkopf.schlank #teile button {
+  min-height: 34px;
+}
+/* Titel, darunter Stand und letzte Sicherung in einer Zeile. Wird es eng, kürzt sich der Text, nicht die Knöpfe. */
+.kopftext {
+  flex: 0 1 auto;
+  min-width: 140px;
+}
+.kopftext h1,
+.kopftext:not(:has(.fehler)) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kopftext :is(#stand, #sicher, #gespeichert) {
+  color: inherit;
+  font-size: 13px;
+}
+.kopftext #stand {
+  /* nur hell */
+  color-scheme: light;
+}
+.kopftext #stand:not(:empty) {
+  margin-right: 6px;
+}
+.seitenkopf #stand.marke {
+  /* nur hell */
+  color: #111;
+}
+.seitenkopf #stand.marke.rot {
+  /* nur hell */
+  background: #fff;
+  color: #a80f1c;
+}
+.seitenkopf :is(#sicher, #gespeichert).fehler {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-weight: 600;
+  background: #fff;
+  color: #a80f1c;
+}
+/* Oben rechts in jedem Editor, immer gleich: rückgängig, PDF ansehen, Veröffentlichen. Bei wenig Platz bricht nur der Teil links um. */
+.seitenkopf.schlank:has(> .kopf-ende) {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.kopf-rest,
+.kopf-ende {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 44px;
+}
+.kopf-rest {
+  flex: 1;
+  min-width: 0;
+}
+.kopf-rest > :not(.kopftext, .sp) {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 1000px) {
+  .kopf-rest {
+    flex-wrap: wrap;
+  }
+}
+.kopf-ende {
+  flex: none;
+}
+.kopf-ende button {
+  white-space: nowrap;
+}
+/* Selten gebraucht und nicht umkehrbar, darum ohne Rahmen */
+.seitenkopf #b-verwerfen {
+  padding-inline: 8px;
+  border-color: transparent;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#b-zurueck::before {
+  content: '←' / '';
+  margin-right: 7px;
+}
+
+/* Editoren: Kopf über die ganze Breite, Seitenleisten als Karten */
+#v-edit:has(> .seitenkopf) {
+  padding-top: 0;
+}
+#v-edit > .seitenkopf {
+  margin: 0 -20px 12px;
+  /* gleich weit vom Fensterrand, ob die Seite einen Rollbalken hat oder nicht */
+  padding-right: max(0px, 60px - (100vw - 100%));
+}
+#v-edit > .seitenkopf.leiste {
+  position: sticky;
+}
+#v-edit .drei > aside {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #16181d26;
+}
+
+/* Fenster von «PDF ansehen» */
+#d-vor {
+  width: min(1300px, 97vw);
+  height: 94vh;
+}
+#d-vor[open] {
+  display: flex;
+  flex-direction: column;
+}
+#vor {
+  flex: 1;
+  margin-top: 10px;
+  border: 1px solid #8a919b;
+}
+
+/* Teile der Einstellungen, die ein Werkzeug selbst anzeigt */
+main#v-einst {
+  max-width: 940px;
+  padding: 2px 40px 48px;
+}
+.einstkarte {
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px #16181d26;
+}
+.einstkarte + .einstkarte {
+  margin-top: 18px;
+}
+#v-einst .einstkarte > :first-child,
+.einstkarte > :first-child {
+  margin-top: 0;
+}
+/* In kleinen Fenstern bleibt der Kopf der Liste auf einer Zeile */
+@media (max-width: 960px) {
+  #v-liste .seitenkopf {
+    column-gap: 8px;
+  }
+  #v-liste .seitenkopf .sp {
+    display: none;
+  }
+  #v-liste .seitenkopf input[type='search'] {
+    flex-basis: 90px;
+    min-width: 0;
+  }
+  #v-liste .seitenkopf button {
+    padding-inline: 12px;
+  }
+}

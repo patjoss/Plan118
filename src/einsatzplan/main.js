@@ -1,0 +1,27 @@
+import '../gemeinsam/lader.js';
+import { einrichten as uebersichtskarteEinrichten } from './uebersichtskarte.js';
+import { einrichten as planpruefungEinrichten } from './planpruefung.js';
+import { einrichten as kontaktlisteEinrichten } from './kontaktliste.js';
+import { einrichten as ansichtEinrichten } from './zeichenflaeche/ansicht.js';
+import { einrichten as bausteineEinrichten } from './bausteine.js';
+import { einrichten as bedienungEinrichten } from './bedienung.js';
+import { einrichten as quittungenEinrichten } from './quittungen.js';
+import { einrichten as nummernEinrichten } from './nummern.js';
+import { einrichten as konzepteEinrichten } from './konzepte.js';
+import { einrichten as einsatzmappeEinrichten } from './einsatzmappe.js';
+import { einrichten as werkzeugEinrichten } from './werkzeug.js';
+import './grundkarten.js';
+import '../teile/signaturen.js';
+import './kartenebenen.js';
+
+uebersichtskarteEinrichten();
+planpruefungEinrichten();
+kontaktlisteEinrichten();
+ansichtEinrichten();
+bausteineEinrichten();
+bedienungEinrichten();
+quittungenEinrichten();
+nummernEinrichten();
+konzepteEinrichten();
+einsatzmappeEinrichten();
+werkzeugEinrichten();

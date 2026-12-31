@@ -1,0 +1,1005 @@
+#tor {
+  max-width: 400px;
+  min-height: calc(100vh / var(--zoom, 1) - 110px);
+  justify-content: center;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wer {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+.wer img {
+  width: 88px;
+  max-height: 104px;
+  object-fit: contain;
+}
+.wer h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+.wer p {
+  margin: 4px 0 0;
+  color: var(--leise);
+}
+#tor > input,
+#suche {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--leise);
+  background: var(--karte);
+  width: 100%;
+}
+.merken {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.merken input {
+  width: 20px;
+  height: 20px;
+}
+#tor-text {
+  color: var(--rot);
+  min-height: 1.5em;
+  margin: 0;
+}
+#oben {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--karte);
+  border-bottom: 1px solid var(--rand);
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+}
+.marke {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.marke img {
+  height: 42px;
+  max-width: 70px;
+  object-fit: contain;
+}
+#oben #heim {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-weight: inherit;
+}
+#heim > span {
+  min-width: 0;
+  line-height: 1.3;
+}
+#heim :is(b, #stand) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#heim b {
+  color: var(--text);
+}
+/* Nur Symbole, der Name steht im Hinweis und für Vorleseprogramme */
+#oben :is(#hilfe-auf, #app-auf, #aus) {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#oben svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#app-auf span:empty {
+  display: none;
+}
+#app-auf.da::after {
+  content: '✓';
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1c7c3c;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+}
+#heim i {
+  display: none;
+  font-size: 30px;
+  font-style: normal;
+  line-height: 1;
+}
+.implan #heim i {
+  display: block;
+}
+#innen.implan #oben :is(.zeile, #nah-text, #arten, #hilfe-auf, #app-auf, #aus, #rein) {
+  display: none;
+}
+.implan #oben {
+  padding: calc(4px + env(safe-area-inset-top)) 16px 4px;
+}
+.implan .marke {
+  margin: 0;
+}
+.implan .marke img {
+  height: 34px;
+}
+#neu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+}
+#rein {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+}
+#rein[hidden] {
+  display: none;
+}
+#rein div {
+  flex: 1 1 190px;
+}
+#rein span {
+  display: block;
+  color: var(--leise);
+  font-size: 15px;
+}
+#app,
+#hilfe,
+#teilen {
+  width: min(480px, calc(100vw / var(--zoom, 1) - 24px));
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--karte);
+  color: var(--text);
+}
+#app::backdrop,
+#hilfe::backdrop,
+#teilen::backdrop {
+  background: #0009;
+}
+.appkopf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.appkopf img {
+  flex: none;
+}
+.appkopf h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+}
+#app h3 {
+  margin: 20px 0 6px;
+  font-size: 17px;
+}
+#app p {
+  margin: 10px 0;
+}
+#app section > button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+}
+:is(#app, #hilfe, #teilen) button:not(.knopf) {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  background: none;
+  font-weight: 600;
+}
+#teilen > button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+}
+#teilen > img {
+  display: block;
+  width: min(280px, 100%);
+  margin: 16px auto;
+  border-radius: 10px;
+  image-rendering: pixelated;
+}
+#teilen p {
+  margin: 10px 0 0;
+  text-align: center;
+}
+#teilen .adresse {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#teilen .leise {
+  font-size: 15px;
+  color: var(--leise);
+}
+/* Die Karte ist auch im dunklen Design hell */
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib a {
+  color: #16181d;
+}
+#hilfe dl {
+  display: block;
+  margin: 0;
+}
+#hilfe dl div {
+  position: relative;
+  padding: 10px 0 10px 40px;
+  border: 0;
+  border-top: 1px solid var(--rand);
+  border-radius: 0;
+}
+#hilfe dl svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  position: absolute;
+  left: 2px;
+  top: 12px;
+}
+#hilfe dt {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 700;
+}
+#hilfe dd {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+#app progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--farbe);
+}
+#app .fehler {
+  color: var(--rot);
+}
+.marke b,
+.marke span {
+  display: block;
+  line-height: 1.25;
+}
+.marke span {
+  font-size: 14px;
+  color: var(--leise);
+}
+#oben button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--rand);
+  background: var(--karte);
+  font-weight: 600;
+}
+#oben .knopf {
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  border-color: var(--farbe);
+}
+#oben .zeile {
+  display: flex;
+  gap: 10px;
+}
+#ansicht {
+  display: flex;
+}
+#ansicht button:first-child {
+  border-radius: 10px 0 0 10px;
+}
+#ansicht button:last-child {
+  border-radius: 0 10px 10px 0;
+  margin-left: -1px;
+}
+#oben button[aria-pressed='true'] {
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  border-color: var(--farbe);
+}
+#nah {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+#nah[hidden] {
+  display: none;
+}
+#nah-text {
+  margin: 10px 0 0;
+  color: var(--leise);
+  font-size: 15px;
+}
+/* Unterwegs: oben die Karte rund um den Standort, darunter die nächsten Pläne */
+#innen.nah #karte {
+  bottom: auto;
+  height: calc(42vh / var(--zoom, 1));
+}
+#innen.nah #liste {
+  margin-top: calc(42vh / var(--zoom, 1));
+}
+.ich {
+  width: 22px;
+  height: 22px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow:
+    0 0 0 8px #1a73e833,
+    0 1px 5px #0008;
+  pointer-events: none;
+}
+#arten {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-top: 10px;
+}
+#arten:empty {
+  display: none;
+}
+#oben #arten button {
+  min-height: 38px;
+  border-radius: 19px;
+  white-space: nowrap;
+}
+#liste {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 16px 40px;
+}
+#liste h2 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+  color: var(--leise);
+}
+#liste button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 8px 0;
+}
+#liste .eintrag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.eintrag svg {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--farbe);
+  fill: none;
+  stroke: var(--auf-farbe);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.eintrag div {
+  flex: 1;
+  min-width: 0;
+}
+.eintrag::after {
+  content: '›' / '';
+  font-size: 24px;
+  line-height: 1;
+  color: var(--leise);
+}
+#liste .ausschnitt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#liste .ausschnitt button {
+  width: auto;
+  margin: 0;
+  padding: 8px 14px;
+  flex: none;
+}
+#liste b,
+#liste span {
+  display: block;
+}
+#liste span {
+  font-size: 15px;
+  color: var(--leise);
+}
+#karte {
+  position: fixed;
+  inset: var(--oben, 150px) 0 0;
+}
+#grund {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  right: 60px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+#grund div {
+  display: flex;
+  pointer-events: auto;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 5px #0006;
+}
+#grund button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: #fff;
+  color: #16181d;
+}
+#grund button[aria-pressed='true'] {
+  background: var(--farbe);
+  color: var(--auf-farbe);
+}
+#grund p {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fff;
+  color: #16181d;
+  font-size: 14px;
+  box-shadow: 0 1px 5px #0006;
+}
+.punkt {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--farbe);
+  box-shadow: 0 1px 5px #0008;
+  cursor: pointer;
+}
+.punkt.zeichen {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.punkt svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--auf-farbe);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.maplibregl-popup {
+  z-index: 1; /* wie die Piktogramme, steht aber nach ihnen im Dokument und liegt darum darüber */
+}
+.maplibregl-popup-content {
+  color: #16181d;
+  font:
+    15px/1.35 system-ui,
+    sans-serif;
+  padding: 14px;
+}
+.maplibregl-popup-content b {
+  display: block;
+}
+.maplibregl-popup-content .stelle + .stelle {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #d5d8de;
+}
+.maplibregl-popup-content .knopf {
+  margin-top: 10px;
+  min-height: 40px;
+}
+.maplibregl-popup-content .route {
+  margin-left: 8px;
+  vertical-align: bottom;
+}
+#einzeln {
+  padding-top: 12px;
+}
+.achtung,
+#liste .achtung {
+  /* Gelb wie im Mail, auch in der dunklen Ansicht */
+  display: block;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffd500;
+  color: #111827;
+  text-align: left;
+}
+.achtung small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.achtung b {
+  display: block;
+  margin: 2px 0;
+  font-size: 20px;
+}
+#liste .achtung span {
+  color: #111827;
+}
+.hinweise {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.marker {
+  margin-left: 8px;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: #ffd500;
+  color: #111827;
+  font-size: 13px;
+  font-style: normal;
+}
+.leiste {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.leiste > div {
+  flex: 1;
+  min-width: 0;
+}
+.leiste > div :is(b, span) {
+  display: block;
+}
+.leiste span {
+  color: var(--leise);
+}
+.leiste nav {
+  display: none;
+}
+:is(.leiste, .pdfkopf) .symbol {
+  flex: none;
+  align-self: flex-start;
+  border: 1px solid var(--rand);
+  background: var(--karte);
+  color: inherit;
+}
+.leiste p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--leise);
+}
+:focus-visible {
+  outline: 3px solid #2f7de1;
+  outline-offset: 2px;
+}
+/* Die Klassen setzt breite() in blatt.js nach der echten Bildschirmbreite */
+.schmal #nah span {
+  display: none;
+}
+.eng :is(#nah, #ansicht button) {
+  padding: 0 10px !important;
+}
+.eng .marke {
+  gap: 8px;
+}
+.eng .marke img {
+  height: 36px;
+}
+/* Lädt: die Flamme lodert, darunter der Fortschritt. Bei guter Verbindung ist es vorbei, bevor man es sieht. */
+.ladebild {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 340px;
+  margin: 28px auto 48px;
+  padding: 0 16px;
+  text-align: center;
+  animation: ladebild-auf 0.3s 0.25s both;
+}
+.ladebild svg {
+  width: 72px;
+  height: 72px;
+  transform-origin: 50% 100%;
+  animation: ladebild-flamme 1.1s ease-in-out infinite alternate;
+}
+.ladebild b {
+  font-size: 18px;
+}
+.ladebild span {
+  min-height: 1.4em;
+  color: var(--leise);
+}
+.ladebild .balken {
+  width: 220px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rand);
+  overflow: hidden;
+}
+.ladebild .balken i {
+  display: block;
+  height: 100%;
+  width: 35%;
+  border-radius: 3px;
+  background: #c8102e;
+  transition: width 0.2s;
+}
+/* Ohne bekannte Grösse wandert der Balken nur */
+.ladebild .balken i:not([style*='width']) {
+  animation: ladebild-balken 1.3s ease-in-out infinite;
+}
+.ladebild.fehler :is(svg, .balken i) {
+  animation: none;
+}
+.ladebild.fehler svg {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.ladebild.fehler .balken,
+#tor:not(.laedt) .ladebild,
+#tor.laedt > :not(.wer, .ladebild) {
+  display: none;
+}
+#tor .ladebild {
+  margin: 24px auto;
+}
+/* Leere Seiten eines PDF, bis sie gezeichnet sind */
+.seite:empty {
+  animation: ladebild-seite 1s ease-in-out infinite alternate;
+}
+@keyframes ladebild-auf {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ladebild-flamme {
+  from {
+    transform: scale(0.94, 0.9) skewX(-2deg);
+  }
+  to {
+    transform: scale(1.02, 1.06) skewX(2deg);
+  }
+}
+@keyframes ladebild-balken {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+@keyframes ladebild-seite {
+  to {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ladebild svg {
+    animation-name: ladebild-seite;
+  }
+}
+.pdf {
+  max-width: 1100px;
+  margin: 28px auto 0;
+  padding: 0 16px;
+  scroll-margin-top: calc(var(--oben, 150px) + 8px);
+}
+.pdf:last-child {
+  padding-bottom: 48px;
+}
+/* Folgt das PDF direkt auf den Titel, braucht es dazwischen keine Lücke */
+.blatt:has(+ .pdf) {
+  padding-bottom: 0;
+}
+.blatt:has(+ .pdf) > footer {
+  display: none;
+}
+.blatt + .pdf {
+  margin-top: 8px;
+}
+.pdfkopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.pdfkopf h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.pdfkopf h2 {
+  flex: 1;
+}
+.pdfkopf .orten {
+  border-color: transparent;
+  background: var(--farbe);
+  color: var(--auf-farbe);
+}
+.pdfkopf .orten[aria-pressed='true'] {
+  background: #1a73e8;
+  color: #fff;
+}
+.ort {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 2px solid #1a73e8;
+  border-radius: 12px;
+  background: var(--karte);
+}
+.ort[hidden],
+.ort [hidden] {
+  display: none;
+}
+.ort span {
+  color: var(--leise);
+}
+.ort strong {
+  display: block;
+  font-size: clamp(38px, 12vw, 60px);
+  line-height: 1.1;
+}
+.ort p {
+  margin: 6px 0 0;
+}
+.ort small {
+  color: var(--leise);
+}
+.ortkarte {
+  position: relative;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+}
+.ortkarte canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ortfeld {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 4px solid #1a73e8;
+}
+.ortkreis {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #1a73e833;
+  transform: translate(-50%, -50%);
+}
+:is(.ortkarte, .seite) .ich {
+  position: absolute;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+}
+.seite .ich {
+  width: 16px;
+  height: 16px;
+  border-width: 3px;
+}
+.seiten {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.seite {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--rand);
+  border-radius: 6px;
+  background: #fff;
+  color: #444;
+  position: relative;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.seite img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#innen.beide #ansicht {
+  display: none;
+}
+/* Am Computer steht alles im Kopf auf einer Zeile */
+#innen.beide:not(.implan) #oben {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#innen.beide:not(.implan) .marke {
+  display: contents;
+}
+#innen.beide:not(.implan) #heim {
+  flex: 1 1 240px;
+}
+#innen.beide .zeile {
+  flex: 0 1 620px;
+  order: 1;
+}
+#innen.beide :is(#app-auf, #aus) {
+  order: 2;
+}
+#innen.beide #oben > :is(#rein, #neu, #nah-text, #arten) {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0;
+}
+#innen.beide #liste:not([hidden]) {
+  margin: 0;
+  max-width: none;
+  width: 440px;
+}
+.absender b,
+.absender span {
+  display: block;
+  line-height: 1.35;
+}
+.absender b {
+  color: var(--text);
+}
+footer.absender {
+  gap: 12px;
+}
+footer.absender svg {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+#innen.beide:not([hidden]):has(#liste:not([hidden])) ~ .absender {
+  width: 440px;
+}
+#innen.beide #karte {
+  left: 440px;
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+/* Die Seite geht bis an den Rand des Handys, sonst malt es dort einen eigenen Balken */
+body {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#karte :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) {
+  bottom: env(safe-area-inset-bottom);
+}
+
+@media (min-width: 1100px) {
+  #einzeln:has(.mitkarte, .buch) :is(.hinweise, .leiste) {
+    max-width: 1900px;
+    padding-inline: 28px;
+  }
+
+  /* Dokumente: links die Auswahl, rechts jede Seite so gross, dass sie ganz auf den Bildschirm passt */
+  html:not(.schmal) .dokseite {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    align-items: start;
+  }
+  html:not(.schmal) .dokseite .leiste {
+    position: sticky;
+    top: var(--oben, 0px);
+    max-width: none;
+    max-height: calc(100dvh - var(--oben, 0px));
+    margin: 0;
+    padding: 16px 0 16px 28px;
+    overflow-y: auto;
+  }
+  html:not(.schmal) .leiste nav {
+    flex-basis: 100%;
+    display: grid;
+    gap: 4px;
+    margin-top: 10px;
+  }
+  .leiste nav a {
+    padding: 10px 12px;
+    border-left: 4px solid transparent;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .leiste nav a:hover {
+    background: var(--karte);
+  }
+  .leiste nav a[aria-current] {
+    border-left-color: var(--rot);
+    background: var(--karte);
+  }
+  .leiste nav :is(b, small) {
+    display: block;
+  }
+  .leiste nav small {
+    color: var(--leise);
+  }
+  html:not(.schmal) .pdf {
+    max-width: none;
+    margin-top: 0;
+    padding: 12px 28px 28px;
+  }
+  /* Feld links, Ausschnitt rechts */
+  html:not(.schmal) .ort {
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 560px);
+    max-width: 1000px;
+    margin-inline: auto;
+  }
+  html:not(.schmal) .seiten {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 16px;
+  }
+  html:not(.schmal) .seite {
+    width: min(100%, (100dvh - var(--oben, 0px) - 90px) * var(--form, 1));
+  }
+  html:not(.schmal) .paare .hoch {
+    width: min(50% - 8px, (100dvh - var(--oben, 0px) - 90px) * var(--form, 1));
+  }
+}

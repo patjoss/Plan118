@@ -1,0 +1,180 @@
+/* Blätter A4 im Aussehen von Plan118: roter Kopf, Tabelle, Deckblatt, Trennblatt */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Barlow, Arial, sans-serif;
+  color: #16181d;
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+}
+.rot {
+  position: relative;
+  background: var(--farbe);
+  color: var(--auf);
+  overflow: hidden;
+}
+.rot::after {
+  content: '';
+  position: absolute;
+  right: var(--fr, -14px);
+  top: var(--ft, -18px);
+  width: var(--fg, 190px);
+  height: var(--fg, 190px);
+  background: var(--flamme) center/contain no-repeat;
+}
+.rot > * {
+  position: relative;
+  z-index: 1;
+}
+.rot img {
+  height: 100%;
+  max-width: 130px;
+  object-fit: contain;
+  display: block;
+}
+.mit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #59616c;
+  font-weight: 500;
+}
+.mit img {
+  height: 1.5em;
+}
+.deck .mit img {
+  height: 1.5em;
+  max-width: none;
+  display: inline-block;
+}
+.tb {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 15.5px;
+}
+.tb th {
+  text-align: left;
+  font-weight: 600;
+  color: #59616c;
+  font-size: 13.5px;
+  padding: 3px 8px;
+  border-bottom: 1.5px solid #d9dce1;
+}
+.tb td {
+  padding: 2.5px 8px;
+  border-bottom: 1px solid #e8eaed;
+  vertical-align: top;
+}
+.tb .zw td {
+  font-weight: 700;
+}
+.tb tr:last-child td {
+  border: 0;
+}
+.a4 {
+  width: 794px;
+  height: 1122px;
+  position: relative;
+  background: #fff;
+  break-after: page;
+  font-size: 14.5px;
+  line-height: 1.35;
+  overflow: hidden;
+}
+.a4:last-child {
+  break-after: auto;
+}
+.bk {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 34px;
+  font-size: 13.5px;
+  line-height: 1.25;
+  --fg: 130px;
+  --fr: 220px;
+  --ft: -28px;
+}
+.bk > span {
+  height: 46px;
+}
+.bk b {
+  font-size: 16px;
+}
+.bk > div:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+.fu {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #59616c;
+}
+.inhalt {
+  padding: 20px 34px;
+}
+.inhalt h3 {
+  margin: 18px 0 8px;
+  font-size: 19px;
+}
+.inhalt h3:first-child {
+  margin-top: 0;
+}
+.inhalt .tb td {
+  padding: 7px 8px;
+}
+.deck {
+  height: 100%;
+  padding: 90px 64px;
+  --fg: 620px;
+  --fr: -120px;
+  --ft: 380px;
+}
+.deck > span {
+  display: block;
+  height: 110px;
+}
+.deck h1 {
+  font-size: 64px;
+  line-height: 1;
+  margin: 190px 0 14px;
+}
+.deck p {
+  font-size: 24px;
+  margin: 0;
+}
+.deck .mit {
+  position: absolute;
+  display: inline-flex;
+  height: auto;
+  bottom: 60px;
+  color: inherit;
+}
+.register {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  padding: 0 64px 120px;
+}
+.register b {
+  font-size: 190px;
+  line-height: 0.9;
+  color: var(--farbe);
+}
+.register span {
+  font-size: 44px;
+  font-weight: 700;
+}
+.klein {
+  margin: 0 0 8px;
+  color: #59616c;
+}

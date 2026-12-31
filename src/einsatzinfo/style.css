@@ -1,0 +1,263 @@
+.knopfwahl input:checked + .zu {
+  /* nur hell */
+  border-color: #c4001a;
+  background: #c4001a;
+  color: #fff;
+}
+.knopfwahl input:checked + .eng {
+  /* nur hell */
+  border-color: #a34a00;
+  background: #a34a00;
+  color: #fff;
+}
+.knopfwahl input:checked + :is(.frei, .einbahn) {
+  /* nur hell */
+  border-color: #007434;
+  background: #007434;
+  color: #fff;
+}
+#dokumente {
+  margin-top: 16px;
+  padding: 13px 15px;
+  border: 1px solid #d5d9df;
+  border-radius: 12px;
+}
+#dokumente.ziel {
+  border-color: #2f6fd0;
+  outline: 2px dashed #2f6fd0;
+}
+#dokumente ul {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+#dokumente li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0 8px;
+  padding: 8px 0;
+  border-top: 1px solid #e3e6ea;
+}
+#dokumente li label {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+}
+#dokumente .dok {
+  overflow: hidden;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#dokumente > button {
+  display: block;
+  margin-top: 10px;
+}
+#dokumente .klein {
+  margin: 8px 0 0;
+}
+#betroffen {
+  margin-top: 16px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #fff3bf;
+  color: #111;
+}
+#betroffen label {
+  margin: 8px 0 0;
+  align-items: flex-start;
+}
+#betroffen small {
+  display: block;
+  color: #5c4300;
+}
+#betroffen .klein {
+  margin: 10px 0 0;
+  color: #5c4300;
+}
+#karte {
+  position: absolute;
+}
+#ebene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#leiste,
+#signale,
+#form {
+  position: absolute;
+  z-index: 2;
+}
+#leiste {
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px #0003;
+}
+#leiste button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  text-align: left;
+}
+#leiste button[aria-pressed='true'] {
+  background: #16181d;
+  color: #fff;
+}
+#leiste i {
+  /* nur hell */
+  width: 16px;
+  height: 7px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #fff;
+}
+#signale {
+  top: 12px;
+  left: 178px;
+  display: grid;
+  grid-template-columns: repeat(3, 108px);
+  gap: 4px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px #0003;
+}
+#signale button {
+  border: 0;
+  padding: 6px 4px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+#signale canvas {
+  display: block;
+  width: 44px;
+  height: 36px;
+  margin: 0 auto 4px;
+}
+#form {
+  right: 12px;
+  bottom: 34px;
+  width: 230px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px #0003;
+}
+#form > b {
+  display: block;
+  margin-bottom: 8px;
+}
+#form textarea {
+  width: 100%;
+  margin: 6px 0;
+}
+#form button {
+  margin: 0 6px 6px 0;
+}
+#form label {
+  margin: 6px 0;
+}
+#d-senden {
+  width: min(1180px, 96vw);
+  height: 92vh;
+}
+#d-senden[open] {
+  display: flex;
+  flex-direction: column;
+}
+.senden {
+  display: grid;
+  grid-template-columns: minmax(400px, 1fr) 380px;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+}
+.senden > div {
+  overflow: auto;
+}
+#mail {
+  /* nur hell */
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #e9ebee;
+}
+.senden h3 {
+  margin: 0 0 6px;
+}
+.senden section {
+  margin-bottom: 24px;
+}
+.senden section p {
+  margin: 0 0 9px;
+}
+#s-betreff {
+  flex: 1;
+}
+#s-dateien {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+}
+#s-dateien li {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+#s-dateien small {
+  display: block;
+  color: #555;
+}
+#s-ziehen {
+  margin-bottom: 10px;
+  padding: 20px 14px;
+  border: 2px dashed #8a919b;
+  border-radius: 12px;
+  text-align: center;
+  cursor: grab;
+}
+#s-stand {
+  font-weight: 600;
+}
+.lage {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #e8eaed;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lage.jetzt {
+  /* nur hell */
+  background: #ffd500;
+  color: #111;
+}
+#tab .gruppe th {
+  position: static;
+  padding: 16px 14px 7px;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+}
+#tab .gruppe {
+  cursor: default;
+}
+#tab small {
+  display: block;
+  color: #555;
+}

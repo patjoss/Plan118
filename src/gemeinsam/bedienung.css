@@ -1,0 +1,122 @@
+/* Bedienelemente, in allen Werkzeugen gleich: Umschalter, Palette mit Zeichen, Regler und Rollbalken.
+   Steht nach dem Stylesheet des Werkzeugs. */
+:root {
+  accent-color: var(--farbe);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #a5abb3 transparent;
+}
+
+/* Umschalter: mehrere Möglichkeiten, eine gilt */
+.seg,
+.umschalt,
+#basis {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e4e8ec;
+}
+:is(.seg, .umschalt, #basis) button {
+  flex: 1;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+:is(.seg, .umschalt, #basis) button[aria-pressed='true'] {
+  /* nur hell */
+  background: light-dark(#fff, #4b5563);
+  color: light-dark(#111, #fff);
+  box-shadow: 0 1px 3px #0003;
+  font-weight: 600;
+}
+
+/* Knöpfe, die zusammengehören */
+#lupe,
+#symrichten {
+  display: flex;
+}
+:is(#lupe, #symrichten) button {
+  border-radius: 0;
+}
+:is(#lupe, #symrichten) button + button {
+  margin-left: -1px;
+}
+:is(#lupe, #symrichten) button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+:is(#lupe, #symrichten) button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+/* Palette neben der Karte. Die Suche bleibt beim Scrollen stehen. */
+#kartenfeld > #palette,
+.drei > #palette {
+  padding: 0 10px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px #16181d26;
+}
+#p-suche {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: calc(100% + 4px);
+  margin: 0 -2px 6px;
+  border: 2px solid transparent;
+  border-top-width: 10px;
+  background:
+    linear-gradient(#eceff2, #eceff2) padding-box,
+    #fff border-box;
+  border-radius: 0;
+}
+#palette details {
+  padding: 4px 0;
+  border-top: 1px solid #e4e4e0;
+}
+#palette summary {
+  padding: 3px 0;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.pg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 5px;
+  margin: 4px 0;
+}
+.pg button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  min-height: 64px;
+  padding: 6px 2px 4px;
+  border-color: #dfe2e6;
+  font-size: 11px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  user-select: none;
+  touch-action: manipulation;
+}
+.pg canvas {
+  max-width: 100%;
+  max-height: 36px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.pg button:hover {
+  border-color: #2f6fd0;
+}
+.pg button[aria-pressed='true'] {
+  border-color: #2f6fd0;
+  background: #e8f0fc;
+  box-shadow: inset 0 0 0 1px #2f6fd0;
+}

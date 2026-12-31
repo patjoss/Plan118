@@ -1,0 +1,118 @@
+name: Testen und bauen
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+jobs:
+  bauen:
+    strategy:
+      fail-fast: false
+      # -noreset: Sonst startet Xvfb neu, sobald kein Fenster mehr offen ist, und das nächste findet keinen Bildschirm
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: Linux, test: 'xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" npm test' }
+          - { os: windows-latest, name: Windows, test: 'npm test' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # Electron braucht auf Ubuntu die Erlaubnis für seine Sandbox
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 && sudo apt-get install -y rpm
+      - if: runner.os == 'Linux'
+        run: npm run pruefen
+      - run: ${{ matrix.test }}
+      - run: npm run paket
+        env:
+          PLAN118_GOOGLE: ${{ secrets.PLAN118_GOOGLE }}
+      - name: Installer ausprobieren
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem ausgabe/*-Windows.exe
+          $lauf = Start-Process $setup.FullName -ArgumentList '/S' -PassThru
+          if (-not $lauf.WaitForExit(180000)) { throw 'Der Installer wird nicht fertig' }
+          if ($lauf.ExitCode -ne 0) { throw "Der Installer endet mit $($lauf.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs", "$env:ProgramFiles" -Recurse -Filter Plan118.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'Plan118.exe ist nicht installiert' }
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep 12
+          $p.Refresh()
+          if ($p.HasExited -or -not $p.MainWindowTitle) { throw 'Plan118 startet nicht' }
+          "Installiert in $($exe.FullName), Fenster: $($p.MainWindowTitle)"
+          Stop-Process -Id $p.Id
+      # Wie über Intune: für alle Benutzer, mit vorgegebenem Speicherort, in dem Plan118 schon eingerichtet ist
+      - name: Verteilung durch die IT ausprobieren
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          function Warte($datei, $schalter) {
+            $lauf = Start-Process $datei -ArgumentList $schalter -PassThru
+            if (-not $lauf.WaitForExit(180000)) { throw "$datei wird nicht fertig" }
+            if ($lauf.ExitCode -ne 0) { throw "$datei endet mit $($lauf.ExitCode)" }
+          }
+          $weg = Get-ChildItem "$env:LOCALAPPDATA/Programs", "$env:ProgramFiles" -Recurse -Filter 'Uninstall Plan118.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          Warte $weg.FullName '/S'
+          for ($i = 0; (Test-Path "$($weg.DirectoryName)/Plan118.exe") -and $i -lt 60; $i++) { Start-Sleep 1 }
+          Remove-Item "$env:APPDATA/Plan118" -Recurse -Force -ErrorAction SilentlyContinue
+          $ort = "$env:RUNNER_TEMP\Löschzug Übung\Plan118"
+          New-Item "$ort\Arbeitsordner\daten", "$ort\Veröffentlicht" -ItemType Directory -Force | Out-Null
+          Set-Content "$ort\Arbeitsordner\einstellungen.json" '{"org":{"name":"Feuerwehr Musterwil"}}'
+          Warte (Get-ChildItem ausgabe/*-Windows.exe).FullName "/S /allusers /SPEICHERORT=`"$ort`" /UPDATES=aus"
+          $vorgaben = Get-ItemProperty 'HKLM:\Software\Plan118\Vorgaben'
+          if ($vorgaben.Speicherort -ne $ort -or $vorgaben.Updates -ne 'aus') { throw "Falsche Vorgaben: $vorgaben" }
+          $p = Start-Process "$env:ProgramFiles\Plan118\Plan118.exe" -PassThru
+          $konfig = "$env:APPDATA\Plan118\konfig.json"
+          for ($i = 0; -not (Test-Path $konfig) -and $i -lt 40; $i++) { Start-Sleep 1 }
+          Start-Sleep 3
+          $arbeit = (Get-Content $konfig -Raw -Encoding utf8 | ConvertFrom-Json).orte.arbeit.pfad
+          Stop-Process -Id $p.Id
+          if ($arbeit -ne "$ort\Arbeitsordner") { throw "Plan118 nimmt den vorgegebenen Ordner nicht: $arbeit" }
+          "Speicherort übernommen: $arbeit"
+      - name: Pakete ausprobieren
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./ausgabe/*.deb
+          # Derselbe Befehl wie beim Update im Programm
+          sudo sh -c "$(node -p "require('./desktop/paket').BEFEHL.deb")" plan118 "$PWD"/ausgabe/*.deb
+          rpm -qip ausgabe/*.rpm
+          timeout 15 xvfb-run -a plan118 || test $? -eq 124
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Plan118-${{ matrix.name }}
+          path: |
+            ausgabe/*.exe
+            ausgabe/*.deb
+            ausgabe/*.rpm
+            ausgabe/*.blockmap
+            ausgabe/latest*.yml
+          if-no-files-found: error
+
+  # Jede neue Versionsnummer auf main wird zu einem Release. Von dort holt Plan118 seine Updates.
+  release:
+    needs: bauen
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PLAN118_SIGNATUR: ${{ secrets.PLAN118_SIGNATUR }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: dateien, merge-multiple: true }
+      - run: |
+          v="v$(node -p 'require("./package.json").version')"
+          if gh release view "$v" >/dev/null 2>&1; then echo "$v gibt es schon"; exit 0; fi
+          node docs/notizen.js > notizen.md
+          node bau/rpm-zuerst.js dateien/latest-linux.yml
+          node bau/signieren.js dateien "${v#v}"
+          gh release create "$v" dateien/* --target "$GITHUB_SHA" --title "Plan118 $v" --notes-file notizen.md

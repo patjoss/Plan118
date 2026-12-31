@@ -1,0 +1,15 @@
+name: Idee
+description: Etwas fehlt oder ginge einfacher
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      {
+        label: Was möchtest du erreichen?,
+        description: 'Beschreibe die Situation in eurer Feuerwehr, ohne echte Daten.'
+      }
+    validations: { required: true }
+  - type: textarea
+    id: idee
+    attributes: { label: Wie könnte es gehen? }

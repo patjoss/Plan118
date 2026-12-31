@@ -1,0 +1,863 @@
+:root {
+  color-scheme: light dark;
+  --farbe: #c8102e;
+  --auf-farbe: #fff;
+  --grund: light-dark(#f2f3f5, #14171b);
+  --karte: light-dark(#fff, #1e2329);
+  --text: light-dark(#16181d, #eceef1);
+  --leise: light-dark(#59616c, #a5adb8);
+  --rand: light-dark(#d9dce1, #363d45);
+  --rot: light-dark(#b00016, #ff7a85);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  font:
+    17px/1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+  background: var(--grund);
+  color: var(--text);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+.blatt {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+}
+.blatt header {
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+}
+.blatt h1 {
+  font-size: 25px;
+  line-height: 1.2;
+  margin: 2px 0 4px;
+  overflow-wrap: anywhere;
+}
+.blatt header p {
+  margin: 0;
+}
+.blatt header small {
+  font-weight: 700;
+  font-size: 15px;
+}
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--farbe);
+  color: var(--auf-farbe);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.knopf.symbol {
+  width: 48px;
+  padding: 0;
+}
+.symbol svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.blatt header .knopf + .knopf {
+  margin-left: 10px;
+}
+.blatt header .knopf {
+  margin-top: 12px;
+  background: #fff;
+  color: #16181d;
+}
+.blatt h2 {
+  font-size: 18px;
+  margin: 22px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 3px solid var(--text);
+}
+.blatt h2.rot {
+  border-color: var(--rot);
+  color: var(--rot);
+}
+.blatt h3 {
+  font-size: 16px;
+  margin: 14px 0 4px;
+}
+.rot {
+  color: var(--rot);
+}
+.blatt p {
+  margin: 6px 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.blatt ul,
+.blatt ol {
+  margin: 6px 0;
+  padding-left: 24px;
+}
+ul.dokumente {
+  list-style: none;
+  padding: 0;
+}
+.dokumente a,
+.dokumente div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  padding: 12px 40px 12px 14px;
+  position: relative;
+}
+.dokumente a {
+  min-height: 48px;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  background: var(--karte);
+  color: inherit;
+  text-decoration: none;
+}
+.dokumente a::after {
+  content: '›';
+  position: absolute;
+  right: 14px;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--leise);
+}
+.dokumente div b {
+  font-weight: 400;
+}
+.dokumente small {
+  color: var(--leise);
+}
+.blatt li {
+  margin: 7px 0;
+}
+.blatt li.unter {
+  margin-left: 22px;
+  list-style: '– ';
+}
+.haken {
+  list-style: none;
+  padding: 0 !important;
+}
+.haken label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+.haken input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 1px 0;
+  accent-color: #1d7a37;
+}
+.haken label:has(:checked) span {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.haken li.unter {
+  margin-left: 46px;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+dl div {
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+dt {
+  font-size: 13px;
+  color: var(--leise);
+}
+dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+dl .wichtig {
+  background: light-dark(#16181d, #f2f3f5);
+  color: light-dark(#fff, #16181d);
+}
+dl .wichtig dt {
+  color: inherit;
+  opacity: 0.8;
+}
+/* Führt zu Bildern oder einem Dokument, das ganze Feld lässt sich antippen */
+.blatt dl .fuehrt {
+  position: relative;
+  padding-right: 34px;
+}
+.fuehrt :is(a, button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fuehrt :is(a, button)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.fuehrt :is(a, button):focus-visible {
+  outline: 0;
+}
+.fuehrt :is(a, button):focus-visible::before {
+  outline: 3px solid var(--rot);
+  outline-offset: 2px;
+}
+.fuehrt::after {
+  content: '›';
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  translate: 0 -55%;
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: none;
+}
+.blatt h2 {
+  scroll-margin-top: calc(var(--oben, 0px) + 12px);
+}
+.gezeigt .bild,
+.dokumente .gezeigt {
+  animation: gezeigt 1.8s ease-out;
+}
+@keyframes gezeigt {
+  0%,
+  60% {
+    box-shadow: 0 0 0 4px var(--rot);
+  }
+}
+.kontakte > * {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 8px 0;
+  min-height: 54px;
+  color: inherit;
+  text-decoration: none;
+}
+.kontakte small {
+  display: block;
+  color: var(--leise);
+}
+.kontakte a strong {
+  color: light-dark(#0b5ba8, #8ec5ff);
+  white-space: nowrap;
+}
+figure {
+  margin: 8px 0;
+}
+.bild {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  cursor: zoom-in;
+}
+.bild img {
+  display: block;
+  width: 100%;
+}
+figcaption {
+  font-size: 15px;
+  margin-top: 6px;
+  white-space: pre-line;
+}
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  list-style: none;
+  padding: 0 !important;
+  font-size: 14px;
+}
+.legende li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.legende img {
+  height: 24px;
+  max-width: 44px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 4px;
+  padding: 2px;
+}
+.tabelle {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--karte);
+}
+th,
+td {
+  border: 1px solid var(--rand);
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  background: light-dark(#16181d, #0b0d10);
+  color: #fff;
+}
+tr.gelb td {
+  background: light-dark(#fff3b0, #4d4310);
+}
+tr.orange td {
+  background: light-dark(#ffdcae, #573510);
+}
+tr.grün td {
+  background: light-dark(#cdebcf, #1c4424);
+}
+tr.blau td {
+  background: light-dark(#cfe2f7, #173a5c);
+}
+tr.grau td {
+  background: light-dark(#e5e7ea, #333a42);
+}
+.blatt footer {
+  margin-top: 26px;
+  font-size: 14px;
+  color: var(--leise);
+}
+.verzeichnis {
+  display: none;
+}
+/* Kapitel am Handy: eine kurze Liste zum Aufklappen. Der Titel des offenen Kapitels bleibt beim Lesen oben stehen. */
+.kapitelkopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 30px;
+}
+.sprung {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 3;
+  gap: 8px;
+  width: auto !important;
+  padding: 0 18px !important;
+  border-radius: 24px;
+  box-shadow: 0 3px 12px #0006;
+}
+.kapitelkopf {
+  scroll-margin-top: calc(var(--oben, 0px) + 12px);
+}
+.kapitelkopf h2 {
+  margin: 0;
+  border: 0;
+}
+.kapitelkopf button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--leise);
+  text-decoration: underline;
+}
+.kapitel {
+  scroll-margin-top: var(--oben, 0px);
+}
+.kapitel > :is(h2, h3):first-child > button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.klapp .kapitel > :is(h2, h3):first-child {
+  position: sticky;
+  top: var(--oben, 0px);
+  z-index: 2;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  background: var(--grund);
+}
+.klapp .kapitel > :is(h2, h3):first-child > button {
+  min-height: 56px;
+  padding: 12px 44px 12px 16px;
+  position: relative;
+  border: 1px solid var(--rand);
+  border-left: 5px solid var(--farbe);
+  border-radius: 10px;
+  background: var(--karte);
+  font-size: 18px;
+}
+.klapp .kapitel > h3:first-child > button {
+  border-left-width: 1px;
+  font-size: 17px;
+}
+.klapp .kapitel > :first-child > button::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border: solid var(--leise);
+  border-width: 0 3px 3px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
+.klapp .offen > :first-child > button::after {
+  transform: translateY(-20%) rotate(225deg);
+}
+.klapp .kapitel:not(.offen) > :not(:first-child) {
+  display: none;
+}
+.klapp .offen {
+  padding-bottom: 22px;
+}
+/* Nachts zählt zuerst, was zu tun ist: die Sofortmassnahmen kommen am Handy vor der Karte */
+.klapp .anfang.mitkarte:has(.block > h2.rot) {
+  display: flex;
+  flex-direction: column;
+}
+.klapp .anfang:has(.block > h2.rot) .bloecke {
+  display: contents;
+}
+.klapp .anfang:has(.block > h2.rot) :is(.kartenteil, .block:not(:has(> h2.rot))) {
+  order: 1;
+}
+.schmal .karten thead {
+  display: none;
+}
+.schmal .karten :is(table, tbody) {
+  display: block;
+  border: 0;
+  background: none;
+}
+.schmal .karten tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  background: var(--karte);
+}
+.schmal .karten :is(th, td) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.schmal .karten .leer {
+  display: none;
+}
+.schmal .karten td:nth-child(-n + 2) {
+  flex-basis: 100%;
+}
+.schmal .karten td:first-child {
+  font-size: 18px;
+  font-weight: 700;
+}
+.schmal .karten td:nth-child(n + 2)::before {
+  content: attr(data-k) ': ';
+  color: var(--leise);
+}
+/* Am Computer: Angaben links, Karte rechts über die Höhe des Fensters. Sie bleibt stehen, wenn die Angaben länger sind. */
+@media (min-width: 1100px) {
+  html:not(.schmal) .mitkarte {
+    display: grid;
+    grid-template: auto 1fr / minmax(360px, 1fr) auto;
+    column-gap: 28px;
+    max-width: 1900px;
+    padding: 16px 28px 28px;
+    font-size: 16px;
+  }
+  html:not(.schmal) .mitkarte > div:not(.kartenteil) {
+    grid-column: 1;
+    min-width: 0;
+  }
+  html:not(.schmal) .kartenteil {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--oben, 0px) + 16px);
+  }
+  html:not(.schmal) .kartenteil > * {
+    width: 0;
+    min-width: 100%;
+  }
+  html:not(.schmal) .kartenteil > figure {
+    width: auto;
+    min-width: 0;
+  }
+  html:not(.schmal) .kartenteil .bild {
+    width: auto;
+  }
+  html:not(.schmal) .kartenteil .bild img {
+    width: auto;
+    max-width: 54vw;
+    max-height: calc(100dvh - var(--oben, 0px) - 150px);
+  }
+  .mitkarte h2:first-child {
+    margin-top: 0;
+  }
+  html:not(.schmal) .mitkarte header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 10px;
+  }
+  html:not(.schmal) .mitkarte header :is(small, h1, p) {
+    grid-column: 1;
+  }
+  html:not(.schmal) .mitkarte header .knopf {
+    grid-area: 1 / 2 / 4 / 3;
+    margin: 0;
+  }
+  html:not(.schmal) .mitkarte header .knopf + .knopf {
+    grid-column: 3;
+  }
+  html:not(.schmal) .mitkarte > div:first-child dl {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+  /* Ist links genug Platz, laufen die Angaben in zwei Spalten */
+  html:not(.schmal) .weiteres {
+    margin-top: 22px;
+    columns: 2 330px;
+    column-gap: 24px;
+  }
+  .weiteres .block {
+    break-inside: avoid;
+    padding-bottom: 14px;
+  }
+  .block > :is(h2, h3):first-child {
+    margin-top: 0;
+  }
+  .weiteres .bild {
+    width: auto;
+  }
+  .weiteres .bild img {
+    width: auto;
+    max-width: 100%;
+    max-height: 300px;
+  }
+  /* Konzepte: links die Kapitel, rechts ein Kapitel nach dem anderen über die ganze Breite */
+  html:not(.schmal) .buch {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+    max-width: 2100px;
+    padding: 16px 28px 28px;
+    font-size: 16px;
+  }
+  html:not(.schmal) .verzeichnis {
+    position: sticky;
+    top: calc(var(--oben, 0px) + 16px);
+    max-height: calc(100dvh - var(--oben, 0px) - 32px);
+    overflow-y: auto;
+    display: grid;
+    gap: 2px;
+  }
+  .verzeichnis button {
+    padding: 8px 12px;
+    border: 0;
+    border-left: 4px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .verzeichnis button.unter {
+    padding-left: 24px;
+    font-weight: 400;
+  }
+  .verzeichnis button:hover {
+    background: var(--karte);
+  }
+  .verzeichnis button[aria-current] {
+    border-left-color: var(--rot);
+    background: var(--karte);
+  }
+  .buch :is(.anfang, .kapitel) {
+    scroll-margin-top: calc(var(--oben, 0px) + 16px);
+  }
+  html:not(.schmal) .buch .mitkarte {
+    padding: 0;
+    max-width: none;
+  }
+  html:not(.schmal) .buch .kartenteil {
+    grid-area: 1 / 2;
+    position: static;
+  }
+  html:not(.schmal) .buch .kartenteil .bild img {
+    max-width: 46vw;
+    max-height: 60dvh;
+  }
+  html:not(.schmal) .buch .mitkarte > .bloecke {
+    grid-column: 1 / -1;
+  }
+  .buch :is(.kartenteil, .bildteil, .galerie > div) > figure:first-child {
+    margin-top: 0;
+  }
+  .kapitel {
+    margin-top: 40px;
+  }
+  .kapitel > :is(h2, h3):first-child {
+    margin: 0 0 16px;
+    padding-bottom: 5px;
+    border-bottom: 3px solid var(--text);
+    font-size: 21px;
+  }
+  .kapitel > * + :is(.bloecke, .galerie, .mitbild) {
+    margin-top: 16px;
+  }
+  /* Blöcke nebeneinander, alle gleich hoch und oben bündig */
+  html:not(.schmal) .bloecke {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  html:not(.schmal) .bloecke.zwei {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html:not(.schmal) .bloecke.drei {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html:not(.klapp) :is(.kapitelkopf, .sprung) {
+    display: none;
+  }
+  html:not(.klapp) .kapitel > :first-child > button {
+    pointer-events: none;
+  }
+  .buch .block:not(.breit) {
+    padding: 16px 18px;
+    border: 1px solid var(--rand);
+    border-radius: 12px;
+    background: var(--karte);
+  }
+  .buch .block:only-child:not(.breit) {
+    max-width: 1000px;
+  }
+  .buch .block.breit {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .block > :last-child {
+    margin-bottom: 0;
+  }
+  .block .haken label {
+    padding: 9px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .block .haken li {
+    margin: 0;
+  }
+  .block .haken li + li {
+    border-top: 1px solid var(--rand);
+  }
+  .block :is(dl div, .kontakte > *) {
+    background: var(--grund);
+  }
+  .block dl .wichtig {
+    background: light-dark(#16181d, #f2f3f5);
+  }
+  .buch table {
+    width: auto;
+    min-width: min(100%, 820px);
+  }
+  .block:not(.breit) table {
+    min-width: 100%;
+  }
+  .leer {
+    min-width: 170px;
+  }
+  /* Werte so breit wie ihr Text, damit kein Wort abgeschnitten wird */
+  html:not(.schmal) :is(.buch, .mitkarte) dl {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  :is(.buch, .mitkarte) dl div {
+    flex: 0 1 auto;
+    min-width: 96px;
+    max-width: 300px;
+  }
+  :is(.buch, .mitkarte) dd {
+    overflow-wrap: break-word;
+  }
+  .nach dl div,
+  .vor dl div {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  html:not(.schmal) .galerie {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 16px;
+  }
+  html:not(.schmal) .galerie.zwei {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .galerie:not(.einzeln) .bild {
+    background: var(--karte);
+  }
+  .galerie:not(.einzeln) .bild img {
+    aspect-ratio: 3 / 2;
+    max-height: 60dvh;
+    object-fit: contain;
+  }
+  html:not(.schmal) .galerie.einzeln {
+    display: block;
+  }
+  .galerie.einzeln .bild {
+    width: fit-content;
+    max-width: 100%;
+  }
+  .galerie.einzeln .bild img {
+    width: calc(76dvh * var(--form, 1.5));
+    max-width: 100%;
+  }
+  html:not(.schmal) .mitbild {
+    display: grid;
+    grid-template: auto 1fr / minmax(330px, 1fr) auto;
+    column-gap: 28px;
+  }
+  .mitbild > :is(.vor, .nach) {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .mitbild > :is(.vor, .nach) > :first-child {
+    margin-top: 0;
+  }
+  html:not(.schmal) .bildteil {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  html:not(.schmal) .bildteil > * {
+    width: 0;
+    min-width: 100%;
+  }
+  html:not(.schmal) .bildteil > figure {
+    width: auto;
+    min-width: 0;
+  }
+  html:not(.schmal) .bildteil .bild {
+    width: auto;
+  }
+  .bildteil .bild img {
+    width: min(42vw, 62dvh * var(--form, 1.5));
+  }
+}
+@media (min-width: 1100px) and (max-width: 1500px) {
+  html:not(.schmal) :is(.galerie, .bloecke.drei) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.gross {
+  width: calc(100vw / var(--zoom, 1));
+  height: calc(100dvh / var(--zoom, 1));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #111;
+}
+.gross div {
+  height: 100%;
+  overflow: auto;
+  display: flex;
+}
+.gross img {
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
+}
+.gross.weit img {
+  max-width: none;
+  max-height: none;
+  width: 280%;
+}
+.gross button {
+  position: fixed;
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 0;
+  background: #fff;
+  color: #111;
+  font-weight: 700;
+}
+
+.absender {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px 28px;
+  font-size: 14px;
+  color: var(--leise);
+}
+.absender svg {
+  width: 22px;
+  height: 22px;
+}

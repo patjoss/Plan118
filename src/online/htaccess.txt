@@ -1,0 +1,20 @@
+# Plan118: Schutz der Online-Seite (Apache und LiteSpeed). Zeigt die Seite danach einen Fehler, diese Datei löschen.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Den Inhalt der Planordner nicht auflisten
+RewriteRule ^plaene(-[0-9a-f-]+)?/?$ - [R=404,L]
+# Immer verschlüsselt
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteCond %{REQUEST_URI} !/\.well-known/
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]
+</IfModule>
+<IfModule mod_headers.c>
+# Browser merken sich für 180 Tage, dass es nur https gibt
+Header always set Strict-Transport-Security "max-age=15552000"
+# Fremde Webseiten dürfen die Seite nicht einbetten
+Header always set X-Frame-Options "DENY"
+Header always set Content-Security-Policy "frame-ancestors 'none'"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "no-referrer"
+</IfModule>

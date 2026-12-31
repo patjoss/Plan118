@@ -1,0 +1,23 @@
+/* Gilt für alle Werkzeuge: Was Papier oder Karte zeigt, bleibt im dunklen Modus hell */
+#rahmen,
+#uk-karte,
+#blatt,
+.maplibregl-map,
+.foto canvas {
+  /* nur hell */
+  color-scheme: light;
+  color: #111;
+}
+.pg canvas,
+.werk img,
+#werkzeug canvas,
+.kat-probe,
+.eb-legende img,
+.eb-probe {
+  background: light-dark(transparent, #f1f2f3);
+  border-radius: 4px;
+}
+#symmass input,
+option {
+  color: light-dark(#111, #e8eaed);
+}
