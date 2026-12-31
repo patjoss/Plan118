@@ -133,4 +133,6 @@ Plan118 is a free desktop app (Windows, Linux) for Swiss fire services to create
 
 Autor: Patrick Joss. Quellcode: [AGPL-3.0](LICENSE). Alle Funktionen sind frei. Auf den Ausdrucken steht klein «Erstellt mit Plan118 · plan118.ch», mit einer [Lizenz](docs/anleitung/lizenz.md) für die Feuerwehr fällt der Hinweis weg.
 
+Den Code darfst du nach dieser Lizenz verwenden, ändern und weitergeben. Der Name «Plan118» und das Logo gehören nicht dazu: Wer eine geänderte Fassung herausgibt, braucht dafür einen anderen Namen und ein anderes Logo. Der Hinweis, dass sie auf Plan118 beruht, ist willkommen.
+
 Piktogramme: nach FKS/VKF, für Plan118 gezeichnet. Hochwasser: Aufbau nach dem Leitfaden «Einsatzplan Hochwasser» des AWEL, Daten aus den offenen Daten (OGD) des Kantons Zürich, Zeichen für Plan118 gezeichnet. Karten: swisstopo, Kantone, OpenStreetMap-Mitwirkende (Kacheln: Swiss OpenStreetMap Association). Schriften: Barlow und Liberation Sans (OFL). Die Lizenzen der verwendeten Bibliotheken liegen dem Programm als `LIZENZEN.txt` bei.
