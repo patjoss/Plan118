@@ -94,6 +94,8 @@ jobs:
             ausgabe/*.blockmap
             ausgabe/latest*.yml
           if-no-files-found: error
+          # Nur für die Übergabe an «release», die Dateien bleiben im Release
+          retention-days: 1
 
   # Jede neue Versionsnummer auf main wird zu einem Release. Von dort holt Plan118 seine Updates.
   release:
