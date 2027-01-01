@@ -601,6 +601,124 @@ button.punkt:focus-visible {
 #namenzeile {
   margin-top: 12px;
 }
+#d-themen {
+  width: min(940px, 96vw);
+}
+#t-themen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+#t-themen fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+#t-themen legend .ck {
+  font-weight: bold;
+}
+#t-themen small {
+  color: #555;
+}
+#d-gwr {
+  width: min(1240px, 96vw);
+}
+#g-text {
+  margin: 8px 0 0;
+}
+#g-arten {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#g-arten button[aria-pressed='true'] {
+  border-color: #16181d;
+  background: #16181d;
+  color: #fff;
+}
+#g-werk button {
+  padding: 5px 10px;
+  font-size: 14px;
+}
+#g-werk .lab {
+  margin: 0;
+}
+#g-rahmen {
+  height: 58vh;
+  margin-top: 10px;
+  overflow: auto;
+  border: 1px solid #bbb;
+}
+#g-rahmen table {
+  margin: 0;
+  font-size: 14px;
+  table-layout: fixed;
+}
+#g-rahmen th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#g-rahmen :is(th, td):nth-child(1) {
+  width: 190px;
+}
+#g-rahmen :is(th, td):nth-child(2) {
+  width: 27%;
+}
+#g-rahmen th:nth-child(4) {
+  width: 230px;
+}
+#g-rahmen td {
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+#g-rahmen td small {
+  display: block;
+  color: #555;
+}
+#g-rahmen .g-plan td {
+  background: #e7eaee;
+  font-weight: bold;
+}
+#g-rahmen .g-plan span {
+  margin-left: 10px;
+  font-weight: 400;
+}
+.g-leer {
+  color: #555;
+}
+.g-wahl {
+  display: inline-flex;
+}
+.g-wahl button {
+  padding: 4px 10px;
+  border: 1px solid #8a919b;
+  border-radius: 8px 0 0 8px;
+  background: #fff;
+  font-weight: 400;
+  text-decoration: none;
+}
+.g-wahl button + button {
+  margin-left: -1px;
+  border-radius: 0 8px 8px 0;
+}
+.g-wahl button[aria-pressed='true'] {
+  border-color: #16181d;
+  background: #16181d;
+  color: #fff;
+}
+#g-fehler {
+  margin-top: 10px;
+}
+#g-fehler ul {
+  max-height: 16vh;
+  margin: 6px 0 0;
+  overflow: auto;
+}
 #d-namen {
   width: min(1150px, 94vw);
 }
@@ -1719,4 +1837,8 @@ label:has(> .seg-feld) {
 }
 #mehr-adressen[open] summary {
   margin-bottom: 6px;
+}
+#fp-dossier:not([hidden]) {
+  display: block;
+  margin-top: 2px;
 }

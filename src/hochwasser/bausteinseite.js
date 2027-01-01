@@ -17,7 +17,8 @@ const ARTEN = {
   garage: 'Tiefgarage',
   strom: 'Strom',
   wasser: 'Trinkwasser',
-  denkmal: 'Denkmal'
+  denkmal: 'Denkmal, Kulturgut',
+  altlast: 'Belasteter Standort'
 };
 // eintrag null: zurück zur Vorgabe oder löschen
 async function schreiben(id, eintrag) {

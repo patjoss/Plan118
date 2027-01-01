@@ -3,7 +3,8 @@ import { ausw } from '../gemeinsam/felder.js';
 import { umriss } from './elemente.js';
 import { PT, ab, auf, lv, masstab } from './geometrie.js';
 import { el } from './grund.js';
-import { BH, BW, merke } from './plan.js';
+import { BH, BW, LINKS } from './blattmass.js';
+import { merke } from './plan.js';
 import { male } from './zeichenflaeche/schirm.js';
 import { BORSFARBE, borsName, borsStufe, borsStufen, stufeName } from '../teile/borsraster.js';
 
@@ -81,7 +82,7 @@ export function zeichneBors(x, b) {
         const v = o.name(i, j);
         const a = P(o.x0 + i * o.m, o.y0 + (j + 1) * o.m),
           c = P(o.x0 + (i + 1) * o.m, o.y0 + j * o.m),
-          l = Math.max(0, a[0]),
+          l = Math.max(LINKS, a[0]),
           r = Math.min(BW, c[0]),
           ob = Math.max(0, a[1]),
           u = Math.min(BH, c[1]);
@@ -106,11 +107,11 @@ function hinweisBalken(x, t) {
   x.font = 'bold 11px Arial';
   const w = x.measureText(t).width + 16;
   x.fillStyle = '#ffe600';
-  x.fillRect(8, BH - 26, w, 18);
+  x.fillRect(LINKS + 12, BH - 26, w, 18);
   x.fillStyle = '#111';
   x.textAlign = 'left';
   x.textBaseline = 'middle';
-  x.fillText(t, 16, BH - 16.5);
+  x.fillText(t, LINKS + 20, BH - 16.5);
   x.restore();
 }
 export function rasterFelder(b) {

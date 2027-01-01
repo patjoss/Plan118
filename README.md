@@ -63,7 +63,7 @@ Die Dateien liegen beim [neusten Release](https://github.com/patjoss/Plan118/rel
 
 | System | Datei |
 | --- | --- |
-| Windows | `Plan118-…-Windows.exe` |
+| Windows | `Plan118-Windows.exe` |
 | Debian, Ubuntu | `Plan118.deb` |
 | Fedora, openSUSE | `Plan118.rpm` |
 

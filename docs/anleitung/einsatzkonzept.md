@@ -8,6 +8,8 @@ Konzepte für Ereignisse, die immer wieder vorkommen: Ölsperre, Brandmeldealarm
 2. Bei «Womit beginnen?» eine Vorlage wählen. «Merkblatt» ist für alles, was auf eine Seite gehört.
 3. «Erstellen».
 
+Hast du das Konzept schon als Word oder PDF? Dann klicke unten im Fenster auf «Aus Word oder PDF». [So geht es weiter](importieren.md).
+
 ## Bearbeiten
 
 ![Einsatzkonzept bearbeiten](bilder/einsatzkonzept.webp)

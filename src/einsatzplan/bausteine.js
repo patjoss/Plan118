@@ -3,11 +3,13 @@ import { vorschauZeigen } from './bedienung.js';
 import { UNTEN, X0, X1, pdfKopf } from './blatt.js';
 import { PDFDocument } from './dossier.js';
 import { fotosZeigen } from './fotos.js';
+import { fpDatei, fpStand } from './fplan.js';
 import { $, el, frage, heute, jsPDF, lauf, melde } from './grund.js';
 import { BASIS, KARTE_PT, KARTE_PX } from './grundkarten.js';
 import { karteBild } from './kartenbild.js';
 import { ebBlatt } from './kartenebenen.js';
 import { kontakteZeigen } from './kontaktliste.js';
+import { fpAufnehmen } from './konzepte.js';
 import { dirty } from './plan.js';
 import { adressen } from './planliste.js';
 import { AUFTRAG_FELDER, befristetZeigen } from './planpruefung.js';
@@ -166,10 +168,16 @@ function karteAuf(k, auf) {
 }
 // Jeder Feuerwehrplan gehört zum Einsatzplan mit derselben Nummer
 export function fpZeigen() {
-  const z = zustand.doc.nr && parent.Huelle?.geladen.feuerwehrplan?.zustand(zustand.doc.nr);
+  const z = fpStand(zustand.doc.nr),
+    drin = zustand.doc.anhaenge.some(a => a.datei === fpDatei(zustand.doc.nr));
   $('fp-stand').textContent = z
     ? `${z.blaetter === 1 ? '1 Blatt' : z.blaetter + ' Blätter'}, ${{ gruen: 'veröffentlicht', gelb: 'nicht aktuell', rot: 'nicht freigegeben' }[z.stand] || ''}`
     : 'Noch keiner';
+  $('fp-dossier').hidden = !z?.veroeffentlicht;
+  $('fp-dossier').textContent = drin
+    ? 'Im Dossier, wird automatisch aktualisiert'
+    : 'Fehlt im Dossier, kommt beim nächsten Veröffentlichen von selbst dazu';
+  $('b-fp-dazu').hidden = !z?.veroeffentlicht || drin;
   $('b-fp').textContent = z ? 'Öffnen' : 'Feuerwehrplan erstellen';
 }
 export function kartenZeigen() {
@@ -546,6 +554,15 @@ export function einrichten() {
       };
   }
 
+  $('b-fp-dazu').onclick = lauf(async () => {
+    melde('Wird aufgenommen …');
+    const stand = await fpAufnehmen(zustand.doc.nr);
+    melde(
+      stand === 'neu'
+        ? 'Der Feuerwehrplan steht im Dossier, es ist neu veröffentlicht.'
+        : 'Der Feuerwehrplan kommt ins Dossier, sobald du den Einsatzplan veröffentlichst.'
+    );
+  });
   $('b-fp').onclick = lauf(async () => {
     if (!zustand.doc.nr || !planOrt(zustand.doc))
       throw new Error('Bitte zuerst die Adresse wählen, damit der Plan eine Nummer und einen Ort hat.');

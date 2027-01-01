@@ -4,7 +4,7 @@ import { datumCH, jsPDF, ladeBild, zeilen } from './grund.js';
 import { hatBaustein } from './bausteine.js';
 import { dokListe } from './dokumente.js';
 import { fotoBild } from './fotos.js';
-import { pvBlatt } from './gwr.js';
+import { pvBlatt } from './gwrvergleich.js';
 import { karteBild, symCanvas } from './kartenbild.js';
 import { alarmnetNoetig } from './plan.js';
 import { adressen } from './planliste.js';
@@ -102,17 +102,14 @@ export function layout(p) {
     zuLang: karteH < 120
   };
 }
-export function hydrantDistanz(p) {
+export function hydrantDistanz(p, hydranten = zustand.hydranten) {
   const o = p.karte.symbole.find(s => s.typ === 'objekt');
   if (!o) return [];
   const k = Math.cos((o.lat * Math.PI) / 180);
   const m = (a, b) => Math.hypot((a[0] - b[0]) * k, a[1] - b[1]) * 111195,
     nah = [];
   // Eingelesene zuerst: Ein von Hand gesetzter Hydrant am gleichen Ort (3 m) zählt nicht doppelt.
-  for (const h of [
-    ...zustand.hydranten,
-    ...p.karte.symbole.filter(s => s.typ === 'hydrant').map(s => [s.lon, s.lat])
-  ]) {
+  for (const h of [...hydranten, ...p.karte.symbole.filter(s => s.typ === 'hydrant').map(s => [s.lon, s.lat])]) {
     const d = m(h, [o.lon, o.lat]);
     if (d < 500 && !nah.some(n => m(n.h, h) < 3)) nah.push({ h, d, nr: h[2] });
   }

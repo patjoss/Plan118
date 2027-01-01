@@ -192,6 +192,9 @@ class Ftps {
 // Antworten des Servers tragen eine Nummer. Alles andere ist die Leitung, dort lohnt sich ein neuer Versuch.
 const NETZ = e => typeof e.code !== 'number' && !e.level?.startsWith('client-auth') && !(e instanceof SchluesselFrage);
 
+// FTPS baut für jede Datei eine eigene Leitung auf. Lehnt der Server eine ab (425, 426) oder beendet er die Verbindung (421), hilft nur eine neue.
+const ABGELEHNT = e => [421, 425, 426].includes(e.code);
+
 /* ---------- Angaben und verständliche Fehler ---------- */
 function angabenPruefen({ art, host, port, name, kennwort, ordner = '', seite = '', abdruck = '' }) {
   const nein = t => {
@@ -257,14 +260,17 @@ function deutsch(e, z) {
                 ? 'Der Webserver erlaubt das in diesem Verzeichnis nicht.'
                 : /ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/.test(c) || /timed? ?out/i.test(t)
                   ? `${z.host} antwortet auf Port ${z.port} nicht. Bietet das Hosting ${art} an?`
-                  : `Die Verbindung zu ${z.host} hat nicht geklappt (${t}).`;
+                  : ABGELEHNT(e)
+                    ? `${z.host} bricht die Übertragung immer wieder ab (${t}). Bitte später nochmals versuchen. Bietet das Hosting SFTP an, geht es damit zuverlässiger.`
+                    : `Die Verbindung zu ${z.host} hat nicht geklappt (${t}).`;
   const f = new Error(satz, { cause: e });
   // Damit es später von selbst nochmals versucht wird
-  if (NETZ(e)) f.name = 'NetworkError';
+  if (NETZ(e) || ABGELEHNT(e)) f.name = 'NetworkError';
   return f;
 }
 
-// Eine Verbindung, die bei einem Unterbruch einmal neu aufgebaut wird. Aufträge laufen nacheinander.
+/* Eine Verbindung, die bei einem Unterbruch einmal neu aufgebaut wird, bei einer abgelehnten Übertragung bis zu dreimal.
+   Aufträge laufen nacheinander. */
 class Leitung {
   constructor(zugang, verbinden = z => (z.art === 'sftp' ? Sftp : Ftps).verbinden(z)) {
     Object.assign(this, { z: zugang, verbinden, v: null, reihe: Promise.resolve() });
@@ -276,8 +282,9 @@ class Leitung {
           this.v ??= await this.verbinden(this.z);
           return await this.v[name](...werte);
         } catch (e) {
-          if (NETZ(e)) this.trennen();
-          if (!NETZ(e) || versuch || this.zu) throw deutsch(e, this.z);
+          const mal = ABGELEHNT(e) ? 3 : NETZ(e) ? 1 : 0;
+          if (mal) this.trennen();
+          if (versuch >= mal || this.zu) throw deutsch(e, this.z);
         }
     });
     this.reihe = f.catch(() => {});
@@ -398,6 +405,8 @@ class Hochladen {
   async datei(name, inhalt) {
     if (!/^[a-zA-Z0-9_-][a-zA-Z0-9._-]*(\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*)?$/.test(name))
       throw new Error('Ungültiger Dateiname: ' + name);
+    // Eine leere Datei lehnen FTP-Server mit «425 Unable to build data connection» ab, und die Seite braucht keine
+    if (!inhalt.length) throw new Error(`Die Datei «${name}» ist leer.`);
     const [ordner, rest] = name.split('/');
     if (rest && !this.angelegt.has(ordner)) {
       await this.l.tun('ordner', this.weg(ordner));
@@ -435,7 +444,7 @@ class Hochladen {
     };
     await legen(Buffer.from(text));
     if ((await pruefen()) === 'gut') return (await wirkt(seite, holen)) ? 'gut' : 'wirkungslos';
-    if (alt) await legen(alt);
+    if (alt?.length) await legen(alt);
     else await this.l.tun('loeschen', ziel);
     // Geht es ohne die Datei wieder, lag es an ihr. Sonst war nur die Verbindung weg.
     return (await pruefen()) === 'gut' ? 'abgelehnt' : 'offen';

@@ -107,6 +107,7 @@ export async function veroeffentlichen() {
     await sichern();
     zustand.doc.veroeffentlicht.revision = zustand.doc.revision;
     fertig = true;
+    zustand.pdfFehlt = false;
     zustand.anfang = structuredClone(zustand.doc);
     zustand.seitAnfang = zustand.geaendert;
     sicherStand(`Gespeichert um ${uhrzeit()}`);

@@ -6,7 +6,7 @@ Hier steht alles, was neben der Karte auf den Plan kommt. Die Angaben sind in Ba
 
 1. **Ansicht:** «Angaben», «Karte» oder «Beides» nebeneinander.
 2. **Adresse:** Suchen und Vorschlag wählen. Gehören mehrere Häuser dazu, öffne «Weitere Adressen».
-3. **Gebäuderegister:** «Aus Gebäuderegister holen» füllt Nutzung, Geschosse, Wohnungen, Baujahr und Heizung nochmals aus.
+3. **Gebäuderegister:** «Aus Gebäuderegister holen» füllt Nutzung, Geschosse, Wohnungen, Baujahr und Heizung nochmals aus. Für mehrere Pläne auf einmal gibt es den [Datenabgleich](gwr-abgleich.md).
 4. **Technik:** BMA, SPA, Alarmnet, PV-Anlage, Erdgas und Schlüsselrohr.
 
 ## Bausteine

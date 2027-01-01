@@ -1,5 +1,7 @@
 /* ---------- Einheitliche Namen der Anhänge: ART_NUMMER_Bezeichnung_Zusatz.pdf ---------- */
 import { ANHANG, anhangOrdner, holeAnhang, holeDatei, pruefeNr } from './dossier.js';
+import { fpZeigen } from './bausteine.js';
+import { istFp } from './fplan.js';
 import { Ablage } from '../gemeinsam/ablage.js';
 import { sauber } from '../gemeinsam/dateiname.js';
 import { herunterladen } from '../gemeinsam/dom.js';
@@ -177,9 +179,10 @@ export async function anhaengeVereinheitlichen() {
 }
 export function anhaengeZeigen() {
   konzepteZeigen();
+  fpZeigen();
   $('anhaenge').replaceChildren(
     ...zustand.doc.anhaenge
-      .filter(a => !a.ek)
+      .filter(a => !a.ek && !istFp(a, zustand.doc))
       .map(a => {
         const name = el('button', {
             type: 'button',

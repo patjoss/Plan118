@@ -1,4 +1,5 @@
 /* ---------- Anlegen, öffnen, automatisch speichern, veröffentlichen und die Verbindung zur Hülle ---------- */
+import { ausbildung } from './ausbildung.js';
 import { imZiel, zielMarke } from '../gemeinsam/ziel.js';
 import { einzeln } from '../gemeinsam/einzeln.js';
 import { Ablage } from '../gemeinsam/ablage.js';
@@ -26,7 +27,7 @@ import {
 import { blattFuer } from './blaetter.js';
 import { alleBlaetter, blattPdf, drucken, einzelne, ordnerPdf } from './druck.js';
 import { $, auftrag, datumCH, el, frage, heute, lies, melde, legeAb, unterordner } from './grund.js';
-import { auspacken } from './karte.js';
+import { auspacken, hat } from './karte.js';
 import { onlineEintrag } from './online.js';
 import { fehlt, neuerPlan, offeneVorschlaege } from './plan.js';
 import { amZiehen, ganz, groesseLesen, imEdit, male } from './sicht.js';
@@ -132,6 +133,12 @@ function holen(name) {
   });
 }
 export const ladenAbbrechen = () => arbeit?.halt();
+// Alte Karten haben noch nicht jeden Hintergrund
+function tiefenwahl() {
+  const { karte, d } = zustand;
+  for (const o of $('tiefe').options) o.hidden = o.disabled = o.value !== '0' && !hat(karte, o.value);
+  $('tiefe').value = hat(karte, d.tiefe) ? d.tiefe : 300;
+}
 export async function karteLaden() {
   const d = zustand.d,
     blob = await holen(d.gemeinde.name),
@@ -140,6 +147,7 @@ export async function karteLaden() {
     throw new Error('Der Kanton liefert unter diesem Namen eine andere Gemeinde.');
   await karteSchreiben(d.id, blob);
   zustand.karte = k;
+  tiefenwahl();
   zeigen();
   melde('Karte und Wassertiefen sind aktuell.');
 }
@@ -188,6 +196,7 @@ export async function oeffne(plan) {
   melde('');
   const d = structuredClone(plan);
   d.mitte = [(k.g[0] + k.g[2]) / 2, (k.g[1] + k.g[3]) / 2];
+  ausbildung(d);
   Object.assign(zustand, {
     d,
     karte: k,
@@ -202,7 +211,7 @@ export async function oeffne(plan) {
   zustand.anfang = stand();
   $('sicher').textContent = '';
   $('titel').textContent = `Hochwasser ${d.gemeinde.name}`;
-  $('tiefe').value = d.tiefe;
+  tiefenwahl();
   zeige('edit');
   reiterLeiste();
   reiter(d.einsatz ? 'einsatz' : 'karte');
@@ -270,7 +279,9 @@ export async function pdfZeigen(id) {
     g = alleBlaetter(d, karte);
   id ??=
     (wahl?.art === 'auftrag' && wahl.id) ||
-    { vorschlaege: 'ws-karte', schutz: 'schutzkarte', phasen: 'ablauf', mittel: 'mittel' }[zustand.reiter] ||
+    { vorschlaege: 'ws-karte', schutz: 'schutzkarte', phasen: 'ablauf', mittel: 'mittel', ausbildung: 'konzept' }[
+      zustand.reiter
+    ] ||
     'karte';
   $('vor-wahl').replaceChildren(
     ...g

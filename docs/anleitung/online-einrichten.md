@@ -12,6 +12,16 @@ Plan118 macht aus den veröffentlichten Plänen eine Webseite fürs Handy, gesch
 
 Ab jetzt lädt Plan118 nach jedem Veröffentlichen von selbst hoch, was sich geändert hat. Unten im Menü steht, ob online alles aktuell ist.
 
+## Schnittstelle für LAGORIS
+
+Benutzt ihr die Einsatzführung [LAGORIS](https://lagoris.ch), holt sie das Dossier von selbst, sobald jemand einen Einsatz an der Adresse eines Einsatzplans eröffnet.
+
+1. Die Online-Seite muss auf dem Webserver liegen und ihre Adresse eingetragen sein.
+2. «Schnittstelle für LAGORIS» einschalten. Plan118 lädt die Seite nochmals hoch.
+3. Adresse und Passwort kopieren und in LAGORIS unter «Admin», «Module», «Plan118» eintragen.
+
+Das Passwort ist ein anderes als das Kennwort der Seite, öffnet aber dieselben Dateien samt Kontakten. Gib es nur LAGORIS. Setzt ihr ein neues Kennwort, wechselt auch das Passwort für LAGORIS und ihr tragt es dort neu ein. Plan118 erinnert euch daran, bis ihr «Ist eingetragen» anklickt. Bei «Ohne Dossiers» erhält LAGORIS nur den Einsatzplan.
+
 ## Ohne Verbindung zum Webserver
 
 «Paket erstellen» macht ein ZIP. Entpacken und alles auf den Webserver laden. Die Anleitung dazu liegt im ZIP.

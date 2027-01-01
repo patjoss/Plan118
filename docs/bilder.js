@@ -221,6 +221,40 @@ const alle = d =>
     await bestaetigen(t);
     await h.meldung(t, /Veröffentlicht in/);
   });
+  await teil('gwr', async () => {
+    await s.locator('#nav').getByRole('button', { name: 'Einsatzpläne' }).click();
+    if (await t.locator('#b-zurueck').isVisible()) await t.locator('#b-zurueck').click();
+    await t.locator('#tab tr.plan').first().waitFor();
+    // Der Plan trägt ältere Werte, damit es etwas zu entscheiden gibt. Nach dem Bild gilt wieder der echte.
+    const d = path.join(o, 'Arbeitsordner', 'daten'),
+      datei = path.join(d, fs.readdirSync(d)[0]),
+      echt = fs.readFileSync(datei, 'utf8'),
+      q = JSON.parse(echt);
+    Object.assign(q, { geschosse: '1', baujahr: '', wohnungen: '' });
+    q.gwr = { ...q.gwr, werte: { ...q.gwr?.werte, geschosse: '1', baujahr: '' } };
+    fs.writeFileSync(datei, JSON.stringify(q));
+    const neu = () => t.locator('body').evaluate(() => listeLaden());
+    await neu();
+    await h.mehr(t, 'b-gwralle');
+    await t.locator('#d-themen').waitFor();
+    await seitenbild(
+      'gwr-themen',
+      { 1: t.locator('#t-themen legend').first(), 2: t.locator('#t-ja') },
+      t.locator('#d-themen')
+    );
+    // Die Hydranten und Leitungen der Musterfeuerwehr haben keinen echten Dienst dahinter
+    await t.getByLabel('Hydranten und Leitungen: alle').uncheck();
+    await t.locator('#t-ja').click();
+    await t.locator('#d-gwr').waitFor();
+    await seitenbild(
+      'gwr-abgleich',
+      { 1: t.locator('#g-arten'), 2: t.locator('.g-wahl').first(), 3: t.locator('#g-ja') },
+      t.locator('#d-gwr')
+    );
+    await s.keyboard.press('Escape');
+    fs.writeFileSync(datei, echt);
+    await neu();
+  });
   await teil('feuerwehrplan', async () => {
     await start('Neuer Feuerwehrplan');
     await f.locator('#ep-liste button').first().click();
@@ -233,16 +267,16 @@ const alle = d =>
       .catch(() => {});
     await s.waitForTimeout(4000);
     for (const z of [
-      ['Einsatzleitung', 0.36, 0.63],
-      ['Tanklöschfahrzeug', 0.45, 0.583],
-      ['Autodrehleiter', 0.515, 0.577],
-      ['Motorspritze', 0.065, 0.75],
-      ['Absperrung', 0.23, 0.567],
-      ['Absperrung', 0.545, 0.69],
-      ['Warteraum', 0.62, 0.62]
+      ['Einsatzleitung', 0.421, 0.647],
+      ['Tanklöschfahrzeug', 0.451, 0.573],
+      ['Autodrehleiter', 0.516, 0.573],
+      ['Motorspritze', 0.414, 0.253],
+      ['Absperrung', 0.291, 0.612],
+      ['Absperrung', 0.656, 0.642],
+      ['Warteraum', 0.767, 0.563]
     ])
       await setze(f, '#ebene', ...z);
-    // Vom Wasserbecken und von der Hauptstrasse her, beide der Strasse entlang
+    // Die Leitung von Norden her, die Anfahrt über die Hauptstrasse, beide der Strasse entlang
     const linie = async (name, punkte) => {
       await f.getByRole('button', { name, exact: true }).last().click();
       for (const q of punkte) {
@@ -253,19 +287,21 @@ const alle = d =>
       await s.waitForTimeout(300);
     };
     await linie('Transportleitung', [
-      [0.075, 0.745],
-      [0.105, 0.745],
-      [0.15, 0.635],
-      [0.2, 0.565],
-      [0.29, 0.573],
-      [0.42, 0.588]
+      [0.408, 0.27],
+      [0.383, 0.34],
+      [0.334, 0.493],
+      [0.322, 0.543],
+      [0.353, 0.563],
+      [0.43, 0.573]
     ]);
     await linie('Anfahrt', [
-      [0.455, 0.18],
-      [0.53, 0.34],
-      [0.597, 0.47],
-      [0.605, 0.535],
-      [0.55, 0.57]
+      [0.526, 0.178],
+      [0.583, 0.26],
+      [0.64, 0.367],
+      [0.699, 0.467],
+      [0.714, 0.515],
+      [0.686, 0.543],
+      [0.6, 0.57]
     ]);
     await s.waitForTimeout(3000);
     await h.gespeichert(f);

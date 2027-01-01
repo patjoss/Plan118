@@ -1,10 +1,12 @@
 /* ---------- Bildschirm zeichnen ---------- */
 import { mitBasis } from '../../teile/ebenen/grund.js';
-import { beiwerk, textMasse, zeichneBlatt, zeichneElement } from '../elemente.js';
-import { PT, ab, anzahlText, auf, dicht, laenge, masstab, schlaeuche, sicht } from '../geometrie.js';
+import { textMasse, zeichneBlatt, zeichneElement } from '../elemente.js';
+import { NUMMER, PT, ab, alsNummer, anzahlText, auf, dicht, laenge, masstab, schlaeuche, sicht } from '../geometrie.js';
 import { $ } from '../grund.js';
 import { ebAuf, ebBlatt } from '../kartenebenen.js';
-import { BH, BW } from '../plan.js';
+import { BH, BW } from '../blattmass.js';
+import { spalteZeigen } from '../spalte.js';
+import { stellen } from '../stellen.js';
 import { FB, FH } from './ansicht.js';
 import { vorlage } from './einsetzen.js';
 import { werkzeugleiste } from './leiste.js';
@@ -48,7 +50,7 @@ export function male() {
     x.lineWidth = 1 / zustand.S;
     x.strokeRect(0, 0, BW, BH);
     x.restore();
-    beiwerk(x, zustand.blatt);
+    spalteZeigen();
     if (zustand.gesperrt) {
       if (zustand.ueber && !zustand.zug && !zustand.setzen && !zustand.gewaehlt.includes(zustand.ueber))
         umrande(x, sicht(zustand.ueber, zustand.blatt), 1.2, '#2f6fd099');
@@ -139,12 +141,19 @@ function zeichneGeist(x) {
   const [lon, lat] = auf(zustand.geist, zustand.blatt.karte);
   x.save();
   x.globalAlpha = 0.6;
-  zeichneElement(x, vorlage(zustand.setzen, lon, lat, zustand.geist), zustand.blatt.karte, zustand.blatt.gr);
+  const e = vorlage(zustand.setzen, lon, lat, zustand.geist);
+  if (alsNummer(e)) e.nr = String(stellen(zustand.blatt).length + 1);
+  zeichneElement(x, sicht(e, zustand.blatt), zustand.blatt.karte, zustand.blatt.gr);
   x.restore();
 }
 export function kasten(e) {
   const k = zustand.blatt.karte,
     g = zustand.blatt.gr;
+  if (alsNummer(e)) {
+    const [X, Y] = ab([e.lon, e.lat], k),
+      d = 2 * NUMMER * g * (e.gr || 1);
+    return { X, Y, w: d, h: d, rot: 0 };
+  }
   if (e.art === 'text') {
     const m = textMasse(e, g),
       [X, Y] = ab([e.lon, e.lat], k);

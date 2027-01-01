@@ -5,6 +5,7 @@ const gleich = require('node:assert/strict'),
   path = require('node:path'),
   http = require('node:http'),
   fflate = require('fflate'),
+  { PDFDocument } = require('pdf-lib'),
   h = require('./start');
 const alle = d => fs.readdirSync(d, { recursive: true }).map(String);
 module.exports = async schritt => {
@@ -119,6 +120,35 @@ module.exports = async schritt => {
           await datei('Grundriss 1. OG.pdf', [[900, 300]])
         ]);
       });
+      // Der veröffentlichte Feuerwehrplan kommt von selbst ins Dossier
+      await h.gespeichert(t);
+      const plan = JSON.parse(fs.readFileSync(path.join(o, 'Arbeitsordner', 'daten', `EP_${nr}.json`), 'utf8')),
+        ordner = ['Dietikon', 'Schulstrasse', '13'],
+        datei = `FP_${nr}_Detailplaene.pdf`,
+        fp = await PDFDocument.create();
+      fp.addPage([1190, 842]);
+      fs.mkdirSync(path.join(ziel, ...ordner), { recursive: true });
+      fs.writeFileSync(path.join(ziel, ...ordner, datei), await fp.save());
+      fs.mkdirSync(path.join(o, 'Arbeitsordner', 'feuerwehrplaene'), { recursive: true });
+      fs.writeFileSync(
+        path.join(o, 'Arbeitsordner', 'feuerwehrplaene', `FP_${nr}.json`),
+        JSON.stringify({
+          nr,
+          uid: 'fp1',
+          name: plan.name,
+          strasse: plan.strasse,
+          ort: plan.ort,
+          datum: plan.datum,
+          revision: 1,
+          freigabe: null,
+          funk: [],
+          abschnitte: [],
+          blaetter: [{ id: 'b1', titel: 'Lage', karte: { ...plan.karte, massstab: 500 }, aus: [] }],
+          elemente: [],
+          veroeffentlicht: { ziel: 'Veröffentlicht', ordner, datei, datum: plan.datum, revision: 1 }
+        })
+      );
+      await a.f.locator('body').evaluate(() => listeLaden());
       await t.locator('#b-speichern').click();
       await h.meldung(t, /Veröffentlicht in/);
       gleich.ok(!alle(ziel).some(n => n.endsWith('.html')), alle(ziel).join('\n'));
@@ -235,7 +265,7 @@ module.exports = async schritt => {
       const n = Object.keys(z);
       for (const f of ['index.html', 'seite.js', 'paket.json', 'LIESMICH.txt', '.htaccess'])
         gleich.ok(n.includes(f), f);
-      gleich.equal(n.filter(f => /^plaene-.*\.bin$/.test(f)).length, 4); // Blatt, zwei PDF, Verzeichnis
+      gleich.equal(n.filter(f => /^plaene-.*\.bin$/.test(f)).length, 5); // Blatt, drei PDF, Verzeichnis
       // Offen steht nur, wessen Pläne es sind
       const vorne = Buffer.from(z['index.html']).toString();
       gleich.ok(vorne.includes('<h1>Feuerwehr Musterwil</h1>') && !vorne.includes('{{'));
@@ -339,6 +369,7 @@ module.exports = async schritt => {
       const dok = w.locator('.dokumente a');
       gleich.deepEqual(await dok.locator('b').allTextContents(), [
         'Dossier',
+        'Feuerwehrplan',
         'Leitungskataster Wasser',
         'Grundriss',
         'Grundriss'
@@ -362,6 +393,12 @@ module.exports = async schritt => {
         await w.getByRole('button', { name: 'Zurück' }).click();
         await dok.first().waitFor();
       }
+      await dok.filter({ hasText: 'Feuerwehrplan' }).click();
+      await w.getByRole('heading', { name: 'Feuerwehrplan', exact: true }).waitFor();
+      await w.locator('.seite img').first().waitFor();
+      gleich.deepEqual(await form(), ['1190/842']);
+      await w.getByRole('button', { name: 'Zurück' }).click();
+      await dok.first().waitFor();
       await dok.filter({ hasText: 'Leitungskataster Wasser' }).click();
       await w.getByRole('heading', { name: 'Leitungskataster Wasser' }).waitFor();
       await w.locator('.seite img').first().waitFor();
@@ -1348,7 +1385,7 @@ module.exports = async schritt => {
       await w.getByRole('button', { name: 'Zur Übersicht' }).click();
       await w.getByRole('button', { name: 'Offline bereit' }).click();
       await w.getByRole('button', { name: 'Daten vom Gerät löschen' }).click();
-      await w.getByRole('button', { name: /^Alles laden/ }).waitFor();
+      await w.getByRole('button', { name: /^Alles (mit PDF )?laden/ }).waitFor();
       gleich.equal(await w.evaluate(() => caches.keys().then(l => l.length)), 0);
       gleich.deepEqual(w.fehler, []);
       await w.close();

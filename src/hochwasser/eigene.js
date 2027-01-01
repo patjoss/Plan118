@@ -1,7 +1,7 @@
 /* Eigene Punkte aus Erfahrung: Plan118 sucht in den Karten, was dort das Problem sein könnte */
 import { strecke } from '../teile/kartenblatt.js';
 import { neueId } from './grund.js';
-import { EREIGNISSE, STUFEN } from './stufen.js';
+import { EREIGNISSE, REGEN, STUFEN } from './stufen.js';
 import { zustand } from './zustand.js';
 
 // Kürzester Abstand zu einer Linie
@@ -17,7 +17,6 @@ function abstand(p, l) {
 }
 const naechste = (p, l, linie = x => x.l) =>
   l.map(x => ({ x, m: abstand(p, linie(x)) })).sort((a, b) => a.m - b.m)[0] || { m: Infinity };
-const REGEN = ['', 'bis 10 cm', '10 bis 25 cm', 'über 25 cm'];
 
 /* Ergebnis: {t: Wassertiefen, gruende: Sätze, arten: wofür Bausteine passen, bach, strasse} */
 export function untersuchen(p, k = zustand.karte) {
@@ -35,6 +34,8 @@ export function untersuchen(p, k = zustand.karte) {
       `Gefahrenkarte: Hier steht ab ${EREIGNISSE[erst]} Wasser, ${STUFEN[t[erst]][0]}` +
         (t[300] > t[erst] ? `, bei HQ300 ${STUFEN[t[300]][0]}.` : '.')
     );
+  else if (t.ohne)
+    gruende.push('Gefahrenkarte: Beim Extremhochwasser steht hier Wasser. Wie tief, hat der Kanton nicht untersucht.');
   for (const v of k.vorschlaege.filter(v => v.art === 'bach' && strecke(v.p, p) < 80).slice(0, 2))
     gruende.push(`Schwachstelle am Gewässer in ${m(strecke(v.p, p))}: ${v.name}. ${v.text}.`);
   if (dole.m < 40)
@@ -44,7 +45,7 @@ export function untersuchen(p, k = zustand.karte) {
   if (bach.m < 40) gruende.push(`${bach.x.name} in ${m(bach.m)}: kann über die Ufer treten oder Schwemmholz stauen.`);
   if (regen)
     gruende.push(
-      `Oberflächenabfluss: Bei Starkregen läuft hier Wasser zusammen, ${REGEN[regen]}. Das passiert auch weit weg von einem Bach.`
+      `Oberflächenabfluss: Bei Starkregen läuft hier Wasser zusammen, ${REGEN[regen][0]}. Das passiert auch weit weg von einem Bach.`
     );
   for (const v of k.vorschlaege.filter(v => !['bach', 'strasse'].includes(v.art) && strecke(v.p, p) < 40).slice(0, 2)) {
     gruende.push(`Betroffen in der Nähe: ${v.name}, ${v.text}.`);

@@ -31,6 +31,7 @@ Dieselbe Anleitung steht im Programm: Auf jeder Seite öffnet «Anleitung» link
 - [Listen, Suche und Filter](listen.md)
 - [Offene Punkte](offene-punkte.md)
 - [Kalender](kalender.md)
+- [Datenabgleich](gwr-abgleich.md)
 - [Pläne aus vorhandenen Dokumenten importieren](importieren.md)
 
 ## Veröffentlichen und weitergeben

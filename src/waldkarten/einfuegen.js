@@ -7,7 +7,7 @@ import { blattSicht, groesse, hintergrund, legendenInhalt, massbalken } from './
 import { datumCH, el } from './grund.js';
 import { BASIS } from './grundkarten.js';
 import { KLASSEN } from './kategorien.js';
-import { RASTERROT, canvasStift, pfeilForm, strichweise, zName, zeichneInhalt } from './zeichnen.js';
+import { RASTERFARBE, HYDRANT, canvasStift, strichweise, zName, zeichneInhalt, zufahrtMalen } from './zeichnen.js';
 import { zustand } from './zustand.js';
 
 const SCHRIFT = 'Arial,Helvetica,sans-serif',
@@ -34,9 +34,9 @@ function eintraege(k, V, g) {
   for (const z of zeichen)
     l.push([
       zName(z),
-      (S, x, y) => (z === 'zufahrt' ? S.flaeche(pfeilForm(x + 9, y, 0, 0.42), '#e31a1c') : S.bild(z, x + 9, y, 0.42))
+      (S, x, y) => (z === 'zufahrt' ? zufahrtMalen(S, [x + 18, y], 90, 12, 4.5) : S.bild(z, x + 9, y, 0.42))
     ]);
-  if (hydranten) l.push(['Hydrant', (S, x, y) => S.kreis(x + 9, y, 3, '#2323ff', '#111a66', 0.6)]);
+  if (hydranten) l.push(['Hydrant', (S, x, y) => S.kreis(x + 9, y, 3, HYDRANT, '#ffffff', 0.6)]);
   if (k.raster)
     l.push([
       `BORS-Raster ${k.raster >= 1000 ? k.raster / 1000 + ' km' : k.raster + ' m'}`,
@@ -49,7 +49,7 @@ function eintraege(k, V, g) {
             [x + 3, y + 4]
           ],
           null,
-          RASTERROT,
+          RASTERFARBE,
           0.8
         )
     ]);

@@ -43,7 +43,8 @@ const FORMATE = {
   nr: [4, 0, 1, 'left'],
   gruen: [5, 4, 1, 'center'],
   gelb: [6, 5, 1, 'center'],
-  rot: [7, 6, 1, 'center']
+  rot: [7, 6, 1, 'center'],
+  grau: [8, 7, 1, 'center']
 };
 const stil = Object.fromEntries(Object.keys(FORMATE).map((k, i) => [k, i]));
 function formate(farbe, auf) {
@@ -59,12 +60,13 @@ function formate(farbe, auf) {
       schrift(11, '16181D', 1),
       schrift(11, '166534', 1),
       schrift(11, '854D0E', 1),
-      schrift(11, 'B91C1C', 1)
+      schrift(11, 'B91C1C', 1),
+      schrift(11, '4B5159', 1)
     ],
     flaechen = [
       '<fill><patternFill patternType="none"/></fill>',
       '<fill><patternFill patternType="gray125"/></fill>',
-      ...[farbe, '2A2F37', 'DCFCE7', 'FEF3C7', 'FEE2E2'].map(voll)
+      ...[farbe, '2A2F37', 'DCFCE7', 'FEF3C7', 'FEE2E2', 'E8EAED'].map(voll)
     ];
   return `${K}<styleSheet xmlns="${M}"><fonts count="${schriften.length}">${schriften.join('')}</fonts><fills count="${flaechen.length}">${flaechen.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD9DCE1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${Object.keys(FORMATE).length}">${Object.entries(
     FORMATE

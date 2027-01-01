@@ -72,7 +72,9 @@ module.exports = async schritt => {
         art: i % 2 ? 'sperrung' : 'baustelle',
         titel: 'Bachweg gesperrt ' + i,
         ab: i % 2 ? '2026-01-05T07:00' : '2098-01-05T07:00',
-        bis: '2099-12-18T17:00',
+        // Zwei sind vorbei, eine davon ist veröffentlicht
+        bis: i === 1 || i === 3 ? '2026-01-06T17:00' : '2099-12-18T17:00',
+        ...((i === 1 || i === 5) && { veroeffentlicht: { revision: 1, datum: '2026-01-05', datei: 'x.pdf' } }),
         ort: 'Dietikon',
         durchfahrt: i % 2 ? 'zu' : 'eng',
         zufahrt: 'Über Schulstrasse',
@@ -123,7 +125,7 @@ module.exports = async schritt => {
       ['Einsatzpläne', 'einsatzplan', t, 'Übersicht Einsatzpläne', 70],
       ['Feuerwehrpläne', 'feuerwehrplan', a.f, 'Übersicht Feuerwehrpläne', 8],
       ['Waldbrandkarten', 'waldkarten', a.w, 'Übersicht Waldbrandkarten', 8],
-      ['Einsatzinformationen', 'einsatzinfo', a.ei, 'Übersicht Einsatzinformationen', 8]
+      ['Einsatzinformationen', 'einsatzinfo', a.ei, 'Übersicht Einsatzinformationen', 6]
     ])
       await schritt(`${name}: Übersicht als PDF und Excel`, async () => {
         await s.locator('#nav').getByRole('button', { name }).click();
@@ -152,6 +154,39 @@ module.exports = async schritt => {
         await h.meldung(r, /als Excel heruntergeladen: \d+/);
       });
 
+    await schritt('Einsatzinformationen: Vorbei ausgeblendet, Gruppen, Reihenfolge', async () => {
+      await s.locator('#nav').getByRole('button', { name: 'Einsatzinformationen' }).click();
+      const knopf = n => a.ei.locator('#uk-filter').getByRole('button', { name: n });
+      await knopf('Veröffentlicht (1)').waitFor();
+      const kopf = () => a.ei.locator('#tab .gruppe').allTextContents(),
+        namen = () => a.ei.locator('#tab tr:not(.gruppe) td:first-child button').allTextContents(),
+        gruppieren = a.ei.getByLabel('Gruppieren nach');
+      gleich.deepEqual(await kopf(), ['Aktuell1', 'Entwurf5']);
+      await h.bild(s, 'ueb-ei-standard');
+      await knopf('Vorbei (2)').click();
+      gleich.deepEqual(await kopf(), ['Aktuell1', 'Entwurf5', 'Vorbei2']);
+      await h.bild(s, 'ueb-vorbei');
+      // Ohne Gruppen: die neusten oben, auch über die Stände hinweg
+      await gruppieren.selectOption('keine');
+      gleich.deepEqual(
+        (await namen()).map(n => +n.at(-1)),
+        [8, 6, 4, 2, 7, 5, 3, 1]
+      );
+      gleich.deepEqual(await kopf(), []);
+      await gruppieren.selectOption('art');
+      gleich.equal((await kopf()).length, 2);
+      await gruppieren.selectOption('phase');
+      await a.ei.getByRole('button', { name: 'Zurücksetzen' }).click();
+      gleich.equal((await namen()).length, 6);
+      // Findet die Suche nur Vergangenes, sagt die Liste, wo es ist
+      await a.ei.locator('#l-suche').fill('EI-2026-001');
+      await a.ei.locator('#leer').getByText('Ein Klick auf «Vorbei» zeigt es').waitFor();
+      await knopf('Vorbei (1)').click();
+      // Im Editor zählt weiter, ob das Veröffentlichte stimmt
+      await a.ei.locator('#tab').getByText('Bachweg gesperrt 1').click();
+      await a.ei.locator('#stand').getByText('Veröffentlicht am').waitFor();
+      await a.ei.getByRole('button', { name: 'Liste' }).click();
+    });
     await schritt('Einsatzkonzepte: leere Liste sagt, was zu tun ist', async () => {
       await s.locator('#nav').getByRole('button', { name: 'Einsatzkonzepte' }).click();
       await h.mehr(k, 'b-updf');

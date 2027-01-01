@@ -12,7 +12,7 @@ import { vorschauAn, vorschauZeigen } from './vorschau.js';
 import { da, jetzt, wegeGeaendert, wegeLaden } from './wege.js';
 import { selbst, standZeigen, zeige } from './werkzeug.js';
 import { male } from './zeichenflaeche.js';
-import { ZEICHEN, ausschnitt, canvasStift, pfeilForm, zName } from './zeichnen.js';
+import { ZEICHEN, ausschnitt, canvasStift, HYDRANT, zufahrtMalen, zName } from './zeichnen.js';
 import { zustand } from './zustand.js';
 import { verlauf } from '../gemeinsam/verlauf.js';
 
@@ -227,8 +227,8 @@ function probe(m) {
       1.8,
       [5, 4]
     );
-  else if (m === 'zufahrt') S.flaeche(pfeilForm(18, 11, 45, 0.62), '#e31a1c');
-  else if (m === 'hydrant') S.kreis(18, 11, 5, '#2323ff', '#111a66', 0.7);
+  else if (m === 'zufahrt') zufahrtMalen(S, [30, 4], 60, 18, 6);
+  else if (m === 'hydrant') S.kreis(18, 11, 5, HYDRANT, '#ffffff', 0.7);
   else if (m === 'text') S.text('Text', 18, 11, 12, '#111');
   else if (SYM[m]) S.bild(m, 18, 11, Math.min(20 / SYM[m].h, 32 / SYM[m].w));
   else if (m === 'teilen') {

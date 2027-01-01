@@ -61,7 +61,14 @@ async function adresseBei(ll) {
 export async function hydrantBeschriften(h) {
   const p = ab(h.p, zustand.blatt.karte),
     ll = auf([p[0], p[1] + 34 * zustand.blatt.gr], zustand.blatt.karte),
-    e = neuesElement({ art: 'text', stil: 'weiss', text: 'Hydrant ' + (h.nr || '?'), lon: ll[0], lat: ll[1] });
+    e = neuesElement({
+      art: 'text',
+      stil: 'weiss',
+      text: 'Hydrant ' + (h.nr || '?'),
+      lon: ll[0],
+      lat: ll[1],
+      ziel: [...h.p]
+    });
   einfuegen(e);
   const a = await adresseBei(h.p).catch(() => '');
   if (a) {

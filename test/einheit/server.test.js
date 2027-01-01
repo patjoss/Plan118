@@ -87,6 +87,7 @@ test('Server: hochladen, ersetzen und aufräumen', async t => {
   await h.datei('pdf/pdf.js', Buffer.from('x'));
   for (const falsch of ['../x', 'a/b/c', '.htaccess', 'a\nb', '/etc/x'])
     await gleich.rejects(h.datei(falsch, Buffer.from('x')), /Ungültiger Dateiname/);
+  await gleich.rejects(h.datei('LIZENZEN.txt', Buffer.alloc(0)), /«LIZENZEN.txt» ist leer/);
   gleich.ok(!da('paket.json'));
   gleich.deepEqual(await h.fertig({ plan118: 1, fassung: 'f1', inhalt: 'i1' }, [datei(1), datei(2)]), {});
   gleich.equal(g.geschrieben.at(-1), 'plaene-seite/paket.json');
@@ -132,6 +133,36 @@ test('Server: hochladen, ersetzen und aufräumen', async t => {
   const n = g.versuche.length;
   await gleich.rejects(neu({ abdruck: 'SHA256:falsch' }).ansehen(), /anderen Schlüssel als bisher/);
   gleich.equal(g.versuche.length, n);
+});
+
+test('Server: lehnt FTPS eine Datei ab, geht es mit einer neuen Verbindung weiter', async () => {
+  const z = { art: 'ftps', host: 'h', port: 21, ordner: '' },
+    fehler = code => Object.assign(new Error(code + ' Unable to build data connection'), { code });
+  let verbunden = 0,
+    beendet = 0;
+  // Jede Verbindung schafft nur zwei Dateien
+  const knapp = async () => {
+      verbunden++;
+      let n = 0;
+      return { schreiben: async () => (n++ < 2 ? 'gut' : Promise.reject(fehler(425))), ende: () => beendet++ };
+    },
+    l = new Leitung(z, knapp);
+  for (let i = 0; i < 7; i++) gleich.equal(await l.tun('schreiben'), 'gut');
+  gleich.deepEqual([verbunden, beendet], [4, 3]);
+
+  // Dauerhaft abgelehnt: nach vier Versuchen eine klare Meldung, später nochmals
+  let versuche = 0;
+  const nie = new Leitung(z, async () => ({ schreiben: () => (versuche++, Promise.reject(fehler(425))), ende() {} })),
+    e = await nie.tun('schreiben').catch(x => x);
+  gleich.equal(versuche, 4);
+  gleich.match(e.message, /bricht die Übertragung immer wieder ab.*SFTP/);
+  gleich.equal(e.name, 'NetworkError');
+
+  // Andere Antworten des Servers wiederholt Plan118 nicht
+  versuche = 0;
+  const voll = new Leitung(z, async () => ({ schreiben: () => (versuche++, Promise.reject(fehler(552))), ende() {} }));
+  await gleich.rejects(voll.tun('schreiben'), /kein Platz mehr/);
+  gleich.equal(versuche, 1);
 });
 
 test('Server: die .htaccess bleibt nur, wenn die Seite danach noch erscheint', async t => {

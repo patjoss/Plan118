@@ -172,6 +172,10 @@
   /* nur hell */
   background: #d8101c;
 }
+.standknopf .punkt.grau {
+  /* nur hell */
+  background: #6b7280;
+}
 
 /* Tabelle als Karte. «clip» statt «hidden», damit die Spaltentitel beim Scrollen oben bleiben */
 #v-liste #listenteil,
@@ -284,6 +288,10 @@
 #v-liste td .marke.rot {
   background: #fee2e2;
   color: #b91c1c;
+}
+#v-liste td .marke.grau {
+  background: #e8eaed;
+  color: #4b5159;
 }
 
 /* Die Meldung steht über der Leiste mit den Aktionen */

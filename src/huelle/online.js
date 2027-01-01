@@ -6,7 +6,8 @@ import { dialog, el, feld, frage, knopf, lauf, melde } from './grund.js';
 import { Einstellungen } from './einstellungen.js';
 import { Huelle } from './huelle.js';
 import { auftrag } from './speicherort.js';
-import { aufServer, bauen, insZip, umgeschaltet, wirdUmgeschaltet } from './onlinepaket.js';
+import { aufServer, bauen, insZip, RUNDEN, salzHolen, umgeschaltet, wirdUmgeschaltet } from './onlinepaket.js';
+import { lagorisPasswort } from './lagoris.js';
 import { mangel, vorschlag } from './kennwort.js';
 
 /* global TESTBAU */
@@ -474,6 +475,8 @@ export const Online = (() => {
         if (immer) merkfeld.checked = behalten = true;
         ergebnis.replaceChildren();
         const merken = async () => {
+          // LAGORIS kommt mit dem bisherigen Passwort nicht mehr an die Pläne
+          if (server && e.online?.lagoris && gemerkt && kennwort !== gemerkt) await standMerken({ lagorisNeu: true });
           await auftrag('geheimSetzen', 'online', behalten ? { kennwort } : null);
           gemerkt = behalten ? kennwort : '';
           schwachZeigen();
@@ -509,15 +512,103 @@ export const Online = (() => {
           if (ok && was.zuSchwach) await was.merken();
           await standMerken(ok ? { zeit: Date.now() } : { offen: true });
           serverZeigen();
+          await lagorisZeigen();
+          if (ok && server.lagorisNeu && e.online?.lagoris)
+            melde('Das Kennwort ist neu. LAGORIS braucht jetzt das neue Passwort, es steht unter «LAGORIS».');
         })
         .catch(f => console.warn(f));
     }
-    const serverTeil = el('div', { className: 'stapel' });
+    const serverTeil = el('div', { className: 'stapel' }),
+      lagorisTeil = el('div', { className: 'stapel' });
+    // LAGORIS liest die Dateien der Online-Seite. Darum geht es erst, wenn sie auf dem Webserver liegt und die Adresse bekannt ist.
+    async function lagorisZeigen() {
+      const an = !!e.online?.lagoris,
+        fehlt = !server?.zeit
+          ? 'Zuerst oben den Webserver verbinden und «Jetzt hochladen».'
+          : !server.seite
+            ? 'Zuerst unter «Verbindung ändern» die Adresse der Seite eintragen.'
+            : !gemerkt
+              ? 'Zuerst das Kennwort auf diesem Computer merken und nochmals hochladen.'
+              : inhalt === 'ohne'
+                ? 'Mit «Ohne Kontakte» gibt es keine PDF, die LAGORIS holen könnte. Bitte einen anderen Inhalt wählen.'
+                : '';
+      const schalter = el('input', {
+        type: 'checkbox',
+        checked: an,
+        disabled: !!fehlt && !an,
+        onchange: lauf(async () => {
+          const neu = schalter.checked;
+          if (laeuft) {
+            schalter.checked = !neu;
+            throw new Error('Die Online-Seite wird gerade erstellt. Bitte kurz warten.');
+          }
+          await salzHolen(e, Ablage.wurzel('arbeit', ''));
+          e = await Ablage.einstellungenAendern(Ablage.wurzel('arbeit', ''), d => {
+            d.online = { ...d.online, lagoris: neu };
+          });
+          await standMerken({ lagorisNeu: false });
+          await lagorisZeigen();
+          await jetztHochladen(); // erst danach gilt es auch auf dem Webserver
+        })
+      });
+      const zeile = (titel, wert) =>
+        el(
+          'label',
+          {},
+          titel,
+          el(
+            'div',
+            { className: 'zeile' },
+            el('input', { value: wert, readOnly: true, onfocus: x => x.target.select() }),
+            knopf('Kopieren', async () => {
+              await navigator.clipboard.writeText(wert);
+              melde(`${titel} kopiert.`);
+            })
+          )
+        );
+      const angaben =
+        an && !fehlt
+          ? [
+              ...(server.lagorisNeu
+                ? [
+                    el(
+                      'div',
+                      { className: 'warnung zeile', role: 'status' },
+                      el(
+                        'span',
+                        {},
+                        'Das Kennwort ist neu, darum auch das Passwort für LAGORIS. Trage es dort ein, sonst holt LAGORIS keine Einsatzpläne mehr.'
+                      ),
+                      knopf('Ist eingetragen', async () => {
+                        await standMerken({ lagorisNeu: false });
+                        await lagorisZeigen();
+                      })
+                    )
+                  ]
+                : []),
+              zeile('Adresse für LAGORIS', server.seite),
+              zeile('Passwort für LAGORIS', await lagorisPasswort(gemerkt, e.online.salz, RUNDEN)),
+              el(
+                'p',
+                { className: 'klein' },
+                'Beides in LAGORIS unter «Admin», «Module», «Plan118» eintragen. Das Passwort öffnet alle Pläne samt Kontakten. Es wechselt mit dem Kennwort der Online-Seite.'
+              )
+            ]
+          : [];
+      lagorisTeil.replaceChildren(
+        el('label', { className: 'ck' }, schalter, 'Schnittstelle für LAGORIS'),
+        ...(fehlt ? [el('p', { className: 'klein' }, fehlt)] : []),
+        ...angaben
+      );
+    }
     const serverKnoepfe = el('div', { className: 'zeile' }),
       zipKnoepfe = el('div', { className: 'zeile' }, knopf('Paket erstellen', erstellen));
     function serverZeigen() {
       const einrichten = async () => {
-        if (await verbindung(server)) serverZeigen();
+        if (await verbindung(server)) {
+          serverZeigen();
+          await lagorisZeigen();
+        }
       };
       if (!server) {
         zipKnoepfe.firstChild.className = 'haupt';
@@ -534,6 +625,7 @@ export const Online = (() => {
           await auftrag('serverTrennen');
           server = null;
           serverZeigen();
+          await lagorisZeigen();
         })
       );
       const auto = el('input', {
@@ -577,6 +669,8 @@ export const Online = (() => {
     await standMerken();
     if (!gilt()) return [];
     serverZeigen();
+    await lagorisZeigen();
+    if (!gilt()) return [];
     starten = [serverKnoepfe, zipKnoepfe];
     zeigen(!laeuft);
     plaetze = { server: el('div', { className: 'platz' }), zip: el('div', { className: 'platz' }) };
@@ -626,6 +720,7 @@ export const Online = (() => {
               checked: inhalt === k,
               onchange() {
                 inhalt = k;
+                lagorisZeigen().catch(f => console.warn(f));
               }
             }),
             el('span', {}, el('b', {}, n), el('small', {}, t))
@@ -652,6 +747,13 @@ export const Online = (() => {
       ),
       serverTeil,
       plaetze.server,
+      el('h3', {}, 'LAGORIS'),
+      el(
+        'p',
+        { className: 'klein' },
+        'LAGORIS ist eine Einsatzführung für Feuerwehren. Eröffnet dort jemand einen Einsatz an der Adresse eines Einsatzplans, holt LAGORIS das Dossier von der Online-Seite und legt es in den Einsatz.'
+      ),
+      lagorisTeil,
       el('h3', {}, 'Als ZIP'),
       el(
         'p',

@@ -11,7 +11,7 @@ Für Städte und Gemeinden, die Programme zentral installieren, zum Beispiel mit
 ## Still installieren
 
 ```
-Plan118-1.0.0-Windows.exe /S /allusers /SPEICHERORT="\\server\feuerwehr\Plan118" /UPDATES=aus
+Plan118-Windows.exe /S /allusers /SPEICHERORT="\\server\feuerwehr\Plan118" /UPDATES=aus
 ```
 
 | Schalter | Wirkung |
@@ -25,7 +25,7 @@ Plan118-1.0.0-Windows.exe /S /allusers /SPEICHERORT="\\server\feuerwehr\Plan118"
 Im PSAppDeployToolkit (Version 4):
 
 ```
-Start-ADTProcess -FilePath 'Plan118-1.0.0-Windows.exe' -ArgumentList '/S /allusers /SPEICHERORT="\\server\feuerwehr\Plan118" /UPDATES=aus'
+Start-ADTProcess -FilePath 'Plan118-Windows.exe' -ArgumentList '/S /allusers /SPEICHERORT="\\server\feuerwehr\Plan118" /UPDATES=aus'
 ```
 
 Wieder entfernen: `"C:\Program Files\Plan118\Uninstall Plan118.exe" /S /allusers`. Die Pläne auf dem Netzlaufwerk bleiben.

@@ -4,6 +4,7 @@ const gleich = require('node:assert/strict'),
   fs = require('node:fs'),
   path = require('node:path'),
   http = require('node:http'),
+  crypto = require('node:crypto'),
   h = require('./start'),
   nachbau = require('../sftp-nachbau');
 const TYP = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
@@ -119,6 +120,74 @@ module.exports = async schritt => {
       basis = zahl();
       a.fehler.splice(0, Infinity, ...a.fehler.filter(x => !/mindestens 16 Zeichen/.test(x))); // gewollt
     });
+    await schritt(
+      'LAGORIS bekommt Adresse und eigenes Passwort und liest damit die Liste und das Dossier',
+      async () => {
+        const schalter = s.getByLabel('Schnittstelle für LAGORIS'),
+          datei = n => sftp.dateien.get('plaene-seite/' + n),
+          paket = () => JSON.parse(String(datei('paket.json'))),
+          auf = (b, k) => {
+            const c = crypto.createDecipheriv('aes-256-gcm', k, b.subarray(0, 12));
+            c.setAuthTag(b.subarray(-16));
+            return Buffer.concat([c.update(b.subarray(12, -16)), c.final()]);
+          },
+          n = zahl();
+        gleich.ok(await schalter.isDisabled());
+        await s.getByText('Zuerst unter «Verbindung ändern» die Adresse der Seite eintragen.').waitFor();
+        await s.getByRole('button', { name: 'Verbindung ändern' }).click();
+        const d = s.locator('dialog').first();
+        await d.getByLabel('Adresse der Seite').fill('https://127.0.0.1:1/plaene');
+        await d.getByRole('button', { name: 'Verbindung prüfen' }).click();
+        await d.waitFor({ state: 'detached' });
+        await schalter.check();
+        await h.bis(() => zahl() === n + 1, 60000);
+        gleich.equal(await s.getByLabel('Adresse für LAGORIS').inputValue(), 'https://127.0.0.1:1/plaene/');
+        const pw = await s.getByLabel('Passwort für LAGORIS').inputValue(),
+          z = paket().lagoris;
+        gleich.match(pw, /^([A-Z2-9]{5}-){5}[A-Z2-9]{5}$/);
+        gleich.ok(!JSON.stringify(paket()).includes(pw));
+        await s.getByLabel('Passwort für LAGORIS').scrollIntoViewIfNeeded();
+        await h.bild(s, 'on-lagoris');
+        const kL = crypto.pbkdf2Sync(pw, Buffer.from(z.salz, 'base64'), z.runden, 32, 'sha256'),
+          l = JSON.parse(String(auf(datei(z.datei), kL)));
+        gleich.equal(l.lagoris, 1);
+        gleich.equal(l.plaene.length, 1);
+        gleich.ok(l.plaene[0].nr.endsWith(nr));
+        gleich.ok(l.plaene[0].adressen.length && l.plaene[0].ort && l.plaene[0].fassung);
+        const dossier = l.plaene[0].dateien[0],
+          pdf = auf(datei(dossier.datei), Buffer.from(l.schluessel, 'base64'));
+        gleich.equal(dossier.art, 'dossier');
+        gleich.equal(pdf.length, dossier.gross);
+        gleich.equal(String(pdf.subarray(0, 5)), '%PDF-');
+        await h.bis(() => s.evaluate(() => plan118.auftrag('serverStand').then(x => !x.wert.offen)));
+        await s.getByRole('button', { name: 'Jetzt hochladen' }).waitFor({ timeout: 60000 });
+        // Ein neues Kennwort ändert das Passwort für LAGORIS. Das steht da, bis jemand es dort eingetragen hat
+        const neu = s.getByText('Trage es dort ein, sonst holt LAGORIS keine Einsatzpläne mehr.'),
+          feld = s.getByLabel('Kennwort für die Online-Pläne');
+        gleich.equal(await neu.count(), 0);
+        for (const [i, k] of ['Lerche-Brunnen-Kessel-73', kw].entries()) {
+          await feld.fill(k);
+          await s.getByRole('button', { name: 'Jetzt hochladen' }).click();
+          await h.bis(() => zahl() === n + 2 + i, 60000);
+          await neu.waitFor({ timeout: 60000 });
+          await s.getByRole('button', { name: 'Jetzt hochladen' }).waitFor({ timeout: 60000 });
+          gleich.equal((await s.getByLabel('Passwort für LAGORIS').inputValue()) === pw, k === kw);
+          if (!i) {
+            await neu.scrollIntoViewIfNeeded();
+            await h.bild(s, 'on-lagoris-neu');
+          }
+          await s.getByRole('button', { name: 'Ist eingetragen' }).click();
+          await neu.waitFor({ state: 'detached' });
+        }
+        gleich.ok(!(await s.evaluate(() => plan118.auftrag('serverStand'))).wert.lagorisNeu);
+        // Ausschalten nimmt die Liste vom Webserver
+        await schalter.uncheck();
+        await h.bis(() => zahl() === n + 4, 60000);
+        gleich.equal(paket().lagoris, undefined);
+        await s.getByRole('button', { name: 'Jetzt hochladen' }).waitFor({ timeout: 60000 });
+        basis = zahl();
+      }
+    );
     await schritt('nach dem Veröffentlichen geht nur Geändertes von selbst hoch, auch nach einem Ausfall', async () => {
       await s.getByLabel('Nach dem Veröffentlichen automatisch').check();
       await h.bis(() => s.evaluate(() => plan118.auftrag('serverStand').then(x => x.wert.auto)));

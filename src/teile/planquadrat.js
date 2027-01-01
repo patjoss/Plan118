@@ -10,7 +10,7 @@ const lv = p => proj4('WGS84', 'EPSG:2056', [p[0], p[1]]);
 export function kartenlage(daten) {
   const t = new TextDecoder('latin1').decode(daten),
     m = t.match(
-      /\/Name \(Karte\) \/BBox \[([\d.\s-]+)\][^\]]*\/Bounds \[[^\]]*\] \/LPTS \[[^\]]*\] \/GPTS \[([\d.\s-]+)\]/
+      /\/Name \(Karte\)\s*\/BBox \[([\d.\s-]+)\][^\]]*\/Bounds \[[^\]]*\]\s*\/LPTS \[[^\]]*\]\s*\/GPTS \[([\d.\s-]+)\]/
     );
   if (!m) return null;
   const [x0, y0, x1, y1] = m[1].trim().split(/\s+/).map(Number),

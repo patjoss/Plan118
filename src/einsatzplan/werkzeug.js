@@ -1,13 +1,6 @@
 /* ---------- Verbindung zur Hülle (Startseite, Einstellungen) ---------- */
-import {
-  fpSetzen,
-  konzeptLoesen,
-  konzeptNummer,
-  ganzVeroeffentlichen,
-  konzeptSetzen,
-  konzepteZeigen
-} from './konzepte.js';
-import { fpZeigen } from './bausteine.js';
+import { fpSetzen, konzeptLoesen, konzeptNummer, ganzVeroeffentlichen, konzeptSetzen } from './konzepte.js';
+import { anhaengeZeigen } from './anhangnamen.js';
 import { planVerlassen } from './bedienung.js';
 import { $, EINST_LEER, isoTag } from './grund.js';
 import { epPaket } from './handy.js';
@@ -183,8 +176,7 @@ export const Werkzeug = (window.Werkzeug = {
   grund: () => $('sicher').textContent,
   zeigeWerkzeug() {
     if (zustand.doc) {
-      fpZeigen();
-      konzepteZeigen();
+      anhaengeZeigen();
     }
     if (zustand.doc && zustand.geaendert) selbst.jetzt();
     if (!$('v-einst').hidden) {

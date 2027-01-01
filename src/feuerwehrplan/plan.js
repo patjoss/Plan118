@@ -2,15 +2,16 @@
 import { mitParzellen } from '../teile/ebenen/grund.js';
 import { abschnitteVonPlan, epAbgleich } from './abschnitte.js';
 import { $, lauf, melde, neueId } from './grund.js';
+import { GRAU } from './grundkarten.js';
 import { zeige } from './planliste.js';
 import { positionMerken } from './plansuche.js';
-import { dirty, selbst, sicherStand, standZeigen } from './werkzeug.js';
+import { dirty, pdfSuchen, selbst, sicherStand, standZeigen } from './werkzeug.js';
 import { blattOeffnen } from './zeichenflaeche/karte.js';
+import { male } from './zeichenflaeche/schirm.js';
+import { spalteBereit } from './spalte.js';
 import { zustand } from './zustand.js';
 import { fpNr } from '../teile/organisation.js';
 
-export const BW = 1156.55,
-  BH = 692; // Kartenfeld auf A3 quer in Punkten
 export let zurueck = [],
   vor = [];
 export const neuesBlatt = (titel, k, abschnitte = null) => ({
@@ -20,8 +21,7 @@ export const neuesBlatt = (titel, k, abschnitte = null) => ({
     lon: k.lon,
     lat: k.lat,
     zoom: k.zoom,
-    basis: k.basis || zustand.einst.basis || 'av',
-    parzellen: !!k.basis && mitParzellen(k)
+    ...(k.basis ? { basis: k.basis, grau: !!k.grau, parzellen: mitParzellen(k) } : { ...GRAU, parzellen: false })
   },
   abschnitte,
   blass: false,
@@ -40,6 +40,7 @@ export function oeffne(p, neu) {
   zustand.gewaehlt = [];
   zustand.ueber = null;
   zustand.istNeu = neu;
+  zustand.pdfFehlt = false;
   zurueck = [];
   vor = [];
   zustand.wahl = zustand.setzen = zustand.zug = null;
@@ -48,9 +49,15 @@ export function oeffne(p, neu) {
   zustand.geaendert = neu;
   planTitel();
   blattOeffnen(zustand.blatt);
+  // Logo, Schrift und Farbe der Organisation sind erst nach einem Augenblick da
+  lauf(async () => {
+    await spalteBereit();
+    male();
+  })();
   sicherStand('');
   standZeigen();
   lauf(epAbgleich)();
+  lauf(pdfSuchen)();
 }
 export function planTitel() {
   $('titel').textContent = `${fpNr(zustand.doc.nr)} ${zustand.doc.name}`;

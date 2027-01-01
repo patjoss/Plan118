@@ -11,7 +11,7 @@ import { male, setzen, sichtbareVorschlaege } from './sicht.js';
 import { strecke } from '../teile/kartenblatt.js';
 import { waehle, zeigen } from './ansichten.js';
 import { pdfZeigen } from './werkzeug.js';
-import { EREIGNISSE, STUFEN } from './stufen.js';
+import { EREIGNISSE, stufe } from './stufen.js';
 import { zustand } from './zustand.js';
 
 const ARTEN = {
@@ -25,7 +25,8 @@ const ARTEN = {
   strom: 'Strom',
   wasser: 'Trinkwasser',
   halt: 'Haltestellen',
-  denkmal: 'Denkmäler',
+  denkmal: 'Denkmäler und Kulturgüter',
+  altlast: 'Belastete Standorte',
   regen: 'Nur bei Starkregen'
 };
 const ANTWORT = { '': 'Offen', ja: 'Ja', nein: 'Nein', ort: 'Vor Ort prüfen' };
@@ -34,12 +35,7 @@ export const stufen = t =>
     'div',
     { className: 'stufen' },
     ...Object.entries(EREIGNISSE).map(([q, n]) =>
-      el(
-        'span',
-        { className: 'stufe', style: `background:${STUFEN[t?.[q] || 0][1]}` },
-        el('small', {}, n),
-        STUFEN[t?.[q] || 0][0]
-      )
+      el('span', { className: 'stufe', style: `background:${stufe(t, q)[1]}` }, el('small', {}, n), stufe(t, q)[0])
     )
   );
 const auftragFuer = id => zustand.d.auftraege.find(a => erledigt(a, id));

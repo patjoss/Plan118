@@ -6,7 +6,8 @@ import { merke } from './stand.js';
 import { setzen } from './sicht.js';
 import { zeigen } from './ansichten.js';
 import { aenderungenVerwerfen, karteLaden } from './werkzeug.js';
-import { EREIGNISSE } from './stufen.js';
+import { HINTERGRUND, hintergrund } from './stufen.js';
+import { hat } from './karte.js';
 import { zustand } from './zustand.js';
 
 export function kartenteil() {
@@ -29,15 +30,17 @@ export function kartenteil() {
     ),
     knopf('Blatt verschieben', () => setzen(zustand.setzen?.was === 'blatt' ? null : { was: 'blatt' })),
     auswahl(
-      'Wassertiefe auf den gedruckten Karten',
+      'Hintergrund der gedruckten Karten',
       plan,
       'tiefe',
-      Object.fromEntries([30, 100, 300].map(q => [q, EREIGNISSE[q]])),
+      Object.fromEntries(Object.entries(HINTERGRUND).filter(([w]) => hat(k, w))),
       () => {
-        plan().tiefe = +plan().tiefe;
+        plan().tiefe = hintergrund(plan().tiefe);
         $('tiefe').value = plan().tiefe;
       }
     ),
+    !hat(k, 1000) &&
+      el('p', { className: 'klein' }, 'Extremhochwasser und Starkregen gibt es, sobald du die Daten unten neu lädst.'),
     auswahl('Fliesspfeile aus der Gefahrenkarte', plan, 'fliesspfeile', {
       '': 'Nicht zeigen',
       ja: 'In der Gemeinde zeigen'

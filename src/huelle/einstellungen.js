@@ -555,6 +555,7 @@ export const Einstellungen = (() => {
         TEXT = {
           ruhe: 'Noch nicht nach Updates gesucht.',
           entwicklung: 'Diese Version läuft aus dem Quellcode und aktualisiert sich nicht selbst.',
+          dev: 'Testversion. Bitte nur mit einer Kopie der Pläne verwenden. Neue Testversionen lädst du von Hand.',
           it: 'Neue Versionen verteilt eure IT.',
           sucht: 'Suche nach Updates …',
           aktuell: 'Plan118 ist aktuell.',
@@ -585,7 +586,7 @@ export const Einstellungen = (() => {
                 },
                 { className: 'haupt' }
               )
-            : s.art !== 'it' &&
+            : !['it', 'dev'].includes(s.art) &&
                 knopf(
                   'Nach Updates suchen',
                   async () => {

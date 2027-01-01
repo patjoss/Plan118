@@ -34,6 +34,17 @@ export async function ordnerHandle(teile, create, d) {
 export const planOrdner = () => zustand.wurzel.getDirectoryHandle('feuerwehrplaene', { create: true });
 export const dateiname = nr => `FP_${nr}.json`,
   pdfName = nr => `FP_${nr}_Detailplaene.pdf`;
+const wennDa = f =>
+  f().catch(e => {
+    if (e.name === 'NotFoundError') return null;
+    throw e;
+  });
+const pdfAus = (teile, datei, d) =>
+  wennDa(async () => (await (await ordnerHandle(teile, false, d)).getFileHandle(datei)).getFile());
+// Ist der Einsatzplan umgezogen, liegt das PDF nicht mehr im alten Ordner. Die Kopie beim Einsatzplan ist dieselbe Fassung.
+export const pdfHolen = async p =>
+  (await pdfAus(p.veroeffentlicht.ordner, p.veroeffentlicht.datei, zustand.ziel)) ||
+  pdfAus(['anhaenge', p.nr], p.veroeffentlicht.datei, zustand.wurzel);
 export async function ordnerLaden() {
   await einstellungenLesen();
   hydrantenLesen(await lies(zustand.wurzel, 'hydranten.json'));

@@ -6,12 +6,13 @@ import { EB } from './anschluss.js';
 import { ebAktiv } from './grund.js';
 import { ebZuschneiden } from '../ebenenquellen.js';
 import { ohneParzellenMalen } from '../avhell.js';
-import { avKarteMalen } from '../avkarte.js';
+import { avGrauMalen, avKarteMalen } from '../avkarte.js';
 import { planGebaeudeMalen } from '../planobjekte.js';
 import { unterirdischMalen } from '../vermessung.js';
 
 const AV_MALEN = {
   avfarbig: avKarteMalen,
+  avgrau: avGrauMalen,
   ohneparzellen: ohneParzellenMalen,
   unterirdisch: unterirdischMalen,
   mitplan: (x, g, P, m, s) => planGebaeudeMalen(x, P, s)

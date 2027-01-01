@@ -578,3 +578,14 @@
 .eintrag.drunter {
   box-shadow: 0 3px 0 var(--farbe);
 }
+.drei {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.uebung {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dfe3e8;
+}

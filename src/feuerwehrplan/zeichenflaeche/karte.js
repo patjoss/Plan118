@@ -2,12 +2,16 @@
 import { sichtbar } from '../abschnitte.js';
 import { blattReiter, paletteStand } from '../blaetter.js';
 import { eigenschaften } from '../eigenschaften.js';
-import { BASIS, kartenStil, wmsBild } from '../../teile/grundkarten.js';
-import { mx, my, sicht } from '../geometrie.js';
+import { BASIS, basisSetzen, basisVon, kartenStil } from '../grundkarten.js';
+import { wmsBild } from '../../teile/grundkarten.js';
+import { WELT, ab, alsNummer, aufBlatt, imAltenFeld, masstab, mx, my, sicht, zoomFuer } from '../geometrie.js';
 import { $ } from '../grund.js';
-import { BH, BW, merke, undoKnoepfe } from '../plan.js';
+import { BH, BW, LINKS } from '../blattmass.js';
+import { merke, undoKnoepfe } from '../plan.js';
 import { FB, FH, ansichtSetzen, ganzesBlatt, groesse, kamera, passS } from './ansicht.js';
 import { male } from './schirm.js';
+import { textMasse } from '../elemente.js';
+import { hydranten } from '../planliste.js';
 import { zustand } from '../zustand.js';
 
 export function blattOeffnen(b, still) {
@@ -15,7 +19,7 @@ export function blattOeffnen(b, still) {
   if (!still) ((zustand.gewaehlt = []), (zustand.wahl = null));
   zustand.setzen = null;
   blattReiter();
-  if (still && zustand.karte && zustand.gezeigt === b.id + b.karte.basis) {
+  if (still && zustand.karte && zustand.gezeigt === b.id + basisVon(b.karte)) {
     if (!zustand.gesperrt) sperren(true);
     ansichtSetzen(zustand.S, zustand.VX, zustand.VY);
   } else {
@@ -36,8 +40,9 @@ export function karteStarten() {
   zustand.VX = (FB - BW * zustand.S) / 2;
   zustand.VY = (FH - BH * zustand.S) / 2;
   $('z-wert').textContent = '100 %';
-  zustand.gezeigt = zustand.blatt.id + zustand.blatt.karte.basis;
-  const k = { ...kamera(), basis: zustand.blatt.karte.basis };
+  zustand.gezeigt = zustand.blatt.id + basisVon(zustand.blatt.karte);
+  const { basis, grau } = zustand.blatt.karte,
+    k = { ...kamera(), basis, grau };
   zustand.karte = new maplibregl.Map({
     container: 'karte',
     style: kartenStil(k, FB * 1.3, FH * 1.3, wmsFein()),
@@ -55,7 +60,7 @@ export function karteStarten() {
   zustand.karte.on('error', e => console.warn(e.error?.message));
   zustand.karte.on('move', () => {
     if (zustand.gesperrt) return;
-    const c = zustand.karte.unproject([zustand.VX + (BW / 2) * zustand.S, zustand.VY + (BH / 2) * zustand.S]);
+    const c = zustand.karte.unproject([zustand.VX + ((LINKS + BW) / 2) * zustand.S, zustand.VY + (BH / 2) * zustand.S]);
     Object.assign(zustand.blatt.karte, {
       lon: c.lng,
       lat: c.lat,
@@ -64,7 +69,7 @@ export function karteStarten() {
     male();
   });
   zustand.karte.on('moveend', () => {
-    const w = BASIS[zustand.blatt.karte.basis].wms;
+    const w = BASIS[basisVon(zustand.blatt.karte)].wms;
     if (w) {
       clearTimeout(nachladen);
       nachladen = setTimeout(() => {
@@ -119,28 +124,73 @@ export function hinweis() {
                 ? 'Ziehen verschiebt, Ecken ändern die Grösse. Doppelklick bearbeitet den Text.'
                 : 'Zeichen auf den Plan ziehen oder anklicken. Mausrad zoomt.';
 }
-export function einpassen(b = zustand.blatt) {
-  const p = [];
+// Mitte und Zoom, bei denen alles rechts der Spalte Platz hat. Zeichen und Schrift bleiben gleich gross, darum zählen sie in Punkten.
+export function einpassen(b = zustand.blatt, zaehlt = () => true) {
+  const p = []; // [x, y, halbe Breite, halbe Höhe]
   for (let e of zustand.doc.elemente)
     if (sichtbar(e, b) === 1) {
       e = sicht(e, b);
-      if (e.pts) p.push(...e.pts);
-      else p.push([e.lon, e.lat]);
-      if (e.lp) p.push(e.lp);
-      if (e.ziel) p.push(e.ziel);
+      const nr = alsNummer(e),
+        l = [];
+      if (e.pts) l.push(...e.pts.map(q => [q, 5, 5]));
+      else if (!nr || !e.ziel) {
+        const { w, h } = nr ? { w: 30, h: 30 } : e.art === 'text' ? textMasse(e, b.gr) : { w: 34, h: 30 };
+        l.push([[e.lon, e.lat], w / 2, h / 2]);
+      }
+      if (e.lp) l.push([e.lp, 40, 10]);
+      // Ein Ziel weit weg, zum Beispiel ein Warteraum, verkleinert die Karte nicht. Seine Nummer zeigt am Rand dorthin.
+      if (e.ziel && (!nr || aufBlatt(e.ziel, b.karte))) l.push([e.ziel, nr ? 35 : 5, nr ? 35 : 5]);
+      for (const [q, w, h] of l) if (zaehlt(q)) p.push([mx(q[0]), my(q[1]), w, h]);
     }
   if (!p.length) return null;
-  const X = p.map(q => mx(q[0])),
-    Y = p.map(q => my(q[1])),
-    a = Math.min(...X),
-    c = Math.max(...X),
-    o = Math.min(...Y),
-    u = Math.max(...Y),
-    z = Math.min(
-      Math.log2((BW - 120) / Math.max(c - a, 1e-9) / 512),
-      Math.log2((BH - 120) / Math.max(u - o, 1e-9) / 512),
-      19.2
-    );
-  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (o + u)))) * 180) / Math.PI;
-  return { lon: ((a + c) / 2) * 360 - 180, lat, zoom: Math.max(12, z) };
+  // von: linke oder obere Kante aller Teile beim Zoom z, bis: die andere
+  const kanten = (z, i) => [
+      Math.min(...p.map(q => q[i] * WELT(z) - q[i + 2])),
+      Math.max(...p.map(q => q[i] * WELT(z) + q[i + 2]))
+    ],
+    passt = z =>
+      [BW - LINKS - 36, BH - 36].every((platz, i) => {
+        const [a, c] = kanten(z, i);
+        return c - a <= platz;
+      });
+  let zoom = 19.2;
+  while (zoom > 12 && !passt(zoom)) zoom -= 0.01;
+  const [x, y] = [0, 1].map(i => {
+    const [a, c] = kanten(zoom, i);
+    return (a + c) / 2 / WELT(zoom);
+  });
+  return { lon: x * 360 - 180, lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI, zoom };
+}
+export const MASSSTAEBE = [250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2500, 3000, 4000, 5000, 6000, 7500, 10000];
+// Texte wie «Hydrant 32» standen als Kasten neben ihrem Hydranten. Als Nummer brauchen sie ihn als Ziel.
+function hydrantenZiel(b) {
+  const da = [
+    ...hydranten.map(h => h.p),
+    ...zustand.doc.elemente.filter(e => e.typ === 'hydrant').map(e => [e.lon, e.lat])
+  ].map(ll => ({ ll, p: ab(ll, b.karte) }));
+  for (const e of zustand.doc.elemente) {
+    if (e.art !== 'text' || e.ziel || e.nummer != null || !/^hydrant/i.test(e.text || '') || !sichtbar(e, b)) continue;
+    const s = sicht(e, b),
+      o = ab([s.lon, s.lat], b.karte),
+      weit = h => Math.hypot(h.p[0] - o[0], h.p[1] - o[1]),
+      h = da.sort((a, c) => weit(a) - weit(c))[0];
+    if (h && weit(h) < 110) e.ziel = [...h.ll];
+  }
+}
+// Für Blätter aus der Zeit vor dem neuen Plankopf: ruhige Karte, und alles rechts der Spalte. Der Massstab bleibt, wenn er reicht.
+export function anpassen(b) {
+  merke();
+  hydrantenZiel(b);
+  const alt = masstab(b.karte),
+    // Was schon bisher neben dem Blatt lag, zum Beispiel das Ende einer Anfahrt, bleibt dort
+    k = einpassen(b, ll => imAltenFeld(ab(ll, b.karte)));
+  if (k) {
+    const noetig = masstab({ ...b.karte, ...k }),
+      m = noetig <= alt ? alt : MASSSTAEBE.find(n => n >= noetig) || noetig;
+    Object.assign(b.karte, k, { zoom: zoomFuer(m, k.lat) });
+  }
+  // Von weitem sind die einzelnen Häuser der Vermessung zu klein
+  basisSetzen(b.karte, masstab(b.karte) > 4000 ? 'hell' : 'grau');
+  karteStarten();
+  eigenschaften();
 }

@@ -1,7 +1,7 @@
 /* ---------- Übersicht als PDF und Excel, für alle Planarten im gleichen Aussehen ----------
    liste(): { titel, einzahl, mehrzahl, spalten: [{ name, breite, art }], gruppen: [{ name, zeilen }], zahlen: [[Anzahl, Text]] }
    breite ist die Breite in Excel, im PDF gilt sie im Verhältnis. art: 'nr', 'mitte' oder nichts.
-   Eine Zelle ist Text, eine Zahl oder ein Stand { t, farbe: 'gruen' | 'gelb' | 'rot' }. */
+   Eine Zelle ist Text, eine Zahl oder ein Stand { t, farbe: 'gruen' | 'gelb' | 'rot' | 'grau' }. */
 import { hinweis } from '../gemeinsam/lizenz.js';
 import { zustand } from '#werkzeug';
 import { Ablage } from '../gemeinsam/ablage.js';

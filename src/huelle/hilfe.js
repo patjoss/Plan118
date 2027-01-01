@@ -47,6 +47,8 @@ export const THEMEN = {
     'd-quittung': 'schluesselrohr',
     'd-kontakte': 'kontaktliste',
     'd-mappe': 'einsatzmappe',
+    'd-gwr': 'gwr-abgleich',
+    'd-themen': 'gwr-abgleich',
     'd-namen': 'veroeffentlichen',
     'd-karte': 'karteneditor',
     'd-wald': 'waldbrandkarte',
@@ -60,7 +62,18 @@ export const THEMEN = {
   }
 };
 // Fenster, die oben rechts Platz für ein eigenes «?» haben
-const MIT_KNOPF = ['d-import', 'd-kontakte', 'd-mappe', 'd-namen', 'd-quittung', 'd-frei', 'd-ebenen', 'd-qgis'];
+const MIT_KNOPF = [
+  'd-import',
+  'd-gwr',
+  'd-themen',
+  'd-kontakte',
+  'd-mappe',
+  'd-namen',
+  'd-quittung',
+  'd-frei',
+  'd-ebenen',
+  'd-qgis'
+];
 
 let gruppen = null,
   jetzt = null; // Thema, das zu sehen ist, null: Inhaltsverzeichnis

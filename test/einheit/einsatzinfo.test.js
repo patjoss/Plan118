@@ -21,6 +21,21 @@ test('Zeitraum: geplant, gilt jetzt, vorbei', async () => {
   assert.equal(uhr(d.ab), '07.00 Uhr');
 });
 
+test('Gruppen und Reihenfolge der Liste', async () => {
+  const { phase, neusteZuerst } = await import('../../src/einsatzinfo/zeit.js');
+  const v = { ...d, veroeffentlicht: { revision: 1 } };
+  assert.equal(phase(v, '2027-01-12T07:00'), 'aktuell');
+  assert.equal(phase(v, '2027-01-01T07:00'), 'zukunft');
+  assert.equal(phase(d, '2027-01-12T07:00'), 'entwurf');
+  assert.equal(phase(d, '2027-02-01T07:00'), 'vorbei');
+  assert.equal(phase({ ...v, bis: '' }), 'entwurf');
+  const l = [{ ab: '2026-12-01T07:00' }, { ab: '2027-03-01T07:00' }, { ab: '' }, { ab: '2027-01-01T07:00' }];
+  assert.deepEqual(
+    neusteZuerst(l).map(x => x.ab.slice(0, 7)),
+    ['', '2027-03', '2027-01', '2026-12']
+  );
+});
+
 test('Kalenderdatei: Zeilen gefaltet, Sonderzeichen geschützt, PDF vollständig', async () => {
   const { icsBauen } = await import('../../src/einsatzinfo/ics.js');
   const pdf = Buffer.from('x'.repeat(5000)).toString('base64');

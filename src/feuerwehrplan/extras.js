@@ -3,9 +3,10 @@ import { abschnittName, sichtbar } from './abschnitte.js';
 import { ausw } from '../gemeinsam/felder.js';
 import { PT, ab, doppelt, laenge, masstab, schlaeuche, schlauchLaenge, sicht, spur } from './geometrie.js';
 import { $, el, frage, ichBin, lauf, melde, neueId } from './grund.js';
-import { BH, BW } from './plan.js';
+import { BH, BW, LINKS } from './blattmass.js';
 import { lies, schreibe } from './planliste.js';
 import { elementName } from './plansuche.js';
+import { verdeckte } from './spalte.js';
 import { hoeheHolen } from './swisstopo.js';
 import { FB, FH, zeigen } from './zeichenflaeche/ansicht.js';
 import { waehle } from './zeichenflaeche/auswahl.js';
@@ -136,6 +137,13 @@ export function pruefe(p) {
   }
   for (const b of p.blaetter) {
     if (!p.elemente.some(e => sichtbar(e, b) === 1 && da1(e, b))) sagen(`Blatt «${b.titel}» ist leer`, null, b);
+    if (p === zustand.doc)
+      for (const e of verdeckte(b))
+        sagen(
+          `«${b.titel}»: ${e.art === 'text' ? 'Text «' + (e.text || '').split('\n')[0] + '»' : elementName(e)} liegt unter der Spalte links oder neben dem Blatt`,
+          e,
+          b
+        );
     if (/\(Kopie\)$/.test(b.titel)) sagen(`Blatt heisst noch «${b.titel}»`, null, b);
   }
   const titel = p.blaetter.map(b => b.titel);
@@ -335,7 +343,7 @@ export function zeichneRaster(x, k) {
     const u = Math.min(BH, (i + 1) * d);
     if (u - i * d < 18) continue;
     const Y = (i * d + u) / 2;
-    z(String(i + 1), 9, Y);
+    z(String(i + 1), LINKS + 12, Y);
     z(String(i + 1), BW - 9, Y);
   }
   x.textAlign = 'left';
@@ -343,8 +351,8 @@ export function zeichneRaster(x, k) {
   const t = `Raster ${st} × ${st} m`,
     w = x.measureText(t).width;
   x.fillStyle = '#fffffff0';
-  x.fillRect(20, BH - 18, w + 10, 15);
+  x.fillRect(LINKS + 12, BH - 18, w + 10, 15);
   x.fillStyle = '#111';
-  x.fillText(t, 25, BH - 10);
+  x.fillText(t, LINKS + 17, BH - 10);
   x.restore();
 }

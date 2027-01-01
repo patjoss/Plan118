@@ -4,9 +4,10 @@ import { blattReiter } from './blaetter.js';
 import { borsBei, rasterFelder } from './bors.js';
 import { schriftOrt, schriftzug } from './elemente.js';
 import { pruefZeigen, pruefe, wasserFelder } from './extras.js';
-import { BASIS } from '../teile/grundkarten.js';
+import { BASIS, basisSetzen, basisVon } from './grundkarten.js';
 import {
   ab,
+  alsNummer,
   anzahlText,
   auf,
   laenge,
@@ -24,9 +25,10 @@ import { merke } from './plan.js';
 import { hydrantBeschriften } from './swisstopo.js';
 import { dirty } from './werkzeug.js';
 import { duplizieren, loeschen } from './zeichenflaeche/befehle.js';
-import { blattOeffnen, kartePosition, karteStarten } from './zeichenflaeche/karte.js';
+import { MASSSTAEBE, anpassen, blattOeffnen, kartePosition, karteStarten } from './zeichenflaeche/karte.js';
 import { mehrereFelder } from './zeichenflaeche/mehrere.js';
 import { male } from './zeichenflaeche/schirm.js';
+import { verdeckte } from './spalte.js';
 import { zustand } from './zustand.js';
 import { ebenenFelder } from '../teile/ebenen/felder.js';
 import { SYM } from '../teile/signaturen.js';
@@ -89,11 +91,12 @@ function elementFelder(e, fehler) {
         e.stil,
         v => aendern('stil', v)
       ),
-      haken('Pfeil auf den Plan', !!e.ziel, v => {
+      haken('Zeiger auf den Plan', !!e.ziel, v => {
         const w = sicht(e, zustand.blatt),
           q = ab([w.lon, w.lat], zustand.blatt.karte);
-        aendern('ziel', v ? auf([q[0] - 70, q[1] - 30], zustand.blatt.karte) : null);
-      })
+        aendern('ziel', v ? auf([q[0] - 70, q[1] - 30], zustand.blatt.karte) : null, true);
+      }),
+      haken('Als Nummer, der Text steht links in der Liste', alsNummer(e), v => aendern('nummer', v, true))
     );
   }
   if (d?.text) r.push(eing('Beschriftung', e.text ?? d.text, v => aendern('text', v), { maxLength: d.max || 8 }));
@@ -226,8 +229,8 @@ function blattFelder() {
       male();
     },
     m = masstab(k),
-    fest = [250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000],
-    nah = fest.find(n => Math.abs(n - m) / n < 0.004);
+    unten = verdeckte(b).length,
+    nah = MASSSTAEBE.find(n => Math.abs(n - m) / n < 0.004);
   const i = zustand.doc.blaetter.indexOf(b);
   return [
     el('h3', {}, 'Blatt'),
@@ -235,19 +238,36 @@ function blattFelder() {
       aendern('titel', v);
       blattReiter();
     }),
+    ...(unten || !/^(grau|hell)$/.test(basisVon(k))
+      ? [
+          el(
+            'div',
+            { className: 'hinweiskasten' },
+            el(
+              'p',
+              {},
+              unten
+                ? `${unten === 1 ? '1 Element liegt' : unten + ' Elemente liegen'} unter der Spalte links oder neben dem Blatt.`
+                : 'Auf der grauen Karte treten die Zeichen besser hervor.'
+            ),
+            knopf('Blatt anpassen', () => anpassen(b)),
+            el('p', { className: 'klein' }, 'Setzt die ruhige Karte und rückt alles in den freien Teil.')
+          )
+        ]
+      : []),
     ausw(
       'Massstab auf A3',
-      [...(nah ? [] : [['', `1:${Math.round(m)}`]]), ...fest.map(n => [String(n), '1:' + n])],
+      [...(nah ? [] : [['', `1:${Math.round(m)}`]]), ...MASSSTAEBE.map(n => [String(n), '1:' + n])],
       nah ? String(nah) : '',
       v => v && kartePosition({ zoom: zoomFuer(+v, k.lat) })
     ),
     ausw(
       'Karte',
       Object.entries(BASIS).map(([v, d]) => [v, d.name]),
-      k.basis,
+      basisVon(k),
       v => {
         merke();
-        k.basis = v;
+        basisSetzen(k, v);
         karteStarten();
         eigenschaften();
       }

@@ -3,11 +3,22 @@
 import css from './blatt.css?text';
 import { a4, alsDaten, deckseite, druckseite, mit, trennseite } from '../gemeinsam/druckblatt.js';
 import { punktIn } from '../teile/kartenblatt.js';
-import { LOGO, orgName } from '../teile/organisation.js';
-import { EINGEDOLT, GRENZE, WASSER, alsSvg, namen, pfeile, richtungen, sicher, strichBei, zeiger } from './karte.js';
-import { BEWERTUNG, bedarf, erledigt, nummern, personalJePhase, vorschlaegeVon } from './plan.js';
+import { orgName } from '../teile/organisation.js';
+import {
+  PMM,
+  legendeFeld as F,
+  legendeHtml as legende,
+  legendeLinie as L,
+  plankopf,
+  plankopfCss,
+  wappen
+} from '../teile/plankopf.js';
+import { richtungen, zeiger } from '../teile/zeiger.js';
+import { EINGEDOLT, GRENZE, WASSER, alsSvg, namen, pfeile, sicher, strichBei } from './karte.js';
+import { BEWERTUNG, auftraegeZu, bedarf, erledigt, nummern, personalJePhase, vorschlaegeVon } from './plan.js';
+import { aufbauzeit, zeitText } from './ausbildung.js';
 import { QUELLE } from './quellen.js';
-import { EHQ_FARBE, EREIGNISSE, PHASEN, STUFEN } from './stufen.js';
+import { EHQ_FARBE, EREIGNISSE, HINTERGRUND, PHASEN, REGEN, STUFEN, stufe } from './stufen.js';
 import { ZEICHEN, zeichenAdresse } from './zeichen.js';
 import { datumCH, heute, zeilen } from './grund.js';
 import { zustand } from './zustand.js';
@@ -25,7 +36,6 @@ export const vorschlagMarken = (l, P, { r = 11, farbe, nr = (v, i) => i + 1, an 
     .join('');
 export const FORMATE = { A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
 export const MASSSTAEBE = [2500, 5000, 7500, 10000];
-const PMM = 5; // Punkte pro Millimeter auf der Karte
 export const blattSicht = d => {
   const [b, h] = FORMATE[d.blatt.format];
   return { m: d.blatt.m || d.mitte, mpp: d.blatt.mst / 1000 / PMM, w: b * PMM, h: h * PMM };
@@ -40,39 +50,43 @@ export function blattFuer(g) {
     }
   return { format: 'A0', mst: 10000 };
 }
-const umbruch = t => zeilen(t).map(sicher).join('<br>');
-const phaseCss = p => `--p:${PHASEN[p].farbe};--s:${PHASEN[p].schrift}`;
-const phaseBg = p => `background:${PHASEN[p].farbe};color:${PHASEN[p].schrift}`;
-const wappen = () => `<span>${LOGO ? `<img src="${LOGO.png}" alt="">` : ''}</span>`;
+export const umbruch = t => zeilen(t).map(sicher).join('<br>');
+export const phaseCss = p => `--p:${PHASEN[p].farbe};--s:${PHASEN[p].schrift}`;
+export const phaseBg = p => `background:${PHASEN[p].farbe};color:${PHASEN[p].schrift}`;
 
 /* ---------- Legende ---------- */
-const L = (f, b = 3, d = '') => `<path d="M0 9H38" stroke="${f}" stroke-width="${b}" stroke-dasharray="${d}"/>`,
-  F = f => `<rect x="4" y="1" width="30" height="16" rx="4" fill="${f}"/>`,
-  punkt = f =>
-    `<path d="M2 14L16 5L20 13Z" fill="${f}" stroke="#111"/><circle cx="24" cy="8" r="7" fill="${f}" stroke="#111"/>`,
-  legende = z => z.map(([s, t]) => `<div><svg width="38" height="18">${s}</svg>${sicher(t)}</div>`).join('');
-const tiefen = () => legende(STUFEN.slice(1).map(([t, f]) => [F(f), t])),
+const punkt = f =>
+  `<path d="M2 14L16 5L20 13Z" fill="${f}" stroke="#111"/><circle cx="24" cy="8" r="7" fill="${f}" stroke="#111"/>`;
+// Beim Starkregen ist die unterste Stufe nicht geladen
+export const tiefen = d => legende((d.tiefe === 'regen' ? REGEN.slice(2) : STUFEN.slice(1)).map(([t, f]) => [F(f), t])),
+  // Beim Extremhochwasser heisst die blaue Fläche: nass, aber ohne Angabe der Tiefe
+  ehq = d => (d.tiefe === 'regen' ? [] : [[F(EHQ_FARBE), d.tiefe === 1000 ? 'EHQ, Tiefe offen' : 'Überflutung EHQ']]),
   gewaesser = d =>
     legende([
-      [F(EHQ_FARBE), 'Überflutung EHQ'],
+      ...ehq(d),
       ...(d.fliesspfeile ? [['<path d="M4 7H22V2L34 9L22 16V11H4Z" fill="#1c2f9c"/>', 'Fliessweg']] : []),
       [L(WASSER, 4), 'Fliessgewässer offen'],
       [L(EINGEDOLT, 3.5, '7 4'), 'Fliessgewässer eingedolt']
     ]);
-const NORD =
+export const NORD =
   '<svg class="nord" width="40" height="58" viewBox="0 0 44 64"><path d="M22 0L42 60L22 48L2 60Z" fill="#16181d"/><path d="M22 8L22 44L8 54Z" fill="#fff"/></svg>';
 
 /* ---------- Karten ---------- */
 export const NR_GROESSE = 27;
-function kopf(d, art, nr) {
-  const { format, mst } = d.blatt,
-    strecke = [100, 200, 500, 1000].find(m => (m * 1000 * PMM) / mst > 90) || 1000,
-    lang = (strecke * 1000 * PMM) / mst;
-  return `<div class="karte kopf"><div class="rot"><div class="org">${wappen()}<div>${sicher(orgName())}<br>${sicher(d.gemeinde.name)}</div></div><div class="gross">Einsatzplanung<br>Hochwasser</div><div class="art">${art}</div></div>
-<div class="innen">${d.organe.map(sicher).join('<br>')}<div class="mst"><b>1:${sicher(mst).replace(/(\d)(?=\d{3}$)/, '$1’')}</b><svg width="${lang + 2}" height="22"><path d="M1 6V14H${lang + 1}V6M${lang / 2 + 1} 6V14" fill="none" stroke="#16181d" stroke-width="2"/></svg>${strecke} m</div>
-<table class="tb"><tr><th>Plan-Nr.</th><th>Grösse</th><th>Datum</th><th>Gez.</th><th>Kont.</th></tr><tr><td>${nr}</td><td>${format}</td><td>${datumCH(heute())}</td><td>${sicher(d.gezeichnet || '')}</td><td>${sicher(d.kontrolliert || '')}</td></tr></table>${mit()}</div></div>`;
-}
-function kartenblatt(d, k, art, nr, svg, unten) {
+const kopf = (d, art, nr) =>
+  plankopf({
+    ort: d.gemeinde.name,
+    gross: 'Einsatzplanung<br>Hochwasser',
+    art,
+    unter: d.organe,
+    ...d.blatt,
+    davor: [['Plan-Nr.', nr]],
+    angaben: [
+      ['Gez.', d.gezeichnet],
+      ['Kont.', d.kontrolliert]
+    ]
+  });
+export function kartenblatt(d, k, art, nr, svg, unten) {
   const V = blattSicht(d);
   return {
     b: FORMATE[d.blatt.format][0],
@@ -80,7 +94,7 @@ function kartenblatt(d, k, art, nr, svg, unten) {
     html: `<div class="plan" style="width:${V.w}px;height:${V.h}px"><svg width="${V.w}" height="${V.h}" viewBox="0 0 ${V.w} ${V.h}">${svg(V)}</svg>${kopf(d, art, nr)}${unten}<div class="quelle">${sicher(QUELLE)}, Stand der Daten ${datumCH(k.datum)}</div></div>`
   };
 }
-const beschriftet = (k, V, belegt) =>
+export const beschriftet = (k, V, belegt) =>
   namen(k.baeche, V, { gr: 17, farbe: '#123a55', hoch: 8, belegt }) +
   (V.mpp < 0.8 ? namen(k.strassen, V, { gr: 12, belegt }) : '');
 // Zeiger für alle Punkte. Wer keine eigene Richtung hat, bekommt eine freie.
@@ -125,7 +139,7 @@ function interventionskarte(d, k) {
       (d.fliesspfeile ? pfeile(k, V) : '') +
       beschriftet(k, V, []) +
       zeigerAlle(auftragPunkte(d), V, { l: 90, r: NR_GROESSE }),
-    `<div class="karte unten">${NORD}<div class="legende"><h3>Legende</h3><h4>Interventionen</h4>${legende([...Object.values(PHASEN).map(p => [punkt(p.farbe), 'Phase ' + p.name]), ...(d.routen.length ? [[L('#111', 3.5), 'Notfallroute']] : [])])}<h4>Wassertiefen ${EREIGNISSE[d.tiefe]}</h4>${tiefen()}<h4>Überflutung und Gewässer</h4>${gewaesser(d)}${legende([[L(GRENZE, 4), 'Gemeindegrenze']])}</div>${
+    `<div class="karte unten">${NORD}<div class="legende"><h3>Legende</h3><h4>Interventionen</h4>${legende([...Object.values(PHASEN).map(p => [punkt(p.farbe), 'Phase ' + p.name]), ...(d.routen.length ? [[L('#111', 3.5), 'Notfallroute']] : [])])}<h4>${HINTERGRUND[d.tiefe]}</h4>${tiefen(d)}<h4>Überflutung und Gewässer</h4>${gewaesser(d)}${legende([[L(GRENZE, 4), 'Gemeindegrenze']])}</div>${
       l.length
         ? `<div style="padding-right:50px"><h3>Interventionen</h3><div class="spalten">${sp.map(x => `<table class="tb" style="width:${sp.length > 1 ? 560 : 610}px"><tr><th>Auftrag</th><th>Phase</th><th>Beschrieb</th><th>Gefahrenquelle</th></tr>${x.map(zeile).join('')}</table>`).join('')}</div></div>`
         : ''
@@ -158,11 +172,71 @@ function schutzgueterkarte(d, k) {
   );
 }
 
+/* Schutzgüter über den Wassertiefen. Rot umrandet sind die Hotspots, blau, was schon geschützt ist. */
+const RISIKO = [
+  ['hotspot', 'Hotspot', '#c8102e', 7],
+  ['', 'Noch nicht bewertet', '#16181d', 2.5],
+  ['tragbar', 'Tragbar', '#2f8f46', 4]
+];
+const SCHUTZBLAU = '#1766c2';
+function risikokarte(d, k) {
+  const l = d.schutz.filter(s => s.p),
+    n = nummern(d),
+    rand = s => RISIKO.find(r => r[0] === (s.bewertung || '')) || RISIKO[1],
+    kreis = (s, x, y, r) =>
+      `${s.vorhanden ? `<circle cx="${x}" cy="${y}" r="${r + 7}" fill="none" stroke="${SCHUTZBLAU}" stroke-width="4"/>` : ''}<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${rand(s)[2]}" stroke-width="${rand(s)[3]}"/>`,
+    hot = l.filter(s => s.bewertung === 'hotspot'),
+    was = s =>
+      auftraegeZu(d, s)
+        .map(a => `Auftrag ${n[a.id]}`)
+        .join(', ') || (s.grund ? 'Keine Intervention' : 'Noch offen'),
+    zeile = s =>
+      `<tr><td><span class="nr" style="font-size:13px;box-shadow:0 0 0 2.5px ${RISIKO[0][2]}">${l.indexOf(s) + 1}</span></td><td><b>${sicher(s.name)}</b></td><td>${was(s)}</td></tr>`;
+  return kartenblatt(
+    d,
+    k,
+    'Risikokarte',
+    3,
+    V => {
+      const P = punktIn(V);
+      return (
+        alsSvg(k, V, { tiefe: d.tiefe, routen: d.routen, strich: strichBei(V.mpp) }) +
+        beschriftet(k, V, []) +
+        // Hotspots zuletzt, damit sie obenauf liegen
+        [...l]
+          .sort((a, b) => (a.bewertung === 'hotspot') - (b.bewertung === 'hotspot'))
+          .map(s => {
+            const [x, y] = P(s.p).map(z => +z.toFixed(1));
+            return `${kreis(s, x, y, 19)}<text x="${x}" y="${y + 7}" text-anchor="middle" font-size="19" font-weight="700" fill="#16181d">${l.indexOf(s) + 1}</text>`;
+          })
+          .join('')
+      );
+    },
+    `<div class="karte unten">${NORD}<div class="legende"><h3>Schutzgüter</h3>${legende([
+      ...RISIKO.map(([, t, f, b]) => [
+        `<circle cx="19" cy="9" r="7" fill="#fff" stroke="${f}" stroke-width="${Math.min(b, 4)}"/>`,
+        t
+      ]),
+      [`<circle cx="19" cy="9" r="7" fill="none" stroke="${SCHUTZBLAU}" stroke-width="2.5"/>`, 'Hat Gebäudeschutz'],
+      ...(d.routen.length ? [[L('#111', 3.5), 'Notfallroute']] : [])
+    ])}<h4>${HINTERGRUND[d.tiefe]}</h4>${tiefen(d)}<h4>Gewässer</h4>${gewaesser({ ...d, fliesspfeile: '' })}</div>${
+      hot.length
+        ? `<div style="padding-right:50px"><h3>Hotspots</h3><div class="spalten">${inZwei(hot, 16)
+            .map(
+              x =>
+                `<table class="tb" style="width:430px"><tr><th>Nr.</th><th>Schutzgut</th><th>Massnahme</th></tr>${x.map(zeile).join('')}</table>`
+            )
+            .join('')}</div></div>`
+        : ''
+    }</div>`
+  );
+}
+
 /* ---------- A4 ---------- */
 const kopfA4 = (d, titel, unter) =>
   `<div class="rot bk">${wappen()}<div><b>Einsatzplanung Hochwasser</b><br>${sicher(orgName())}, ${sicher(d.gemeinde.name)}</div><div><b>${sicher(titel)}</b><br>${sicher(unter || '')}</div></div>`;
 const fuss = () => `<div class="fu">${mit()}<span>Stand ${datumCH(heute())}</span></div>`;
-const seite = (d, titel, unter, innen, stil = '') =>
+export const seite = (d, titel, unter, innen, stil = '') =>
   `<div class="a4" style="${stil}">${kopfA4(d, titel, unter)}${innen}${fuss()}</div>`;
 
 const ZEICHEN_GR = 24;
@@ -198,8 +272,11 @@ export function auftragSicht(a, w, h) {
     h
   };
 }
-async function auftragsblatt(d, k, a, foto) {
-  const n = nummern(d)[a.id],
+const masse = a =>
+  [+a.laenge > 0 && `Länge ${+a.laenge} m`, +a.hoehe > 0 && `Höhe ${+a.hoehe} m`].filter(Boolean).join(', ');
+async function auftragsblatt(plan, k, a, foto) {
+  const d = a.tiefe ? { ...plan, tiefe: a.tiefe } : plan,
+    n = nummern(d)[a.id],
     p = PHASEN[a.phase],
     V = auftragSicht(a, 726, 400),
     mitBild = a.posten.length > 0,
@@ -216,18 +293,17 @@ async function auftragsblatt(d, k, a, foto) {
     u = (t, i) => (i ? `<div class="u"><b>${t}</b><span>${i}</span></div>` : ''),
     womit = [
       a.personal && `Personal: ${sicher(a.personal)} AdF`,
-      a.material && 'Material: ' + zeilen(a.material).map(sicher).join(', ')
+      a.wer && `Zuständig: ${sicher(a.wer)}`,
+      a.material && 'Material: ' + zeilen(a.material).map(sicher).join(', '),
+      masse(a),
+      aufbauzeit(a) && `Aufbauzeit: ${zeitText(aufbauzeit(a), datumCH)}`
     ]
       .filter(Boolean)
       .join('<br>'),
     karte = V
       ? `<div class="km"><svg viewBox="0 0 ${V.w} ${V.h}">${alsSvg(k, V, { tiefe: d.tiefe, routen: d.routen, strich: strichBei(V.mpp) })}${namen(k.baeche, V, { gr: 12, farbe: '#123a55', hoch: 6 })}${namen(k.strassen, V, { gr: 12 })}${zeichenSvg(punktIn(V), a, s => bilder[s])}</svg></div>
-<div class="lg"><div><b>Legende</b><br>Wassertiefen<br>${EREIGNISSE[d.tiefe]}</div><div class="legende wt">${tiefen()}</div><div class="legende">${legende(
-          [
-            [F(EHQ_FARBE), 'Überflutung EHQ'],
-            [L(WASSER, 4), 'Gewässer offen'],
-            [L(EINGEDOLT, 3.5, '7 4'), 'Gewässer eingedolt']
-          ]
+<div class="lg"><div><b>Legende</b><br>${HINTERGRUND[d.tiefe]}</div><div class="legende wt">${tiefen(d)}</div><div class="legende">${legende(
+          [...ehq(d), [L(WASSER, 4), 'Gewässer offen'], [L(EINGEDOLT, 3.5, '7 4'), 'Gewässer eingedolt']]
         )}</div>${
           Object.keys(bilder).length
             ? `<div class="legende">${Object.entries(bilder)
@@ -299,7 +375,7 @@ function ablauf(d) {
   );
 }
 // Lange Tabellen auf mehrere Seiten verteilen
-function tabellen(d, titel, unter, kopfzeile, l, { je = 26, davor = '', danach = '', art = '' } = {}) {
+export function tabellen(d, titel, unter, kopfzeile, l, { je = 26, davor = '', danach = '', art = '' } = {}) {
   let html = '';
   for (let i = 0; i === 0 || i < l.length; i += je)
     html += seite(
@@ -332,6 +408,25 @@ const mittelblatt = d => {
     }
   );
 };
+// Nach der Vorlage des Kantons: je Auftrag Material, Masse, Standort, wer und wie lange
+const mitteltabelle = d => {
+  const n = nummern(d);
+  return tabellen(
+    d,
+    'Mitteltabelle',
+    'Mittel und Zeit je Auftrag',
+    ['Nr.', 'Auftrag', 'Material', 'Länge', 'Höhe', 'Standort', 'Wer', 'Minuten'],
+    d.auftraege.map(a => {
+      const z = aufbauzeit(a);
+      return `<tr><td><span class="nr" style="${phaseBg(a.phase)};font-size:12px">${n[a.id]}</span></td><td><b>${sicher(a.titel)}</b></td><td>${zeilen(a.material).map(sicher).join('<br>')}</td><td>${+a.laenge > 0 ? +a.laenge + ' m' : ''}</td><td>${+a.hoehe > 0 ? +a.hoehe + ' m' : ''}</td><td>${sicher(a.standort)}</td><td>${sicher(a.wer || 'Feuerwehr')}${a.personal ? `<br>${sicher(a.personal)} AdF` : ''}</td><td>${z ? z.min + (z.am ? ' ✓' : '') : ''}</td></tr>`;
+    }),
+    {
+      je: 11,
+      art: 'mitteltabelle',
+      danach: '<p class="klein">✓ heisst: in einer Übung gemessen. Ohne Zeichen ist die Zeit geschätzt.</p>'
+    }
+  );
+};
 const meldeweg = d =>
   tabellen(
     d,
@@ -345,8 +440,8 @@ const meldeweg = d =>
     }
   );
 const schutzliste = d => {
-  const stufe = s =>
-    `<td><span class="pill" style="background:${STUFEN[s || 0][1]};font-size:11px;padding:2px 7px;white-space:nowrap">${STUFEN[s || 0][0]}</span></td>`;
+  const zelle = ([text, farbe]) =>
+    `<td><span class="pill" style="background:${farbe};font-size:11px;padding:2px 7px;white-space:nowrap">${text}</span></td>`;
   return tabellen(
     d,
     'Schutzgüter',
@@ -354,10 +449,10 @@ const schutzliste = d => {
     ['Nr.', 'Schutzgut', ...Object.values(EREIGNISSE), 'Bewertung'],
     d.schutz.map(
       (s, i) =>
-        `<tr><td>${i + 1}</td><td><b>${sicher(s.name)}</b><br>${[s.passieren, s.nicht, s.tun].filter(Boolean).map(sicher).join('<br>')}</td>${Object.keys(
+        `<tr><td>${i + 1}</td><td><b>${sicher(s.name)}</b><br>${[s.passieren, s.nicht, s.tun, s.vorhanden && 'Gebäudeschutz: ' + s.vorhanden, s.grund && 'Keine Intervention: ' + s.grund].filter(Boolean).map(sicher).join('<br>')}</td>${Object.keys(
           EREIGNISSE
         )
-          .map(q => stufe(s.t?.[q]))
+          .map(q => zelle(stufe(s.t, q)))
           .join('')}<td style="white-space:nowrap">${BEWERTUNG[s.bewertung]}</td></tr>`
     ),
     { je: 9 }
@@ -430,14 +525,22 @@ export function blaetter(d, k, foto) {
           machen: () => schutzgueterkarte(d, k)
         },
         ...(d.schutz.length
-          ? [{ id: 'schutz', name: 'Liste der Schutzgüter', datei: 'Schutzgüter', machen: () => schutzliste(d) }]
+          ? [
+              { id: 'risiko', name: 'Risikokarte', datei: 'Risikokarte', machen: () => risikokarte(d, k) },
+              { id: 'schutz', name: 'Liste der Schutzgüter', datei: 'Schutzgüter', machen: () => schutzliste(d) }
+            ]
           : [])
       ]
     },
     ...Object.entries(PHASEN).map(([p, x]) => ({ reg: `Aufträge Phase ${x.name}`, l: von(p) })),
     {
       reg: 'Mittel und Personal',
-      l: [{ id: 'mittel', name: 'Mittel und Personal', datei: 'Mittel und Personal', machen: () => mittelblatt(d) }]
+      l: [
+        { id: 'mittel', name: 'Mittel und Personal', datei: 'Mittel und Personal', machen: () => mittelblatt(d) },
+        ...(d.auftraege.length
+          ? [{ id: 'mitteltabelle', name: 'Mitteltabelle', datei: 'Mitteltabelle', machen: () => mitteltabelle(d) }]
+          : [])
+      ]
     },
     {
       reg: 'Verlauf und Formulare',
@@ -449,10 +552,10 @@ export function blaetter(d, k, foto) {
 export function workshop(d, k) {
   const l = vorschlaegeVon(d, k),
     ANTWORT = ['ja', 'nein', 'ort'],
-    stufe = s =>
+    zelle = s =>
       `<td class="st" style="background:${STUFEN[s || 0][1]}">${s ? STUFEN[s][0].replace(' bis ', '–').replace(/ m$/, '') : '–'}</td>`,
     zeile = (v, i) =>
-      `<tr><td><span class="qu">${i + 1}</span></td><td><b>${sicher(v.name)}</b><br>${sicher(v.text)}</td>${[30, 100, 300].map(q => stufe(v.t?.[q])).join('')}${ANTWORT.map(a => `<td class="ka"><i>${d.antworten[v.id] === a ? '×' : ''}</i></td>`).join('')}<td class="no">${sicher(
+      `<tr><td><span class="qu">${i + 1}</span></td><td><b>${sicher(v.name)}</b><br>${sicher(v.text)}</td>${[30, 100, 300].map(q => zelle(v.t?.[q])).join('')}${v.t?.[1000] || !v.t?.ohne ? zelle(v.t?.[1000]) : `<td class="st" style="background:${EHQ_FARBE}">nass</td>`}${ANTWORT.map(a => `<td class="ka"><i>${d.antworten[v.id] === a ? '×' : ''}</i></td>`).join('')}<td class="no">${sicher(
         d.auftraege
           .filter(a => erledigt(a, v.id))
           .map(a => a.titel)
@@ -481,7 +584,7 @@ export function workshop(d, k) {
                 ['nein', 'Nein'],
                 ['ort', 'Vor Ort prüfen']
               ].map(([a, t]) => [`<rect x="10" y="0" width="18" height="18" rx="4" fill="${FARBE_ANTWORT[a]}"/>`, t])
-            )}</div><div class="legende"><h3>Wassertiefen ${EREIGNISSE[d.tiefe]}</h3>${tiefen()}</div><div class="legende"><h3>Gewässer</h3>${gewaesser(d)}</div></div>`
+            )}</div><div class="legende"><h3>${HINTERGRUND[d.tiefe]}</h3>${tiefen(d)}</div><div class="legende"><h3>Gewässer</h3>${gewaesser(d)}</div></div>`
           )
       },
       {
@@ -492,10 +595,10 @@ export function workshop(d, k) {
             d,
             'Workshop',
             'Wo sind Probleme zu erwarten?',
-            ['Nr.', 'Stelle', 'HQ30', 'HQ100', 'HQ300', 'Ja', 'Nein', 'Ort', 'Massnahme, Bemerkung'],
+            ['Nr.', 'Stelle', 'HQ30', 'HQ100', 'HQ300', 'EHQ', 'Ja', 'Nein', 'Ort', 'Massnahme, Bemerkung'],
             l.map(zeile),
             {
-              je: 15,
+              je: 12,
               art: 'workshop',
               davor:
                 '<p class="klein">Die Nummern stehen auch auf der Karte. Wassertiefen in Metern. «Ort» heisst: vor Ort prüfen.</p>'
@@ -507,4 +610,4 @@ export function workshop(d, k) {
 }
 export const deckblaetter = { deckblatt, register };
 
-export const dokument = blatt => druckseite(blatt, { org: zustand.einst.org, css });
+export const dokument = blatt => druckseite(blatt, { org: zustand.einst.org, css: plankopfCss + css });

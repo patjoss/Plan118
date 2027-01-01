@@ -50,15 +50,34 @@ async function flamme(wurzel, farbe, deckung = 1) {
   }
   return c.toDataURL();
 }
+// Farben der Organisation und das Zeichen von Plan118, fertig zum Einsetzen
+async function aussehen(org, wurzel) {
+  const auf = Organisation.schrift(org) ? '#ffffff' : '#16181d',
+    [bunt, voll, zart] = await Promise.all([flamme(wurzel), flamme(wurzel, auf), flamme(wurzel, auf, 0.13)]);
+  return {
+    farben: `{--farbe:${Organisation.farbe(org)};--auf:${auf};--flamme:url(${zart})}`,
+    fuellen: html => html.replaceAll('FLAMME', bunt).replaceAll('SCHATTEN', voll)
+  };
+}
 // Fertige Seite für das Druckfenster. Schrift, Logo und Bilder stecken darin, nachgeladen wird nichts.
 export async function druckseite({ b, h, html }, { org, css: eigen = '', wurzel = '../' }) {
-  const auf = Organisation.schrift(org) ? '#ffffff' : '#16181d',
-    [bunt, voll, zart] = await Promise.all([flamme(wurzel), flamme(wurzel, auf), flamme(wurzel, auf, 0.13)]),
+  const { farben, fuellen } = await aussehen(org, wurzel),
     schrift = await Promise.all(
       [400, 500, 600, 700].map(
         async g =>
           `@font-face{font-family:Barlow;font-weight:${g};src:url(${await alsDaten(`${wurzel}fremd/barlow-${g}.woff2`)})}`
       )
     );
-  return `<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;font-src data:;style-src 'unsafe-inline'"><style>@page{size:${b}mm ${h}mm;margin:0}${schrift.join('')}${css}${eigen}:root{--farbe:${Organisation.farbe(org)};--auf:${auf};--flamme:url(${zart})}</style></head><body>${html.replaceAll('FLAMME', bunt).replaceAll('SCHATTEN', voll)}</body></html>`;
+  return `<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;font-src data:;style-src 'unsafe-inline'"><style>@page{size:${b}mm ${h}mm;margin:0}${schrift.join('')}${css}${eigen}:root${farben}</style></head><body>${fuellen(html)}</body></html>`;
+}
+/* Dasselbe Blatt am Bildschirm, abgeschirmt vom Aussehen des Programms. Die Schrift kommt aus der Seite.
+   Liefert eine Funktion, die HTML für das Blatt fertig macht. */
+export async function schirmblatt(wirt, { org, css: eigen = '', wurzel = '../' }) {
+  const { farben, fuellen } = await aussehen(org, wurzel),
+    stil = new CSSStyleSheet();
+  stil.replaceSync(
+    `${css}${eigen}:host${farben}:host{font-family:Barlow,Arial,sans-serif;color:#16181d}.plan{zoom:1!important}`
+  );
+  (wirt.shadowRoot || wirt.attachShadow({ mode: 'open' })).adoptedStyleSheets = [stil];
+  return fuellen;
 }

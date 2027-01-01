@@ -1,62 +1,12 @@
 /* ---------- Gebäude- und Wohnungsregister (GWR) des Bundes ---------- */
+import { falte } from '../gemeinsam/suchtext.js';
 import { segZeigen } from './bausteine.js';
 import { $, el, heute } from './grund.js';
 import { dirty, titel } from './plan.js';
 import { adressen } from './planliste.js';
+import { GWR_ENERGIE, pvText } from './gwrvergleich.js';
 import { zustand } from './zustand.js';
 
-export const GWR_KLASSE = {
-  1110: 'Einfamilienhaus',
-  1121: 'Zweifamilienhaus',
-  1122: 'Mehrfamilienhaus',
-  1130: 'Wohnheim',
-  1211: 'Hotel',
-  1212: 'Beherbergung',
-  1220: 'Büro',
-  1230: 'Verkauf',
-  1231: 'Restaurant',
-  1241: 'Bahnhof, Verkehr',
-  1242: 'Garage, Parkhaus',
-  1251: 'Industrie, Gewerbe',
-  1252: 'Lager',
-  1261: 'Kultur, Freizeit',
-  1262: 'Museum, Bibliothek',
-  1263: 'Schule',
-  1264: 'Spital, Heim',
-  1265: 'Sporthalle',
-  1271: 'Landwirtschaft',
-  1272: 'Kirche',
-  1276: 'Landwirtschaft',
-  1277: 'Landwirtschaft',
-  1278: 'Landwirtschaft'
-};
-const GWR_ENERGIE = {
-  7500: 'keine',
-  7501: 'Luft',
-  7510: 'Erdwärme',
-  7511: 'Erdwärme',
-  7512: 'Erdwärme',
-  7513: 'Wasser',
-  7520: 'Gas',
-  7530: 'Heizöl',
-  7540: 'Holz',
-  7541: 'Holz',
-  7542: 'Pellets',
-  7543: 'Holzschnitzel',
-  7550: 'Abwärme',
-  7560: 'Elektrizität',
-  7570: 'Sonne',
-  7580: 'Fernwärme',
-  7581: 'Fernwärme',
-  7582: 'Fernwärme'
-};
-export const GWR_FELDER = {
-  nutzung: 'Nutzung',
-  geschosse: 'Geschosse',
-  wohnungen: 'Wohnungen',
-  baujahr: 'Baujahr',
-  heizung: 'Heizung'
-};
 // «5, 7», «156a+b», «7-19» in einzelne Hausnummern auflösen. Bereiche zählen auf einer Strassenseite in Zweierschritten.
 function hausnummern(strasse) {
   const m = strasse
@@ -80,8 +30,25 @@ function hausnummern(strasse) {
   }
   return nrn.length ? { strasse: m[1], nrn: [...new Set(nrn)] } : null;
 }
-async function gwrJson(u) {
+// «Dorfstr.» meint «Dorfstrasse», «Schulstrasse» aber nicht «Pflanzschulstrasse». Die Adresssuche liefert beides.
+const gleicheStrasse = (a, b) => {
+  const kurz = t => falte(t).replace(/[^a-z0-9]/g, '');
+  return !!kurz(a) && kurz(b).startsWith(kurz(a));
+};
+// Auf Dauer höchstens rund acht Abfragen pro Sekunde, damit der Abgleich vieler Pläne den Dienst des Bundes nicht überlastet.
+// Die ersten gehen sofort weg: Ein einzelner Plan wartet nie.
+const ABSTAND = 120,
+  SOFORT = 20;
+let naechste = 0;
+async function gwrJson(u, versuch = 1) {
+  naechste = Math.max(naechste, Date.now() - SOFORT * ABSTAND) + ABSTAND;
+  const warten = naechste - Date.now();
+  if (warten > 0) await new Promise(f => setTimeout(f, warten));
   const r = await fetch('https://api3.geo.admin.ch/rest/services/' + u);
+  if ((r.status === 429 || r.status >= 500) && versuch < 3) {
+    await new Promise(f => setTimeout(f, versuch * 2000));
+    return gwrJson(u, versuch + 1);
+  }
   if (!r.ok) throw new Error('Das Gebäuderegister antwortet nicht.');
   return r.json();
 }
@@ -106,7 +73,11 @@ async function gwrHaeuser(strasse, ort) {
       );
       const a = s.results
         .map(r => r.attrs)
-        .find(a => new RegExp(`\\s${nr} <b>${plz}|\\s${nr} ${plz}`, 'i').test(a.label));
+        .find(
+          a =>
+            new RegExp(`\\s${nr} <b>${plz}|\\s${nr} ${plz}`, 'i').test(a.label) &&
+            gleicheStrasse(h.strasse, a.label.replace(/\s\S+ (<b>)?\d{4} .*$/, ''))
+        );
       if (!a?.featureId) {
         fehlt.push(nr);
         return;
@@ -125,6 +96,8 @@ async function gwrHaeuser(strasse, ort) {
       haeuser.set(g.egid, {
         egid: g.egid,
         nrn: [nr],
+        kanton: g.gdekt,
+        ort: g.gkode && g.gkodn ? [+g.gkode, +g.gkodn] : null,
         status: g.gstat,
         klasse: g.gklas,
         geschosse: g.gastw,
@@ -152,66 +125,6 @@ export async function gwrPlan(p) {
   for (const g of alle) for (const x of g.haeuser) if (!h.has(x.egid)) h.set(x.egid, { ...x, mehrere: true });
   return { haeuser: [...h.values()], fehlt: alle.flatMap(g => g.fehlt) };
 }
-function gwrWerte(haeuser) {
-  const einzeln = haeuser.some(x => x.mehrere) ? 0 : 4; // Nummern allein sind bei mehreren Strassen nicht eindeutig
-  const eins = a => [...new Set(a.filter(Boolean))],
-    nr = x => x.nrn.join('+'),
-    mit = k => haeuser.filter(x => x[k] > 0);
-  // gleiche Werte einmal, bis vier Häuser einzeln, sonst als Bereich
-  const zahl = k => {
-    const l = mit(k),
-      v = eins(l.map(x => x[k]));
-    if (!v.length) return '';
-    if (v.length === 1 && l.length === haeuser.length) return String(v[0]);
-    if (l.length <= einzeln) return l.map(x => `Nr. ${nr(x)}: ${x[k]}`).join(', ');
-    return v.length === 1 ? String(v[0]) : `${Math.min(...v)} bis ${Math.max(...v)}`;
-  };
-  const w = mit('wohnungen'),
-    summe = w.reduce((s, x) => s + x.wohnungen, 0),
-    b = eins(haeuser.map(x => x.baujahr));
-  return {
-    nutzung: eins(haeuser.map(x => GWR_KLASSE[x.klasse])).join(', '),
-    geschosse: zahl('geschosse'),
-    wohnungen: !summe
-      ? ''
-      : w.length === 1
-        ? String(summe)
-        : `${summe} (${w.length <= einzeln ? w.map(x => `Nr. ${nr(x)}: ${x.wohnungen}`).join(', ') : `in ${w.length} Häusern`})`,
-    baujahr: !b.length ? '' : b.length === 1 ? String(b[0]) : `${Math.min(...b)} bis ${Math.max(...b)}`,
-    heizung: eins(haeuser.flatMap(x => x.energie)).join(', ')
-  };
-}
-// Füllt leere Felder und solche, die noch den letzten GWR-Wert tragen. Eigene Eingaben bleiben stehen und werden gemeldet.
-// Name aus der Nutzung im Gebäuderegister, solange niemand einen eigenen eingetragen hat
-export const nutzungName = p => (p.gwr?.werte?.nutzung || '').split(',')[0].trim();
-export function gwrEintragen(p, g) {
-  const neu = gwrWerte(g.haeuser),
-    alt = p.gwr?.werte || {},
-    behalten = [];
-  let n = 0;
-  for (const k in GWR_FELDER) {
-    if (!neu[k]) {
-      if (p[k] && p[k] === alt[k]) {
-        p[k] = '';
-        n++;
-      }
-      continue;
-    }
-    if (!p[k] || p[k] === alt[k]) {
-      if (p[k] !== neu[k]) n++;
-      p[k] = neu[k];
-    } else if (p[k] !== neu[k]) behalten.push(`${GWR_FELDER[k]} (GWR: ${neu[k]})`);
-  }
-  const autoName = !p.name.trim() || p.name === nutzungName(p);
-  p.gwr = { stand: heute(), egid: g.haeuser.map(x => x.egid), werte: neu, fehlt: g.fehlt };
-  if (autoName && nutzungName(p) && p.name !== nutzungName(p)) {
-    p.name = nutzungName(p);
-    n++;
-  }
-  return { n, behalten };
-}
-export const gwrGasHinweis = p => /\bGas\b/.test(p.gwr?.werte?.heizung || '') && p.erdgas === 'Nein';
-
 /* ---------- Photovoltaik aus dem Verzeichnis der Stromproduktion des Bundes (BFE) ----------
    Kleine Anlagen fehlen dort oft. Ein fehlender Eintrag heisst darum nie «keine PV-Anlage». */
 export async function pvHolen(egids) {
@@ -250,9 +163,6 @@ export async function pvHolen(egids) {
       }
     : null;
 }
-const pvText = a =>
-  `${a.anzahl > 1 ? a.anzahl + ' Photovoltaik-Anlagen' : 'Photovoltaik-Anlage'}${a.kw ? ` mit ${a.kw} kW` : ''}${a.seit ? `, seit ${a.seit}` : ''}`;
-export const pvBlatt = p => (p.pv === 'Ja' && p.pvBund?.kw ? `Ja, ${Math.round(p.pvBund.kw) || p.pvBund.kw} kW` : p.pv);
 export function pvZeigen() {
   const a = zustand.doc.pvBund;
   $('pv-bund').hidden = !a;

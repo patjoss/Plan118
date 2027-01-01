@@ -1,5 +1,5 @@
 /* Dazu für «Einsatzinformationen» und «Hochwasser»: Eingabe links, Karte rechts */
-#v-edit {
+:is(#v-edit, #v-karte) {
   display: flex;
   flex-direction: column;
   height: 100vh;

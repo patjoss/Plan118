@@ -4,6 +4,7 @@ import { gewaehlt } from './stand.js';
 import { groesseLesen, hin, male, setzen } from './sicht.js';
 import { zustand } from './zustand.js';
 import { auftraege } from './auftraege.js';
+import { ausbildungsseite } from './ausbildungsseite.js';
 import { einsatz } from './einsatz.js';
 import { kartenteil } from './kartenteil.js';
 import { mittel, pakete, phasen } from './seiten.js';
@@ -18,6 +19,7 @@ const REITER = {
   auftraege: ['Aufträge', auftraege, true],
   phasen: ['Phasen', phasen, false],
   mittel: ['Mittel', mittel, false],
+  ausbildung: ['Ausbildung', ausbildungsseite, false],
   pakete: ['Pakete', pakete, false],
   einsatz: ['Einsatz', einsatz, true]
 };

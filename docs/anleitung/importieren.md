@@ -1,6 +1,31 @@
 # Pläne aus vorhandenen Dokumenten importieren
 
-Einsatzpläne, Feuerwehrpläne, Einsatzkonzepte und Einsatzinformationen musst du nicht abtippen. Aus einem PDF oder Word wird mit deiner KI ein Entwurf. Welche du nimmst, ist dir überlassen, zum Beispiel ChatGPT, Claude, Copilot oder Gemini.
+Bestehende Pläne musst du nicht abtippen. Einsatzkonzepte liest Plan118 direkt aus Word und PDF ein. Bei den anderen Plänen hilft eine KI.
+
+## Einsatzkonzept aus Word oder PDF
+
+1. «Neues Einsatzkonzept», «Aus Word oder PDF» anklicken und die Datei ins Fenster ziehen.
+2. Das Fenster zeigt, was Plan118 gefunden hat. Ergänze, was für Seite 1 noch fehlt: Auslöser, Auftrag, Sofortmassnahmen und Sicherheit. Alles ausser dem Titel darf leer bleiben.
+3. Rechts stehen die Teile aus dem Dokument. Dort legst du fest, ob ein Teil ein eigener Baustein wird, auf Seite 1 kommt oder wegfällt.
+4. «Als Entwurf anlegen».
+
+![Fenster mit den Angaben aus dem Dokument](bilder/konzept-uebernehmen.webp)
+
+- **Word (.docx):** Texte, Listen, Tabellen und Bilder werden zu Bausteinen und lassen sich bearbeiten. Was Plan118 nicht zuordnen kann, bleibt als Text stehen. Was fehlt, steht im Fenster.
+- **Altes Word (.doc):** Öffne die Datei in Word und speichere sie als «Word-Dokument (.docx)».
+- **PDF mit Text:** Plan118 füllt damit Seite 1 aus. Für den Rest wählst du im Fenster «Unverändert als Bild» oder «Text zum Bearbeiten». Hast du noch das Word, nimm lieber das.
+- **Scan mit Texterkennung (OCR):** Geht gleich wie ein PDF mit Text, hat aber mehr Fehler. Die Seiten kommen darum zusätzlich als Bild mit.
+- **Scan ohne Texterkennung:** Die Seiten kommen als Bild hinter die neue Seite 1.
+
+Das Dokument bleibt auf deinem Computer, eine KI braucht es dafür nicht.
+
+### Lieber in Word schreiben
+
+Im gleichen Fenster gibt es eine Word-Vorlage zum Herunterladen. Fülle sie aus und ziehe sie wieder ins Fenster. Die roten Titel auf der ersten Seite und die fetten Wörter mit Doppelpunkt müssen stehen bleiben.
+
+## Andere Pläne mit deiner KI
+
+Aus einem PDF oder Word wird mit deiner KI ein Entwurf für Einsatzpläne, Feuerwehrpläne und Einsatzinformationen. Welche du nimmst, ist dir überlassen, zum Beispiel ChatGPT, Claude, Copilot oder Gemini. Beim Einsatzkonzept geht es auch, unter «Mit KI oder aus Sicherung».
 
 ![Fenster «Importieren»](bilder/importieren.webp)
 

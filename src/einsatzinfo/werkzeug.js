@@ -12,6 +12,7 @@ import {
   filter,
   filterStart,
   infoStand,
+  pubStand,
   liste,
   listeLaden,
   nummerFrei,
@@ -42,21 +43,22 @@ import { BASIS } from './kartenbild.js';
 import { onlineEintrag } from './online.js';
 import { betroffene } from './orte.js';
 import { ARTEN, DURCHFAHRT } from './texte.js';
+import { karteNeu, karteSchliessen } from './uebersichtskarte.js';
 import { fehlt } from './versenden.js';
 import { LAGEN, lage, zeitraum } from './zeit.js';
 import { zustand } from './zustand.js';
 import { pubAktuell, pubLaeuft } from '../gemeinsam/pubknopf.js';
 
 const uhrzeit = () => new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
-function zeige(v) {
-  for (const x of ['liste', 'edit']) $('v-' + x).hidden = x !== v;
-  if (parent.Huelle?.seite === 'einsatzinfo') parent.Huelle.schmal(v === 'edit');
+export function zeige(v) {
+  for (const x of ['liste', 'edit', 'karte']) $('v-' + x).hidden = x !== v;
+  if (parent.Huelle?.seite === 'einsatzinfo') parent.Huelle.schmal(v !== 'liste');
 }
 export function standZeigen() {
   const d = zustand.d;
   if (!d) return;
   const v = d.veroeffentlicht,
-    neu = zustand.geaendert || infoStand(d) !== 'gruen';
+    neu = zustand.geaendert || pubStand(d) !== 'gruen';
   pubAktuell($('b-pub'), !neu && imZiel(v, zustand));
   $('stand').textContent = [
     d.nr,
@@ -183,7 +185,10 @@ function zu() {
   Object.assign(zustand, { geaendert: false, karte: null, d: null, wahl: '', neu: null });
 }
 export const verlassen = einzeln(async () => {
-  if (!zustand.d) return true;
+  if (!zustand.d) {
+    karteSchliessen();
+    return true;
+  }
   if (!(await selbst.jetzt()) && !(await frage(`${$('sicher').textContent}. Diese Änderungen verwerfen?`, 'Verwerfen')))
     return false;
   // Nicht Gespeichertes verworfen: Dann gilt die Datei im Ordner, und nichts wird gelöscht
@@ -307,7 +312,7 @@ const eintrag = d => ({
   name: d.titel || 'Ohne Titel',
   adresse: [d.ort, zeitraum(d)].filter(Boolean).join(', '),
   stand: infoStand(d),
-  standName: `${LAGEN[lage(d)]}, ${STAND[infoStand(d)]}`
+  standName: [...new Set([LAGEN[lage(d)], STAND[infoStand(d)]])].join(', ')
 });
 const laufend = () => zustand.infos.filter(d => lage(d) !== 'vorbei');
 export const Werkzeug = (window.Werkzeug = {
@@ -326,13 +331,15 @@ export const Werkzeug = (window.Werkzeug = {
     zustand.listeAlt = true;
   },
   async frisch() {
-    if (zustand.listeAlt && !zustand.d) await listeLaden();
+    if (!zustand.listeAlt || zustand.d) return;
+    await listeLaden();
+    karteNeu();
   },
   async fremdGeaendert() {
     await ebenenLaden();
     if (zustand.d) male();
   },
-  gross: () => !$('v-edit').hidden,
+  gross: () => !$('v-edit').hidden || !$('v-karte').hidden,
   // Für das Online-Paket: nur Veröffentlichtes, das nicht vorbei ist
   async paket() {
     if (!zustand.d) await listeLaden();

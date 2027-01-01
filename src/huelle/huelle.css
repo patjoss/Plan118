@@ -1056,6 +1056,10 @@ dialog::backdrop {
   /* nur hell */
   background: #d8101c;
 }
+.punkt.grau {
+  /* nur hell */
+  background: #6b7280;
+}
 .laedt {
   display: flex;
   align-items: center;

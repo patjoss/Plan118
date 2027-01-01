@@ -1,9 +1,8 @@
 /* ---------- Übersicht aller Einsatzinformationen als PDF und Excel ---------- */
-import { STAND, filter, infoStand, sortiert } from './bestand.js';
+import { STAND, filter, gruppen, infoStand, sortiert } from './bestand.js';
 import { ARTEN, DURCHFAHRT } from './texte.js';
-import { LAGEN, lage, zeitraum } from './zeit.js';
+import { zeitraum } from './zeit.js';
 import { zustand } from './zustand.js';
-import { gruppieren } from '../teile/uebersichtsliste.js';
 
 const SPALTEN = [
   { name: 'Nummer', breite: 16, art: 'nr' },
@@ -26,14 +25,13 @@ const zeile = d => [
   { t: STAND[infoStand(d)], farbe: infoStand(d) }
 ];
 export function uebersicht() {
-  const l = sortiert(filter.treffer(zustand.infos)),
-    gruppen = gruppieren(l, d => LAGEN[lage(d)], zeile);
+  const g = gruppen(sortiert(filter.treffer(zustand.infos)));
   return {
     titel: 'Übersicht Einsatzinformationen',
     einzahl: 'Einsatzinformation',
     mehrzahl: 'Einsatzinformationen',
     spalten: SPALTEN,
-    gruppen,
-    zahlen: gruppen.map(g => [g.zeilen.length, g.name.toLowerCase()])
+    gruppen: g.map(([name, l]) => ({ name: name || 'Alle Einsatzinformationen', zeilen: l.map(zeile) })),
+    zahlen: g.filter(([name]) => name).map(([name, l]) => [l.length, name.toLowerCase()])
   };
 }

@@ -140,12 +140,15 @@ exports.start = async ({
                 ]
               }
             });
-            if (/gemeinden_f/.test(ebene))
-              return json({
-                features: /<Literal>Dietikon</.test(u.searchParams.get('FILTER'))
-                  ? [kasten({ name: 'Dietikon', bfsnr: 243 }, 2671500, 1250600, 2672500, 1251400)]
-                  : []
-              });
+            if (/gemeinden_f/.test(ebene)) {
+              if (!/<Literal>Dietikon</.test(u.searchParams.get('FILTER'))) return json({ features: [] });
+              const f = kasten({ name: 'Dietikon', bfsnr: 243 }, 2671500, 1250600, 2672500, 1251400);
+              // Mittendrin ein Kloster, das zu einer anderen Gemeinde gehört
+              f.geometry.coordinates.push(kasten({}, 2671620, 1250960, 2671680, 1251040).geometry.coordinates[0]);
+              return json({ features: [f] });
+            }
+            if (/fliesstiefen/.test(ebene))
+              return json({ features: [kasten({ waterlevel_code: 4 }, 2672200, 1251200, 2672260, 1251260)] });
             const hq = /hw_ik(\d+)_f/.exec(ebene)?.[1];
             if (hq)
               return json({
@@ -156,7 +159,9 @@ exports.start = async ({
                     1250950,
                     2672300,
                     1251050
-                  )
+                  ),
+                  // Ausserhalb des untersuchten Gebiets kennt der Kanton nur die Fläche
+                  ...(hq === '1000' ? [kasten({ nr: 2, tiefe_1000: 8 }, 2671640, 1250980, 2671660, 1251020)] : [])
                 ]
               });
             if (/schwachstellen_p/.test(ebene))
@@ -190,7 +195,9 @@ exports.start = async ({
                 ]
               });
             if (
-              /schwachstellen_l|statistiken_ha|stromanlagen|haltestellen|denkmalschutz|grundwasserfassungen/.test(ebene)
+              /schwachstellen_l|statistiken_ha|stromanlagen|haltestellen|denkmalschutz|grundwasserfassungen|isz_objekte|kbs_f/.test(
+                ebene
+              )
             )
               return json({ features: [] });
             if (/lokalisationsname/.test(ebene))
@@ -329,6 +336,14 @@ exports.start = async ({
           }
           if (/base\.vt\/.*\.pbf$/.test(u.pathname) && u.hostname === 'vectortiles.geo.admin.ch')
             return new Response(Buffer.from(kachel, 'base64'), { headers: kopf });
+          if (/kulturgueter/.test(u.search))
+            return json({
+              results: [
+                {
+                  attributes: { beschreibung: 'Kloster Au (Hof 1-9)', kgs_kategorie: 'A.A', x: 2671650, y: 1251000 }
+                }
+              ]
+            });
           if (u.hostname === 'api3.geo.admin.ch') return json({ results: [] });
           if (u.pathname.endsWith('style.json'))
             return json({

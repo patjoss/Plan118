@@ -23,6 +23,10 @@ openssl pkey -in plan118-signatur.pem -pubout
 
 Das ist keine Unterschrift für Windows selbst: Bei der ersten Installation warnt SmartScreen weiterhin.
 
+## Testversionen
+
+Eine Versionsnummer mit «-dev», zum Beispiel `1.1.0-dev.1`, ergibt «Plan118 Dev»: ein eigenes Programm mit eigenen Daten neben der normalen Version. Es aktualisiert sich nicht selbst.
+
 ## Eine neue Version herausgeben
 
 1. Versionsnummer in `package.json` erhöhen und in `CHANGELOG.md` beschreiben, was neu ist.

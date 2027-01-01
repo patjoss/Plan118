@@ -1,7 +1,15 @@
 /* ---------- Vorschau: das ganze Blatt wie im PDF, Änderungen rechts erscheinen sofort ---------- */
-import { LOGO } from '../teile/organisation.js';
 import { ansicht, hinweis, setModus } from './bearbeiten.js';
-import { FORMATE, blattSicht, feld, groesse, hintergrund, massbalken, spalte, spaltenBreite } from './druck.js';
+import {
+  FORMATE,
+  druckFeld,
+  druckSicht,
+  faltmarken,
+  groesse,
+  hintergrund,
+  spalteBereit,
+  spalteZeigen
+} from './druck.js';
 import { $, lauf } from './grund.js';
 import { canvasStift, zeichneInhalt } from './zeichnen.js';
 import { zustand } from './zustand.js';
@@ -9,69 +17,23 @@ import { zustand } from './zustand.js';
 export let vorschauAn = false,
   vsGross = false,
   vsNr = 0,
-  vsTimer,
-  vsBilder = null;
+  vsTimer;
+let spalteB = 1; // Breite des Blatts in Punkten der Spalte
 const VSF = 1.5; // Bildpunkte pro Punkt auf Papier
-// Die Randspalte ist für jsPDF geschrieben. Dieser Ersatz zeichnet dieselben Aufrufe auf den Bildschirm.
-function blattErsatz(x) {
-  let art = 'normal',
-    px = 10,
-    farbe = '#111';
-  const font = () => {
-    x.font = `${art === 'bold' ? 'bold ' : ''}${px}px Arial,Helvetica,sans-serif`;
-  };
-  return {
-    setFont(_, a) {
-      art = a;
-    },
-    setFontSize(n) {
-      px = n;
-    },
-    setTextColor(f) {
-      farbe = f;
-    },
-    text(t, a, b) {
-      font();
-      x.fillStyle = farbe;
-      x.textAlign = 'left';
-      x.textBaseline = 'alphabetic';
-      [t].flat().forEach((z, i) => x.fillText(z, a, b + i * px * 1.15));
-    },
-    splitTextToSize(t, w) {
-      font();
-      const r = [];
-      for (const abs of String(t).split('\n')) {
-        let z = '';
-        for (const wort of abs.split(' ')) {
-          const n = z ? z + ' ' + wort : wort;
-          if (z && x.measureText(n).width > w) {
-            r.push(z);
-            z = wort;
-          } else z = n;
-        }
-        r.push(z);
-      }
-      return r;
-    },
-    getImageProperties: q => ({ width: vsBilder[q].naturalWidth, height: vsBilder[q].naturalHeight }),
-    addImage(q, _, a, b, w, h) {
-      x.drawImage(vsBilder[q], a, b, w, h);
-    }
-  };
-}
 const vsSchluessel = () =>
   JSON.stringify([
     zustand.k.mitte,
     zustand.k.massstab,
     zustand.k.format,
+    zustand.k.falten,
     zustand.k.basis,
     zustand.k.namen !== false,
     zustand.k.ebenen || []
   ]);
 function blattZeichnen() {
   const f = FORMATE[zustand.k.format],
-    F = feld(zustand.k),
-    B = blattSicht(zustand.k),
+    F = druckFeld(zustand.k),
+    B = druckSicht(zustand.k),
     c = $('blatt'),
     W = Math.round(f.w * VSF),
     H = Math.round(f.h * VSF);
@@ -95,21 +57,9 @@ function blattZeichnen() {
   }
   const S = canvasStift(x);
   zeichneInhalt(S, B, zustand.k, groesse(zustand.k));
-  massbalken(S, B, spaltenBreite(zustand.k) / 308);
   x.restore();
-  const S0 = canvasStift(x);
-  S0.flaeche(
-    [
-      [F.x, F.y],
-      [F.x + F.w, F.y],
-      [F.x + F.w, F.y + F.h],
-      [F.x, F.y + F.h]
-    ],
-    null,
-    '#111111',
-    0.8
-  );
-  spalte(blattErsatz(x), S0, zustand.k, B);
+  faltmarken(canvasStift(x), zustand.k);
+  spalteB = spalteZeigen(zustand.k);
   blattGroesse();
 }
 export function blattGroesse() {
@@ -119,6 +69,7 @@ export function blattGroesse() {
     m = vsGross ? 96 / 72 : Math.min((r.clientWidth - 24) / f.w, (r.clientHeight - 24) / f.h);
   c.width = f.w * m + 'px';
   c.height = f.h * m + 'px';
+  $('spalte').style.transform = `scale(${(f.w * m) / spalteB})`;
   c.cursor = vsGross ? 'zoom-out' : 'zoom-in';
   $('b-vsgross').textContent = vsGross ? 'Ganzes Blatt' : 'Druckgrösse';
 }
@@ -133,7 +84,7 @@ async function vorschauNeu() {
   }
   $('hinweis').textContent = 'Hintergrund wird geladen …';
   try {
-    const c = await hintergrund(zustand.k, blattSicht(zustand.k), VSF);
+    const c = await hintergrund(zustand.k, druckSicht(zustand.k), VSF);
     if (nr !== vsNr || !vorschauAn) return;
     zustand.vsGrund = { k: s, c };
     blattZeichnen();
@@ -169,16 +120,7 @@ export async function vorschauZeigen(an) {
     return ansicht();
   }
   setModus('wahl');
-  vsBilder = Object.fromEntries(
-    await Promise.all(
-      [LOGO.png, ...(zustand.SKIZZE ? [zustand.SKIZZE.bild, zustand.SKIZZE.quer] : [])].map(async q => {
-        const b = new Image();
-        b.src = q;
-        await b.decode();
-        return [q, b];
-      })
-    )
-  );
+  await spalteBereit($('spalte'));
   await vorschauNeu();
 }
 export function vsUmschalten(e) {

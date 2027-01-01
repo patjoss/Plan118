@@ -26,6 +26,7 @@ const EB_AV = [
     quelle: AV_QUELLE,
     farben: AV_FARBEN
   },
+  { id: 'avgrau', kanton: 'ZH', name: 'AV grau', art: 'av', deckkraft: 1, quelle: AV_QUELLE, farben: {} },
   {
     id: 'unterirdisch',
     kanton: 'ZH',
@@ -55,7 +56,7 @@ const EB_AV = [
   }
 ];
 export const EB_VORLAGEN = [
-  ...EB_AV.filter(v => !['avfarbig', 'ohneparzellen'].includes(v.id)),
+  ...EB_AV.filter(v => !['avfarbig', 'avgrau', 'ohneparzellen'].includes(v.id)),
   {
     id: 'hochwasser',
     kanton: 'ZH',
@@ -235,8 +236,13 @@ const BASIS_EBENEN = { av: ['unterirdisch'], avf: ['avfarbig'] },
   FEST = 'fest:';
 // Alte Karten ohne Angabe behalten ihre Parzellennummern
 export const mitParzellen = k => k.parzellen !== false;
+// «AV grau» steht im Plan als «AV farbig» mit einem Zusatz. So öffnen ihn auch ältere Fassungen von Plan118.
+export const istGrau = k => k.basis === 'avf' && !!k.grau;
 export function mitBasis(k, ids) {
-  const fest = [...(k.basis === 'av' && !mitParzellen(k) ? ['ohneparzellen'] : []), ...(BASIS_EBENEN[k.basis] || [])];
+  const fest = [
+    ...(k.basis === 'av' && !mitParzellen(k) ? ['ohneparzellen'] : []),
+    ...(istGrau(k) ? ['avgrau'] : BASIS_EBENEN[k.basis] || [])
+  ];
   // Die farbige Karte zeichnet die unterirdischen Gebäude selbst
   const drin = k.basis === 'avf' ? [...fest, 'unterirdisch'] : fest;
   return [...fest.map(id => FEST + id), ...(ids || []).filter(id => !drin.includes(id))];

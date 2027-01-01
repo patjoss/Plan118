@@ -2,7 +2,7 @@
 import { paletteStand } from '../blaetter.js';
 import { eigenschaften } from '../eigenschaften.js';
 import { schriftOrt } from '../elemente.js';
-import { PT, ab, auf, laenge, masstab, setzeOrt, sicht } from '../geometrie.js';
+import { PT, ab, abstandMerken, auf, laenge, masstab, setzeOrt, sicht } from '../geometrie.js';
 import { $, lauf, melde } from '../grund.js';
 import { merke } from '../plan.js';
 import { hoeheHolen, hydrantBeschriften } from '../swisstopo.js';
@@ -94,6 +94,7 @@ export function verschiebeUm(bilder, d, mit = []) {
     if (m.i < 0) m.e.ziel = v(m.p);
     else m.e.pts[m.i] = v(m.p);
   }
+  for (const { e } of bilder) abstandMerken(e, zustand.blatt);
 }
 export function runter(ev) {
   menuZu();
@@ -168,6 +169,8 @@ export function runter(ev) {
         zustand.zug.gr = zustand.wahl.gr || 1;
         zustand.zug.d = Math.hypot(g.p[0] - b.X, g.p[1] - b.Y);
       }
+      // Die Nummer bleibt, wo sie ist, nur ihre Spitze bewegt sich
+      if (g.art === 'ziel') setzeOrt(zustand.wahl, { lon: s.lon, lat: s.lat });
       fassen(ev);
       return;
     }
@@ -276,8 +279,10 @@ export function bewegt(ev) {
   if (zustand.zug.art === 'punkt') {
     e.pts[zustand.zug.i] = fang(p, e, ev, e.pts[zustand.zug.i - 1] || e.pts[zustand.zug.i + 1]);
     if (e.art === 'linie') zustand.zug.text = Math.round(laenge(e)) + ' m';
-  } else if (zustand.zug.art === 'ziel') e.ziel = auf(p, k);
-  else if (zustand.zug.art === 'ecke') {
+  } else if (zustand.zug.art === 'ziel') {
+    e.ziel = auf(p, k);
+    abstandMerken(e, zustand.blatt);
+  } else if (zustand.zug.art === 'ecke') {
     const b = zustand.zug.b;
     if (SYM[e.typ]?.kreis) {
       const m = Math.max(Math.abs(p[0] - b.X), Math.abs(p[1] - b.Y)) * masstab(k) * PT;

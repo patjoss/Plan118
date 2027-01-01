@@ -5,9 +5,10 @@ import { hydrantDistanz, legende } from './blatt.js';
 import { anhangTitel, anhangZeile, dokListe } from './dokumente.js';
 import { dossierDatei, epDatei, holeDatei, ordnerHandle } from './dossier.js';
 import { fotoBild } from './fotos.js';
+import { fpDatei } from './fplan.js';
 import { datumCH, el, ladeBild, zeilen } from './grund.js';
 import { KARTE_PT } from './grundkarten.js';
-import { pvBlatt } from './gwr.js';
+import { pvBlatt } from './gwrvergleich.js';
 import { karteBild, symCanvas } from './kartenbild.js';
 import { kontakteFrisch, kontakteText } from './kontaktliste.js';
 import { alarmnetNoetig } from './plan.js';
@@ -185,7 +186,10 @@ function dokumente(p) {
     ),
     zeile = new Set(drin.map(a => anhangZeile(a, p)));
   return {
-    inhalt: [...leitungTitel(p).map(titel => ({ titel, zusatz: '' })), ...drin.map(a => anhangTitel(a, p))],
+    inhalt: [
+      ...leitungTitel(p).map(titel => ({ titel, zusatz: '' })),
+      ...drin.map(a => ({ ...anhangTitel(a, p), ...(a.datei === fpDatei(p.nr) ? { fplan: 1 } : {}) }))
+    ],
     notizen: zeilen(dokListe(p)).filter(t => !zeile.has(t))
   };
 }
@@ -219,6 +223,7 @@ export async function epPaket() {
       nr: epNr(p.nr),
       name: p.name,
       adresse: adressen(p).join(', '),
+      adressen: adressen(p),
       ort: p.ort,
       pos: planOrt(p),
       haus: p.karte?.gebaeude || [],

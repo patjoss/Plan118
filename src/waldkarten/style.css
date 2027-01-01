@@ -164,9 +164,26 @@ dialog .zeile {
   display: flex;
   padding: 12px;
 }
-#blatt {
+#vsblatt {
+  position: relative;
   margin: auto;
   flex: none;
+}
+#spalte {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.spaltenprobe {
+  position: fixed;
+  left: -9000px;
+  top: 0;
+  visibility: hidden;
+}
+#blatt {
+  display: block;
   background: #fff;
   box-shadow: 0 2px 10px #0005;
 }
@@ -174,6 +191,7 @@ dialog .zeile {
   opacity: 0.4;
 }
 #b-vorschau[aria-pressed='true'] {
+  color: #16181d;
   background: #e8f0fc;
   border-color: #2f6fd0;
 }

@@ -1,5 +1,5 @@
 ; Schalter für die Verteilung durch die IT, zum Beispiel:
-;   Plan118-0.46.0-Windows.exe /S /allusers /SPEICHERORT="\\server\feuerwehr" /UPDATES=aus
+;   Plan118-Windows.exe /S /allusers /SPEICHERORT="\\server\feuerwehr" /UPDATES=aus
 ; Sie landen in der Registrierung (HKLM bei /allusers, sonst HKCU). desktop/vorgaben.js liest sie beim Start.
 !macro vorgabe SCHALTER NAME
   ClearErrors

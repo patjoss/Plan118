@@ -6,7 +6,8 @@ import { datumCH, zeilen } from './grund.js';
 import { malen, namen } from './karte.js';
 import { nummern } from './plan.js';
 import { QUELLE } from './quellen.js';
-import { EREIGNISSE, PHASEN } from './stufen.js';
+import { aufbauzeit, zeitText } from './ausbildung.js';
+import { HINTERGRUND, PHASEN } from './stufen.js';
 import { alsDaten } from '../gemeinsam/druckblatt.js';
 import { zeichenAdresse } from './zeichen.js';
 import { MARKEN } from '../teile/ortsmarke.js';
@@ -40,9 +41,7 @@ async function uebersicht(d, k) {
       { tiefe: d.tiefe, routen: d.routen },
       namen(k.baeche, V, { gr: 20, farbe: '#123a55', hoch: 9 }) + zeigerAlle(l, V, { l: 80, r: 27 })
     );
-  return [
-    { a: 'bild', src, alt: 'Übersichtskarte mit allen Aufträgen', t: `Wassertiefen ${EREIGNISSE[d.tiefe]}. ${QUELLE}` }
-  ];
+  return [{ a: 'bild', src, alt: 'Übersichtskarte mit allen Aufträgen', t: `${HINTERGRUND[d.tiefe]}. ${QUELLE}` }];
 }
 async function auftragTeile(d, k, a, n) {
   const V = auftragSicht(a, 1000, 640),
@@ -55,7 +54,9 @@ async function auftragTeile(d, k, a, n) {
       ['Was', a.was],
       ['Wo', a.wo],
       ['Personal', a.personal && `${a.personal} AdF`],
+      ['Zuständig', a.wer],
       ['Material', zeilen(a.material).join(', ')],
+      ['Aufbauzeit', zeitText(aufbauzeit(a), datumCH)],
       ['Standort Material', a.standort],
       ['Besonderes', a.besonderes],
       ['Sicherheit', a.sicherheit, true],
@@ -70,7 +71,7 @@ async function auftragTeile(d, k, a, n) {
       src: await bild(
         k,
         V,
-        { tiefe: d.tiefe, routen: d.routen },
+        { tiefe: a.tiefe || d.tiefe, routen: d.routen },
         namen(k.strassen, V, { gr: 15 }) + zeichenSvg(punktIn(V), a, s => bilder[s])
       ),
       alt: `Karte zu Auftrag ${n[a.id]}`,

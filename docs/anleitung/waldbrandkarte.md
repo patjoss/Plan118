@@ -22,7 +22,7 @@ Raster mit 1 km, 100 m oder 20 m. Die Suche oben findet auch Rasterfelder, zum B
 
 ## Druck
 
-Von A4 bis A0, auf Wunsch zum Falten eingeteilt. Das PDF trägt Lageangaben, eine Karten-App auf dem Tablet kann darauf deinen Standort zeigen. Auf der Online-Seite geht das direkt: Ein Tipp auf das Fadenkreuz zeigt, wo du stehst und in welchem Planquadrat.
+Von A4 bis A0, auf Wunsch zum Falten eingeteilt: Titelseite, Legende und Schadenplatz füllen dann je ein Faltfeld, der Titel liegt aussen. Drucke mit 100 %, sonst stimmen Massstab und Faltmarken nicht. Das PDF trägt Lageangaben, eine Karten-App auf dem Tablet kann darauf deinen Standort zeigen. Auf der Online-Seite geht das direkt: Ein Tipp auf das Fadenkreuz zeigt, wo du stehst und in welchem Planquadrat.
 
 ## Kategorien anpassen
 

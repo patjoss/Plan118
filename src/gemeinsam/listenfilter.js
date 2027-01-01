@@ -1,9 +1,9 @@
-/* ---------- Filter über einer Liste: drei Farben, die wichtigsten Auswahlfelder und der Knopf «Filter» für die übrigen ----------
+/* ---------- Filter über einer Liste: die Farben, die wichtigsten Auswahlfelder und der Knopf «Filter» für die übrigen ----------
    Erwartet in der Seite: #filterzeile mit #uk-filter und #filter, dazu #filter-n und #b-filterweg. Das Suchfeld gibt der Aufrufer an. */
 import { $, el } from './dom.js';
 import { falte } from './suchtext.js';
 
-export const ZEICHEN = { gruen: '✓', gelb: '!', rot: '–' };
+export const ZEICHEN = { gruen: '✓', gelb: '!', rot: '–', grau: '•' };
 const vergleich = new Intl.Collator('de-CH', { numeric: true, sensitivity: 'base' }).compare;
 const WENIGE = 3; // so viele Auswahlfelder haben ohne Fenster Platz
 const vornLesen = f => f.alle || f.name + ': alle';
@@ -22,6 +22,17 @@ function auswahlfeld(k, f, { zahl, wert, folge, gewaehlt }, vorne) {
   s.dataset.filter = k;
   return s;
 }
+function schalter({ k, name, titel, zeichen, zahl, an, um }) {
+  const b = el(
+    'button',
+    { type: 'button', className: 'standknopf', title: an ? 'Wieder ausblenden' : titel, onclick: um },
+    el('span', { className: 'punkt ' + k }, zeichen),
+    `${name} (${zahl})`
+  );
+  b.dataset.filter = k;
+  b.ariaPressed = String(an);
+  return b;
+}
 // Knopf, Fenster und Platz für die aktiven Filter. Nur einmal, damit das offene Fenster beim Neuzeichnen offen bleibt.
 function teile() {
   let t = $('filter').teile;
@@ -35,9 +46,9 @@ function teile() {
   return ($('filter').teile = t);
 }
 /* Zeichnet die Leiste über einer Liste.
-   farben: [{k, name, titel, zeichen, zahl}], aus: Set der ausgeblendeten Farben, filter: siehe unten,
+   farben: [{k, name, titel, zeichen, zahl}], ruhend: dasselbe mit an und um(), ein Schalter für sonst Ausgeblendetes, aus: Set der ausgeblendeten Farben, filter: siehe unten,
    wahl: {art: 'Wert'}, feld: (k, f) => {zahl, folge}, geaendert: danach neu zeichnen */
-export function filterleiste({ farben, aus, filter, wahl, feld, geaendert }) {
+export function filterleiste({ farben, ruhend, aus, filter, wahl, feld, geaendert }) {
   const fokus = document.activeElement?.dataset?.filter,
     gewaehlt = aus.size ? farben.map(f => f.k).filter(k => !aus.has(k)) : [];
   $('uk-filter').replaceChildren(
@@ -65,7 +76,8 @@ export function filterleiste({ farben, aus, filter, wahl, feld, geaendert }) {
         b.dataset.filter = f.k;
         b.ariaPressed = String(an);
         return b;
-      })
+      }),
+    ...(ruhend && (ruhend.zahl || ruhend.an) ? [schalter(ruhend)] : [])
   );
   const t = teile(),
     alle = Object.entries(filter),
@@ -107,8 +119,10 @@ export function filterleiste({ farben, aus, filter, wahl, feld, geaendert }) {
   if (fokus) document.querySelector(`#filterzeile [data-filter=${fokus}]`)?.focus();
 }
 /* farben: {gruen: 'Aktuell', …}, farbe: d => 'gruen', text: d => durchsuchbarer Text,
-   filter: {art: {name, alle?, vorne?, werte: d => [...], folge?: [...]}}, mehrzahl: 'Konzepte' */
-export function listenfilter({ farben, farbe, text, filter = {}, suche, mehrzahl, einzahl, geaendert }) {
+   filter: {art: {name, alle?, vorne?, werte: d => [...], folge?: [...]}}, mehrzahl: 'Konzepte',
+   ruhend: {k: 'grau', titel}: eine Farbe, die ausgeblendet ist, bis man sie dazunimmt */
+export function listenfilter({ farben, farbe, text, filter = {}, ruhend, suche, mehrzahl, einzahl, geaendert }) {
+  let dazu = false; // zeigt auch das Ruhende
   const aus = new Set(),
     wahl = {},
     woerter = () => falte($(suche).value).split(/\s+/).filter(Boolean),
@@ -120,7 +134,7 @@ export function listenfilter({ farben, farbe, text, filter = {}, suche, mehrzahl
       });
     },
     passt = (d, ausser) =>
-      (ausser === 'farbe' || !aus.has(farbe(d))) &&
+      (ausser === 'farbe' || (farbe(d) === ruhend?.k ? dazu : !aus.has(farbe(d)))) &&
       Object.entries(wahl).every(([k, v]) => !v || k === ausser || filter[k].werte(d).includes(v)),
     folge = (f, x) => {
       const n = (f.folge || []).indexOf(x);
@@ -129,6 +143,7 @@ export function listenfilter({ farben, farbe, text, filter = {}, suche, mehrzahl
   const leeren = () => {
     for (const k in wahl) delete wahl[k];
     aus.clear();
+    dazu = false;
     $(suche).value = '';
   };
   $(suche).oninput = geaendert;
@@ -139,17 +154,29 @@ export function listenfilter({ farben, farbe, text, filter = {}, suche, mehrzahl
   };
   return {
     treffer: l => gesucht(l).filter(d => passt(d)),
+    // So viele passen, sind aber ausgeblendet
+    verborgen: l => (dazu ? 0 : gesucht(l).filter(d => farbe(d) === ruhend?.k && passt(d, 'farbe')).length),
     // Zeichnet die Filter neu, mit der Anzahl hinter jedem Wert
     zeigen(alle) {
       const l = gesucht(alle),
-        f = l.filter(d => passt(d, 'farbe'));
-      filterleiste({
-        farben: Object.entries(farben).map(([k, name]) => ({
+        f = l.filter(d => passt(d, 'farbe')),
+        knoepfe = Object.entries(farben).map(([k, name]) => ({
           k,
           name,
           zeichen: ZEICHEN[k],
           zahl: f.filter(d => farbe(d) === k).length
-        })),
+        }));
+      filterleiste({
+        farben: knoepfe.filter(x => x.k !== ruhend?.k),
+        ruhend: ruhend && {
+          ...knoepfe.find(x => x.k === ruhend.k),
+          titel: ruhend.titel,
+          an: dazu,
+          um() {
+            dazu = !dazu;
+            geaendert();
+          }
+        },
         aus,
         filter,
         wahl,
@@ -161,7 +188,7 @@ export function listenfilter({ farben, farbe, text, filter = {}, suche, mehrzahl
         geaendert
       });
       const n = l.filter(d => passt(d)).length,
-        an = !!(woerter().length || aus.size || Object.values(wahl).some(Boolean));
+        an = !!(woerter().length || aus.size || dazu || Object.values(wahl).some(Boolean));
       $('filter-n').textContent = an ? `${n} von ${alle.length} ${mehrzahl}` : `${n} ${n === 1 ? einzahl : mehrzahl}`;
       $('b-filterweg').hidden = !an;
     },
@@ -169,7 +196,9 @@ export function listenfilter({ farben, farbe, text, filter = {}, suche, mehrzahl
     nur({ text: t = '', farbe: f, werte = {} } = {}) {
       leeren();
       $(suche).value = t;
-      if (farben[f]) for (const k in farben) if (k !== f) aus.add(k);
+      if (farben[f]) for (const k in farben) if (k !== f && k !== ruhend?.k) aus.add(k);
+      // Die Suche der Startseite findet auch Ruhendes
+      dazu = !!t || (!!f && f === ruhend?.k);
       Object.assign(wahl, werte);
       geaendert();
     }

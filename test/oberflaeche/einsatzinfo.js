@@ -195,8 +195,8 @@ module.exports = async schritt => {
       gleich.deepEqual(fs.readdirSync(ziel), [`${infos()[0].nr} Schulstrasse gesperrt.pdf`]);
       await h.bis(() => w.locator('#b-pub').isDisabled());
       await w.getByRole('button', { name: 'Liste' }).click();
-      await w.locator('#tab .gruppe').getByText('Gilt jetzt').waitFor();
-      await w.locator('#tab').getByText('Aktuell').waitFor();
+      await w.locator('#tab .gruppe').getByText('Aktuell').waitFor();
+      await w.locator('#tab').getByText('Veröffentlicht').waitFor();
       await h.bild(s, 'ei-liste');
       await s.locator('#nav').getByRole('button', { name: 'Kalender' }).click();
       // Ein Balken über alle Tage, am Wochenende geht er in der nächsten Zeile weiter
@@ -253,7 +253,7 @@ module.exports = async schritt => {
       await w.locator('#s-zu').click();
       await w.getByRole('button', { name: 'Liste' }).click();
       await w.locator('#tab').getByText('1 Dokument').waitFor();
-      await w.locator('#tab').getByText('Aktuell').waitFor();
+      await w.locator('#tab').getByText('Veröffentlicht').waitFor();
       gleich.deepEqual(
         fs.readdirSync(dok).map(n => n.split('_').pop()),
         ['Bewilligung.pdf']

@@ -18,7 +18,7 @@ Bei den Einsatzplänen links ankreuzen. Unten erscheint eine Leiste:
 ![Mehrere Pläne gewählt](bilder/auswahl.webp)
 
 - **Karte umstellen:** gibt allen dieselbe Grundkarte.
-- **Gebäuderegister:** holt die Gebäudedaten für alle.
+- **Datenabgleich:** vergleicht sie mit dem Gebäuderegister, offenen Geodaten, Hydranten und Leitungen, siehe [Datenabgleich](gwr-abgleich.md).
 - **Drucken:** ein PDF mit allen, auf Wunsch mit Anhängen und doppelseitig.
 - **Dossier erstellen:** ein eigener Ordner nur mit diesen Plänen, siehe [Ordner drucken](ordner-drucken.md).
 - **Aktualisieren und veröffentlichen:** veröffentlicht alle nacheinander.

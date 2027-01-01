@@ -5,6 +5,7 @@ import {
   ZELLE,
   flaeche,
   hin,
+  inFlaeche,
   kasten,
   linien,
   packen,
@@ -15,7 +16,7 @@ import {
   vereinfacht,
   zellen
 } from './geo.js';
-import { abfluss, ebene, gemeindeSuchen, nebeneinander, register } from './quellen.js';
+import { abfluss, ebene, fliesstiefen, gemeindeSuchen, kulturgueter, nebeneinander, register } from './quellen.js';
 
 const FELD = 1200,
   RAND = 150,
@@ -51,7 +52,9 @@ export async function gemeindeLaden(name, melden) {
     tiefen = Object.fromEntries(HQ.map(q => [q, new Uint8Array(R.w * R.h)])),
     S = () => sammler(g),
     E = { ehq: S(), haus: S(), strasse: S(), bahn: S(), wasser: S(), offen: S(), eingedolt: S() },
-    T = Object.fromEntries(HQ.slice(0, 3).map(q => [q, Array.from({ length: 7 }, S)])),
+    T = Object.fromEntries([...HQ.map(q => [q, 7]), ['regen', 6]].map(([q, n]) => [q, Array.from({ length: n }, S)])),
+    // Beim Extremhochwasser kennt der Kanton ausserhalb des untersuchten Gebiets nur die Fläche, nicht die Tiefe
+    ohne = new Uint8Array(R.w * R.h),
     gedeckt = new Uint8Array(R.w * R.h),
     regen = new Uint8Array(R.w * R.h),
     unter = [],
@@ -91,28 +94,29 @@ export async function gemeindeLaden(name, melden) {
         if (l && neu('e', x)) l.push(...ringe(x.geometry));
       }
     },
-    // Die Felder beginnen an der oberen Kante, damit jedes Pixel genau eine Rasterzelle ist
     async () => {
-      const oben = g[3] - Math.floor((g[3] - f[3]) / ZELLE) * ZELLE,
-        a = await abfluss([f[0], f[1], f[2], oben], ZELLE),
-        x0 = (f[0] - g[0]) / ZELLE,
-        y0 = (g[3] - oben) / ZELLE;
-      for (let y = 0; y < a.h && y0 + y < R.h; y++)
-        for (let x = 0; x < a.w && x0 + x < R.w; x++) {
-          const s = a.werte[y * a.w + x],
-            i = (y0 + y) * R.w + x0 + x;
-          if (s > regen[i]) regen[i] = s;
+      for (const x of await fliesstiefen(f)) {
+        if (!neu('r', x)) continue;
+        const s = x.properties.waterlevel_code;
+        for (const p of ringe(x.geometry)) {
+          zellen(R, p, i => {
+            if (regen[i] < s) regen[i] = s;
+          });
+          malen(T.regen[s - 1], p, 0.8, 12);
         }
+      }
     },
     ...HQ.map(q => async () => {
       for (const x of await ebene(`0044_giszhpub_wb_hw_ik${q}_f`, f)) {
         const s = x.properties['tiefe_' + q];
-        if (!(s >= 1 && s <= 7) || !neu(q, x)) continue;
+        if (!(s >= 1 && s <= (q === 1000 ? 8 : 7)) || !neu(q, x)) continue;
         for (const p of ringe(x.geometry)) {
           zellen(R, p, i => {
-            if (tiefen[q][i] < s) tiefen[q][i] = s;
+            if (s === 8) ohne[i] = 1;
+            else if (tiefen[q][i] < s) tiefen[q][i] = s;
           });
-          malen(q === 1000 ? E.ehq : T[q][s - 1], p, 0.6, 6);
+          if (q === 1000) malen(E.ehq, p, 0.6, 6);
+          if (s < 8) malen(T[q][s - 1], p, 0.6, 6);
         }
       }
     })
@@ -123,12 +127,34 @@ export async function gemeindeLaden(name, melden) {
     melden('Karte und Wassertiefen werden geladen', (0.85 * ++fertig) / auftraege.length);
   });
 
+  // Jenseits der Kantonsgrenze gibt es nur die gröbere Karte des Bundes
+  await nebeneinander(
+    felder(g, FELD).filter(f => {
+      for (let y = f[1] + 10; y < f[3]; y += 20)
+        for (let x = f[0] + 10; x < f[2]; x += 20) if (!tiefsteUm(R, gedeckt, [x, y], 4)) return true;
+      return false;
+    }),
+    4,
+    async f => {
+      // Das Bild beginnt an der oberen Kante einer Rasterzelle, damit jedes Pixel genau eine Zelle ist
+      const oben = g[3] - Math.floor((g[3] - f[3]) / ZELLE) * ZELLE,
+        a = await abfluss([f[0], f[1], f[2], oben], ZELLE),
+        x0 = (f[0] - g[0]) / ZELLE,
+        y0 = (g[3] - oben) / ZELLE;
+      for (let y = 0; y < a.h && y0 + y < R.h; y++)
+        for (let x = 0; x < a.w && x0 + x < R.w; x++) {
+          const i = (y0 + y) * R.w + x0 + x;
+          if (!gedeckt[i]) regen[i] = Math.max(regen[i], a.werte[y * a.w + x]);
+        }
+    }
+  );
+
   // Die Karte für das Extremhochwasser lässt einzelne Flächen aus. Weniger Wasser als bei HQ300 kann es dort nicht sein.
   tiefen[300].forEach((t, i) => {
     if (t > tiefen[1000][i]) tiefen[1000][i] = t;
   });
   melden('Gewässer, Strassen und Gebäude werden geladen', 0.86);
-  const [bach, achse, pfeil, sp, sl, einw, strom, halt, denkmal, fassung] = await nebeneinander(
+  const [bach, achse, pfeil, sp, sl, einw, strom, halt, denkmal, fassung, umriss, belastet] = await nebeneinander(
     [
       '0045_giszhpub_wb_fliessgewaesser_l',
       '0476_arv_basis_avzh_strassenachsen_l',
@@ -139,7 +165,9 @@ export async function gemeindeLaden(name, melden) {
       '3669_giszhpub_en_stromanlagen_p',
       '0140_giszhpub_zvv_haltestellen_p',
       '0368_giszhpub_arv_kaz_denkmalschutzobjekte_p',
-      '0317_giszhpub_gs_grundwasserfassungen_ogd_p'
+      '0317_giszhpub_gs_grundwasserfassungen_ogd_p',
+      '0517_giszhpub_kdp_invrev_isz_objekte_f',
+      '0205_awel_aw_al_kbs_f'
     ],
     4,
     n => ebene(n, g)
@@ -190,6 +218,12 @@ export async function gemeindeLaden(name, melden) {
     return [+breite, s.fertig()];
   });
 
+  const kultur = await kulturgueter(g);
+
+  // Ein Loch im Gemeindegebiet ist eine Enklave, zum Beispiel ein Kloster, das zu einer anderen Gemeinde gehört.
+  // Der Weg dorthin führt durch die Gemeinde, darum gehört sie in den Plan.
+  const loecher = gemeinde.flaechen.flatMap(f => f.slice(1)),
+    enklave = p => loecher.some(r => inFlaeche(p, [r]));
   // Das Gebäuderegister nur dort fragen, wo es bei HQ300 oder bei Starkregen nass wird
   const nass = felder(g, 300).filter(f => {
     for (let y = f[1]; y < f[3]; y += 10)
@@ -200,12 +234,16 @@ export async function gemeindeLaden(name, melden) {
   let n = 0;
   const haeuser = new Map();
   await nebeneinander(nass, 6, async f => {
-    for (const h of await register(f)) if (h.ggdenr === +gemeinde.bfsnr) haeuser.set(h.egid, h);
+    for (const h of await register(f))
+      if (h.ggdenr === +gemeinde.bfsnr || enklave([h.gkode, h.gkodn])) haeuser.set(h.egid, h);
     melden('Gebäuderegister wird abgefragt', 0.88 + (0.1 * ++n) / nass.length);
   });
 
   melden('Wird ausgewertet', 0.99);
   const punkt = x => (x.geometry.type === 'Point' ? x.geometry.coordinates : x.geometry.coordinates[0]);
+  const umrissBei = p => umriss.flatMap(x => ringe(x.geometry)).find(f => inFlaeche(p, f)),
+    // Das Inventar zählt bei grossen Anlagen alle Adressen in Klammern auf
+    kurzname = n => n.replace(/ \(.*$/, '') || 'Kulturgut';
   const orte = [
     ...strom.map(x => ({
       art: 'strom',
@@ -222,16 +260,34 @@ export async function gemeindeLaden(name, melden) {
       text: x.properties.vtyp || 'Öffentlicher Verkehr',
       p: punkt(x)
     })),
+    ...kultur.map(x => ({
+      art: 'denkmal',
+      name: kurzname(x.beschreibung),
+      text: `Kulturgut von ${/^A/.test(x.kgs_kategorie) ? 'nationaler' : 'regionaler'} Bedeutung`,
+      p: [x.x, x.y],
+      flaeche: umrissBei([x.x, x.y])
+    })),
     ...denkmal.map(x => ({
       art: 'denkmal',
       name: [x.properties.objekt, x.properties.strasse].filter(Boolean).join(', ') || 'Denkmal',
-      text: 'Denkmalschutz',
-      p: punkt(x)
-    }))
+      text: /^(regional|kantonal)/.test(x.properties.einstufung)
+        ? `Denkmalschutz, ${x.properties.einstufung}e Bedeutung`
+        : 'Denkmalschutz',
+      p: punkt(x),
+      flaeche: umrissBei(punkt(x))
+    })),
+    ...belastet.flatMap(x =>
+      ringe(x.geometry).map(f => ({
+        art: 'altlast',
+        text: 'Schadstoffe können ins Wasser gelangen',
+        flaeche: f
+      }))
+    )
   ];
   const vorschlaege = auswerten({
     R,
     tiefen,
+    ohne,
     regen,
     grenze: gemeinde.flaechen,
     unter,
@@ -249,7 +305,7 @@ export async function gemeindeLaden(name, melden) {
       let alle = 0;
       zellen(R, f, i => {
         alle++;
-        for (const q of HQ) if (tiefen[q][i]) z[q] = (z[q] || 0) + 1;
+        for (const q of HQ) if (tiefen[q][i] || (q === 1000 && ohne[i])) z[q] = (z[q] || 0) + 1;
       });
       for (const q of HQ) if (z[q] > alle / 10) einwohner[q] += ((x.properties.anz_einw || 0) * z[q]) / alle;
     }
@@ -277,7 +333,10 @@ export async function gemeindeLaden(name, melden) {
     strassen: achsen.map(a => [a.name, linie(a.roh, 1.5)]),
     pfeile,
     raster: Object.fromEntries(HQ.map(q => [q, packen(tiefen[q])])),
-    regen: packen(regen),
+    ohne: packen(ohne),
+    // Frühere Versionen kennen beim Starkregen nur drei Stufen
+    regen: packen(regen.map(s => Math.min(s, 3))),
+    starkregen: packen(regen),
     einwohner: Object.fromEntries(HQ.map(q => [q, Math.round(einwohner[q])])),
     vorschlaege
   };

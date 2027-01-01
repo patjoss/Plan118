@@ -18,6 +18,7 @@ import { neuerAuftrag, neuesSchutzgut, vorschlaegeVon } from './plan.js';
 import { $, neueId } from './grund.js';
 import { angefasst, gewaehlt, merke } from './stand.js';
 import { waehle, zeigen } from './ansichten.js';
+import { hintergrund } from './stufen.js';
 import { zeichenAdresse } from './zeichen.js';
 import { zustand } from './zustand.js';
 
@@ -63,7 +64,7 @@ function zeichnen() {
   x.setTransform(f, 0, 0, f, 0, 0);
   x.fillStyle = '#fff';
   x.fillRect(0, 0, V.w, V.h);
-  malen(x, k, V, { tiefe: +$('tiefe').value, routen: d.routen });
+  malen(x, k, V, { tiefe: hintergrund($('tiefe').value), routen: d.routen });
   const P = punktIn(V),
     B = ausschnitt(V, 100 * V.mpp),
     nah = l => l.filter(q => schneidet([...q.p, ...q.p], B)),

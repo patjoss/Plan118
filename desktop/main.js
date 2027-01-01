@@ -16,7 +16,7 @@ const { lesen: lizenzLesen } = require('./lizenz');
 const { pruefen: signaturPruefen } = require('./signatur');
 const { Hochladen, Leitung, SchluesselFrage, angabenPruefen, seitePruefen } = require('./server');
 const { Updates } = require('./update');
-const { vorgabenLesen } = require('./vorgaben');
+const { bereinigt: vorgabenBereinigt, vorgabenLesen } = require('./vorgaben');
 const { DavAblage, DavKonto } = require('./webdav');
 const { Nachlauf } = require('./nachlauf');
 const { tresore } = require('./tresor');
@@ -28,6 +28,7 @@ if (TEST?.schluesselbund) safeStorage.setUsePlainTextEncryption(true); // nachge
 // Datum und Uhrzeit in den Eingabefeldern wie in der Schweiz üblich, auch auf einem englischen Betriebssystem
 app.commandLine.appendSwitch('lang', 'de-CH');
 const WEB = path.join(__dirname, '..', 'web'),
+  DEV = app.isPackaged && app.getVersion().includes('-dev'), // «Plan118 Dev», siehe bau/paket.js
   HERKUNFT = 'app://plan118',
   ABGEBROCHEN = -3, // net::ERR_ABORTED, zum Beispiel ein verhinderter Seitenwechsel
   EXTERN = /^(https?:|mailto:|tel:)/; // nur solche Adressen gehen an den Browser
@@ -475,9 +476,9 @@ const AUFTRAEGE = {
     delete konfig.online;
     konfigSichern();
   },
-  // Was die Oberfläche sich dazu merkt: auto (nach dem Veröffentlichen), offen (noch nicht hochgeladen), zeit (zuletzt)
+  // Was die Oberfläche sich dazu merkt: auto (nach dem Veröffentlichen), offen (noch nicht hochgeladen), zeit (zuletzt), lagorisNeu (neues Passwort noch nicht in LAGORIS eingetragen)
   serverMerken(werte) {
-    const erlaubt = Object.entries(werte).filter(([k]) => ['auto', 'offen', 'zeit'].includes(k));
+    const erlaubt = Object.entries(werte).filter(([k]) => ['auto', 'offen', 'zeit', 'lagorisNeu'].includes(k));
     konfig.online = { ...konfig.online, ...Object.fromEntries(erlaubt) };
     konfigSichern();
   },
@@ -601,7 +602,7 @@ function fensterOeffnen() {
     minHeight: 620,
     show: false,
     backgroundColor: '#ffffff',
-    title: 'Plan118',
+    title: DEV ? 'Plan118 Dev' : 'Plan118',
     autoHideMenuBar: true,
     icon: path.join(WEB, 'icon.png'),
     webPreferences: {
@@ -614,6 +615,7 @@ function fensterOeffnen() {
       backgroundThrottling: false // Pläne werden auch bei verkleinertem Fenster veröffentlicht
     }
   });
+  if (DEV) fenster.on('page-title-updated', e => e.preventDefault());
   fenster.once('ready-to-show', () => {
     fenster.show();
   });
@@ -670,7 +672,8 @@ else {
   });
   app.whenReady().then(async () => {
     konfigLaden();
-    vorgaben = await vorgabenLesen(TEST?.vorgaben);
+    // Vorgaben der IT zeigen auf die echten Pläne, sie gelten nur für die normale Version
+    vorgaben = DEV ? vorgabenBereinigt({}) : await vorgabenLesen(TEST?.vorgaben);
     await tresorOeffnen();
     kontoBauen();
     davBauen();
@@ -687,8 +690,8 @@ else {
     if (konfig.geheim.update) geheimSetzen('update', null); // Bis 0.52.0 brauchte es für Updates einen Schlüssel von GitHub
     updates = new Updates({
       version: app.getVersion(),
-      updater: app.isPackaged && vorgaben.updates ? require('electron-updater').autoUpdater : null,
-      ohne: vorgaben.updates ? 'entwicklung' : 'it',
+      updater: app.isPackaged && vorgaben.updates && !DEV ? require('electron-updater').autoUpdater : null,
+      ohne: DEV ? 'dev' : vorgaben.updates ? 'entwicklung' : 'it',
       melden: s => fenster?.webContents.send('update', s),
       echt: signaturPruefen,
       paket: paketArt() && (datei => paketInstallieren(paketArt(), datei)),

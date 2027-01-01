@@ -14,17 +14,23 @@ export function quellenLesen(text) {
   hydrantenBauen();
 }
 function hydrantenBauen() {
-  // derselbe Hydrant aus zwei Quellen erscheint einmal, der WFS geht vor
-  zustand.hydranten = [];
-  zustand.hydrHerkunft = new Map();
-  for (const q of [...zustand.hydrQuellen].sort((a, b) => (a.art !== 'wfs') - (b.art !== 'wfs'))) {
-    const bisher = zustand.hydranten.slice();
+  const { punkte, herkunft } = zusammen(zustand.hydrQuellen);
+  zustand.hydranten = punkte;
+  zustand.hydrHerkunft = herkunft;
+}
+// derselbe Hydrant aus zwei Quellen erscheint einmal, der WFS geht vor
+export function zusammen(quellen) {
+  const punkte = [],
+    herkunft = new Map();
+  for (const q of [...quellen].sort((a, b) => (a.art !== 'wfs') - (b.art !== 'wfs'))) {
+    const bisher = punkte.slice();
     for (const p of q.punkte)
       if (!bisher.some(h => Math.hypot((h[0] - p[0]) * 75300, (h[1] - p[1]) * 111195) < 8)) {
-        zustand.hydranten.push(p);
-        zustand.hydrHerkunft.set(p, q);
+        punkte.push(p);
+        herkunft.set(p, q);
       }
   }
+  return { punkte, herkunft };
 }
 export const quelleText = q =>
   (q.art === 'wfs' ? `vom WFS ${q.name}` : `aus Datei ${q.name}`) + ` (${datumCH(q.stand)})`;
@@ -39,6 +45,11 @@ export async function quelleSpeichern(d, art, name, punkte) {
   await quellenSchreiben();
   await diensteSpeichern();
   dienstText(d);
+}
+// Merkt sich beim Datenabgleich Verworfenes. Die Hydranten bleiben, wie sie sind.
+export async function quelleVerwerfen(id, kennzeichen) {
+  zustand.hydrQuellen.find(q => q.id === id).verworfen = kennzeichen;
+  await quellenSchreiben();
 }
 async function quellenSchreiben() {
   hydrantenBauen();
@@ -260,7 +271,8 @@ async function dienstWeg(d) {
   await diensteSpeichern();
   diensteZeigen();
 }
-async function dienstHolen(d) {
+// Holt, ohne zu speichern
+export async function dienstPunkte(d) {
   if (!d.name?.trim()) throw new Error('Bitte zuerst die Ortschaft oder einen Namen eintragen.');
   if (!d.url || !d.layer) throw new Error(`«${d.name}»: Zuerst die WFS-Adresse eintragen und die Ebenen laden.`);
   let p = [],
@@ -274,6 +286,10 @@ async function dienstHolen(d) {
     }
   }
   if (!p.length) throw letzter || new Error(`Der WFS «${d.name}» hat in euren Ortschaften keine Hydranten geliefert.`);
+  return p;
+}
+async function dienstHolen(d) {
+  const p = await dienstPunkte(d);
   await quelleSpeichern(d, 'wfs', d.name.trim(), p);
   return p.length;
 }

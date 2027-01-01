@@ -3,7 +3,7 @@
 import { neueId } from '../gemeinsam/dom.js';
 import { neuerAuftrag } from './plan.js';
 
-const HAUS = ['haus', 'wohnen', 'garage', 'strom', 'wasser', 'denkmal'],
+const HAUS = ['haus', 'wohnen', 'garage', 'strom', 'wasser', 'denkmal', 'altlast'],
   WEG = ['strasse', 'unterfuehrung', 'halt'];
 // Je Phase steht das Naheliegende zuerst
 export const VORGABE = [
@@ -45,6 +45,33 @@ export const VORGABE = [
     besonderes: 'Zufahrt offen halten, Material über der erwarteten Wassertiefe lagern',
     sicherheit: 'Warnweste tragen, Verkehr beachten',
     sym: 'warteraum'
+  },
+  {
+    id: 'kulturgut',
+    phase: 'gelb',
+    arten: ['denkmal'],
+    titel: 'Kulturgut schützen {ort}',
+    absicht: 'Wertvolles ist in Sicherheit, bevor das Wasser kommt',
+    was: 'Zuständige Person und Kulturgüterschutz aufbieten. Bewegliche Kulturgüter nach ihrer Liste aus den tiefen Räumen nach oben bringen.',
+    personal: 4,
+    material: '1 Funkgerät\n10 Transportkisten',
+    besonderes:
+      'Reihenfolge der Rettung vorher mit der Eigentümerschaft festlegen. Nasses nicht selbst trocknen oder reinigen.',
+    sicherheit: 'Untergeschosse nicht betreten, sobald Wasser eindringt',
+    sym: 'objektschutz'
+  },
+  {
+    id: 'stoffe',
+    phase: 'orange',
+    arten: ['altlast', 'garage', 'wasser'],
+    titel: 'Schadstoffe zurückhalten {ort}',
+    absicht: 'Öl und Chemikalien gelangen nicht ins Gewässer',
+    was: 'Behälter sichern oder wegbringen, Abläufe abdichten, Ölsperre bereitlegen',
+    personal: 3,
+    material: '1 Ölsperre\n2 Schachtabdeckungen\n1 Ölbinder',
+    besonderes: 'Pikett Gewässerschutz des Kantons über die Einsatzleitung informieren',
+    sicherheit: 'Unbekannte Flüssigkeiten nicht berühren, Abstand halten',
+    sym: 'sonderrisiko'
   },
   {
     id: 'verlegen',
@@ -140,7 +167,7 @@ export const VORGABE = [
   {
     id: 'strom',
     phase: 'rot',
-    arten: ['strom', 'garage', 'haus', 'wohnen', 'wasser', 'denkmal'],
+    arten: ['strom', 'garage', 'haus', 'wohnen', 'wasser', 'denkmal', 'altlast'],
     titel: 'Strom abschalten {ort}',
     absicht: 'Keine Gefahr durch Strom im Wasser',
     was: 'Abschaltung beim Elektrizitätswerk verlangen und bestätigen lassen',
@@ -218,7 +245,7 @@ export function ersterBaustein(liste, v) {
           ? 'beobachten'
           : WEG.includes(l[0])
             ? 'sperren'
-            : 'objektschutz';
+            : { denkmal: 'kulturgut', altlast: 'stoffe' }[l[0]] || 'objektschutz';
   return liste.find(b => b.id === id) || ['orange', 'gelb', 'rot'].map(p => empfohlen(liste, p, l)).find(Boolean);
 }
 /* ort: {name, p, gewaesser} */

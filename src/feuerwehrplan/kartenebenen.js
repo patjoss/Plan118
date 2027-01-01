@@ -4,7 +4,7 @@ import { wgs } from './bors.js';
 import { eigenschaften } from './eigenschaften.js';
 import { ab, auf, lv } from './geometrie.js';
 import { $ } from './grund.js';
-import { BH, BW } from './plan.js';
+import { BH, BW } from './blattmass.js';
 import { lies, schreibe } from './planliste.js';
 import { male } from './zeichenflaeche/schirm.js';
 import { zustand } from './zustand.js';

@@ -94,6 +94,10 @@ export function bedienung() {
     )
   );
   k('b-import', importieren);
+  k('n-import', () => {
+    $('d-neu').close();
+    importieren();
+  });
   k('ko-kopie', async () => {
     let n = zustand.doc.nr + '-Kopie',
       i = 2;

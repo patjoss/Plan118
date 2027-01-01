@@ -14,7 +14,7 @@ let zuletzt = 0;
 
 // > 0, wenn a neuer ist als b
 export function neuer(a, b) {
-  const [x, y] = [a, b].map(v => (v || '0').split('.').map(Number));
+  const [x, y] = [a, b].map(v => (v || '0').split('-')[0].split('.').map(Number));
   return x[0] - y[0] || (x[1] || 0) - (y[1] || 0) || (x[2] || 0) - (y[2] || 0);
 }
 function hinweis(art, titel, text, knopf) {
@@ -44,6 +44,7 @@ export const Versionen = {
       );
     }
     hinweis();
+    if (art === 'dev') return; // Eine Testversion soll andere nicht zum Aktualisieren auffordern
     if (nr !== DATENSTAND || version !== eigene)
       await Ablage.einstellungenAendern(Ablage.wurzel('arbeit', ''), d => {
         // Unterdessen kann eine noch neuere Version da gewesen sein

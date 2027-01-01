@@ -11,13 +11,13 @@
 <p id="verbindung" class="zeile" hidden></p>
 <div id="blaetter" class="zeile" role="tablist" aria-label="Blätter"></div>
 <div class="drei"><aside id="palette" aria-label="Einsetzen"></aside>
-<section id="mitte"><div class="zeile werk"><button id="b-sperre" type="button"></button><button id="b-einpassen" type="button">Alles einpassen</button><span id="hinweis"></span><div class="sp"></div><button id="b-hand" type="button" aria-pressed="false" title="Ansicht verschieben (Leertaste halten oder rechte Maustaste ziehen)">Verschieben</button><div id="lupe" role="group" aria-label="Vergrösserung"><button id="z-minus" type="button" title="Verkleinern (-)" aria-label="Verkleinern">−</button><button id="z-ganz" type="button" title="Ganzes Blatt zeigen (0)"><span id="z-wert">100 %</span></button><button id="z-plus" type="button" title="Vergrössern (+)" aria-label="Vergrössern">+</button></div><button id="b-hilfe" type="button" title="Tastenkürzel (?)">Kürzel</button></div><div id="rahmen"><div id="karte"></div><canvas id="ebene" tabindex="0" aria-label="Zeichenfläche"></canvas><textarea id="schreiben" aria-label="Text auf dem Plan" rows="1" hidden></textarea><div id="leiste" role="toolbar" aria-label="Auswahl" hidden></div><div id="menu" role="menu" hidden></div></div></section>
+<section id="mitte"><div class="zeile werk"><button id="b-sperre" type="button"></button><button id="b-einpassen" type="button">Alles einpassen</button><span id="hinweis"></span><div class="sp"></div><button id="b-hand" type="button" aria-pressed="false" title="Ansicht verschieben (Leertaste halten oder rechte Maustaste ziehen)">Verschieben</button><div id="lupe" role="group" aria-label="Vergrösserung"><button id="z-minus" type="button" title="Verkleinern (-)" aria-label="Verkleinern">−</button><button id="z-ganz" type="button" title="Ganzes Blatt zeigen (0)"><span id="z-wert">100 %</span></button><button id="z-plus" type="button" title="Vergrössern (+)" aria-label="Vergrössern">+</button></div><button id="b-hilfe" type="button" title="Tastenkürzel (?)">Kürzel</button></div><div id="rahmen"><div id="karte"></div><canvas id="ebene" tabindex="0" aria-label="Zeichenfläche"></canvas><div id="spalte" aria-hidden="true"></div><textarea id="schreiben" aria-label="Text auf dem Plan" rows="1" hidden></textarea><div id="leiste" role="toolbar" aria-label="Auswahl" hidden></div><div id="menu" role="menu" hidden></div></div></section>
 <aside id="eigen" aria-label="Eigenschaften"></aside></div></main>
 <dialog id="d-neu"><div class="zeile"><h2 id="neu-titel">Neuer Feuerwehrplan</h2></div><form id="f-neu" autocomplete="off">
 <div id="neu-ep"><label>Zu welchem Einsatzplan?<input id="n-ep" type="search" placeholder="Nummer, Name oder Adresse"></label><div id="ep-liste"></div><p class="klein">Das Objekt ist noch nicht dabei? <button type="button" id="b-neuep">Zuerst Einsatzplan erstellen</button></p></div>
 <p id="neu-aus" class="klein"></p><div id="neu-objekt"><label>Objekt<input name="name"></label><div class="zwei"><label>Strasse und Nr.<input name="strasse"></label><label>PLZ und Ort<input name="ort"></label></div></div>
 <label class="ck" id="neu-zeichen"><input type="checkbox" id="n-sym" checked> Zeichen aus dem Einsatzplan mitnehmen (Schlüsselrohr, Zugänge, Abschaltungen)</label></form>
-<h3>Funkkanäle</h3><p class="klein">Ein Kanal pro Organisation oder Aufgabe. Sie stehen oben auf jedem Blatt.</p><div id="funk"></div><button type="button" id="b-funk">+ Kanal</button>
+<h3>Funkkanäle</h3><p class="klein">Ein Kanal pro Organisation oder Aufgabe. Sie stehen links auf jedem Blatt.</p><div id="funk"></div><button type="button" id="b-funk">+ Kanal</button>
 <h3>Abschnitte</h3><p class="klein">Freiwillig. Ein Abschnitt kann ein eigenes Blatt haben und einen der Kanäle benutzen.</p><div id="abschnitte"></div><button type="button" id="b-abschnitt">+ Abschnitt</button>
 <div class="zeile"><div class="sp"></div><button id="n-ab">Abbrechen</button><button id="n-ok" class="haupt">Anlegen</button></div></dialog>
 <main id="v-einst" hidden><div class="einstkarte">
@@ -33,6 +33,7 @@
 <div id="meldung" role="status" popover="manual"></div>
 <script src="../fremd/maplibre-gl.js"></script>
 <script src="../fremd/jspdf.js"></script>
+<script src="../fremd/pdf-lib.js"></script>
 <script src="../fremd/proj4.js"></script>
 <script src="../fremd/sql-wasm.js"></script>
 <script src="../fremd/fflate.js"></script>

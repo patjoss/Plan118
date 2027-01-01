@@ -57,6 +57,20 @@ module.exports = async schritt => {
         namen.some(n => /^Untergeschoss/.test(n)),
         namen.join()
       );
+      // Das Kloster liegt in einer Enklave. Dort ist beim Extremhochwasser nur die Fläche bekannt.
+      await zeile('Kloster Au');
+      await w
+        .locator('.genauer .stufen')
+        .getByText(/EHQ.*nass, Tiefe offen/)
+        .waitFor();
+      await w.getByText(/Entwurf «Kulturgut schützen Kloster Au»/).waitFor();
+      await zeile('Kloster Au');
+      await w.getByLabel('Wassertiefe auf der Karte').selectOption('regen');
+      gleich.deepEqual(
+        await a.hwRahmen().evaluate(() => [karte.regenAn([2672230, 1251230]), karte.tief.regen[3].length]),
+        [4, 1]
+      );
+      await w.getByLabel('Wassertiefe auf der Karte').selectOption('300');
       gleich.equal(await a.hwRahmen().evaluate(() => karte.pfeile.length), 1);
       // Jenseits der Kantonsgrenze kommen Häuser und Strassen vom Bund
       gleich.ok(
@@ -251,7 +265,33 @@ module.exports = async schritt => {
       await w.getByLabel('Fliesspfeile aus der Gefahrenkarte').selectOption('ja');
       await h.bis(async () => (await pfeile.count()) === 1);
       await h.bis(() => plan().fliesspfeile === 'ja');
+      await w.getByLabel('Hintergrund der gedruckten Karten').selectOption('1000');
+      await h.bis(() => plan().tiefe === 1000);
       await h.bild(s, 'hw-karte');
+    });
+    await schritt('Masse, Richtwert für Sandsäcke, Übung mit gemessener Zeit, Beilagen', async () => {
+      await teil('Aufträge');
+      await zeile('Linienschutz');
+      await w.getByLabel('Länge in m').fill('100');
+      await w.getByLabel('Höhe in m').fill('0.5');
+      await w.getByLabel('Aufbauzeit in min').fill('60');
+      await w.getByText(/rund 3.500 Sandsäcke/).waitFor();
+      await w.getByLabel('Hintergrund auf diesem Blatt').selectOption('regen');
+      await h.bis(() => plan().auftraege[2].tiefe === 'regen' && plan().auftraege[2].laenge === '100');
+      await teil('Ausbildung');
+      await zeile('Linienschutz');
+      await w.getByRole('button', { name: 'Übung eintragen' }).click();
+      await w.getByLabel('Aufbauzeit in Minuten').fill('35');
+      await w.getByLabel('Was hat gefehlt').fill('Schaufeln <2>');
+      await h.bis(() => plan().auftraege[2].uebungen?.[0]?.lehren === 'Schaufeln <2>');
+      await h.bild(s, 'hw-ausbildung');
+      await w.getByRole('button', { name: 'Übungsblatt ansehen' }).click();
+      await w.locator('#vor[src^=blob]').waitFor();
+      gleich.match(await w.locator('#vor-wahl option:checked').textContent(), /^Übungsblatt 3, Linienschutz/);
+      // Risikokarte, Mitteltabelle, Konzept, drei Übungsblätter, Schwachstellen, Früherkennung und fünf Karten
+      const werte = await w.locator('#vor-wahl option').evaluateAll(l => l.map(o => o.value));
+      gleich.equal(werte.filter(i => /^(ueb-|gd-|risiko|mitteltabelle|konzept)/.test(i)).length, 13);
+      await w.getByRole('button', { name: 'Schliessen' }).click();
     });
     await schritt('PDF ansehen zeigt das Blatt, an dem man arbeitet', async () => {
       await teil('Aufträge');
@@ -278,7 +318,7 @@ module.exports = async schritt => {
       gleich.ok(gefragt > 500 && gefragt < 60000);
       gleich.equal(fs.readdirSync(require('node:os').tmpdir()).filter(n => n.startsWith('plan118-druck-')).length, 0);
     });
-    await schritt('Gesamtpaket als ZIP und PDF mit acht Registern', async () => {
+    await schritt('Gesamtpaket als ZIP und PDF mit neun Registern', async () => {
       await teil('Pakete');
       const lade = async (name, datei) => {
         await w.getByRole('button', { name }).click();
@@ -292,6 +332,12 @@ module.exports = async schritt => {
           x.setSavePath(d + '/' + x.getFilename());
         });
       }, o);
+      await w.getByRole('button', { name: 'Gefährdungsdossier erstellen' }).click();
+      await h.meldung(w, /^Fertig$/);
+      // Ohne UTF-8 in der Umgebung heisst eine Datei mit Umlaut nur «download»
+      const gd = () => fs.readdirSync(o).find(n => /^(Gefährdungsdossier Hochwasser Dietikon\.pdf|download)$/.test(n));
+      await h.bis(() => gd() && geladen(gd()));
+      gleich.equal(await seiten(fs.readFileSync(path.join(o, gd()))), 7);
       const z = await lade('ZIP erstellen', 'Einsatzplanung Hochwasser Dietikon.zip');
       const l = Object.keys(fflate.unzipSync(z));
       gleich.ok(
@@ -299,8 +345,8 @@ module.exports = async schritt => {
         l.join()
       );
       const p = await lade('PDF mit Register erstellen', 'Einsatzplanung Hochwasser Dietikon.pdf');
-      // Deckblatt, 8 Register, Ablauf, Meldeweg, 2 Karten, Schutzgüter, 4 Seiten Aufträge, Mittel, Formular
-      gleich.equal(await seiten(p), 20);
+      // Deckblatt, 9 Register, Ablauf, Meldeweg, 3 Karten, Schutzgüter, 4 Seiten Aufträge, Mittel, Mitteltabelle, Formular, Konzept mit 2 Seiten
+      gleich.equal(await seiten(p), 25);
       if (process.env.PLAN118_BILDER) fs.writeFileSync(path.join(process.env.PLAN118_BILDER, 'hw-ordner.pdf'), p);
     });
     await schritt('veröffentlichen legt alles ab, ein gelöschter Auftrag verschwindet beim nächsten Mal', async () => {

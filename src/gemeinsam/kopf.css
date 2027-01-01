@@ -178,16 +178,16 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#b-zurueck::before {
+:is(#b-zurueck, #uk-zurueck)::before {
   content: '←' / '';
   margin-right: 7px;
 }
 
 /* Editoren: Kopf über die ganze Breite, Seitenleisten als Karten */
-#v-edit:has(> .seitenkopf) {
+:is(#v-edit, #v-karte):has(> .seitenkopf) {
   padding-top: 0;
 }
-#v-edit > .seitenkopf {
+:is(#v-edit, #v-karte) > .seitenkopf {
   margin: 0 -20px 12px;
   /* gleich weit vom Fensterrand, ob die Seite einen Rollbalken hat oder nicht */
   padding-right: max(0px, 60px - (100vw - 100%));

@@ -1,4 +1,5 @@
 /* Aufbau eines Einsatzplans Hochwasser und was sich daraus ergibt */
+import { neueAusbildung } from './ausbildung.js';
 import { PHASEN } from './stufen.js';
 import { einreihen, rundgang } from '../gemeinsam/rundgang.js';
 
@@ -34,6 +35,7 @@ export const neuerPlan = (id, gemeinde) => ({
     ['Bauunternehmung', 'Bagger und Transport']
   ],
   bestand: {},
+  ausbildung: neueAusbildung(),
   personal: '',
   online: true,
   einsatz: null
@@ -61,6 +63,11 @@ export const neuerAuftrag = (werte = {}) => ({
   was: '',
   wo: '',
   personal: 2,
+  wer: '',
+  dauer: '', // Aufbauzeit in Minuten, geschätzt
+  hoehe: '',
+  laenge: '',
+  tiefe: '', // eigener Hintergrund der Karte, leer: wie im ganzen Plan
   material: '',
   besonderes: '',
   sicherheit: '',
@@ -81,6 +88,8 @@ export const neuesSchutzgut = (werte = {}) => ({
   passieren: '',
   nicht: '',
   tun: '',
+  vorhanden: '', // bestehender Gebäudeschutz
+  grund: '', // warum es für einen Hotspot keinen Auftrag gibt
   begehung: '',
   ...werte
 });
@@ -121,11 +130,20 @@ export const personalJePhase = d =>
       d.auftraege.filter(a => a.phase === p).reduce((s, a) => s + (+a.personal || 0), 0)
     ])
   );
+export const auftraegeZu = (d, s) => d.auftraege.filter(a => (s.aus && erledigt(a, s.aus)) || a.schutz === s.id);
+// Hotspots ohne Auftrag und ohne Begründung. Der Leitfaden nennt das «Phase Weiss».
+export const ohneAntwort = d =>
+  d.schutz.filter(s => s.bewertung === 'hotspot' && !s.grund && !auftraegeZu(d, s).length);
 // Was vor dem Einsatz noch fehlt
 export function fehlt(d) {
   const l = [];
   const n = d.schutz.filter(s => !s.bewertung).length;
   if (n) l.push(`${n} ${n === 1 ? 'Schutzgut ist' : 'Schutzgüter sind'} noch nicht bewertet`);
+  const hot = ohneAntwort(d).length;
+  if (hot) l.push(`${hot} ${hot === 1 ? 'Hotspot hat' : 'Hotspots haben'} weder einen Auftrag noch eine Begründung`);
+  // Ohne jemanden, der beobachtet, löst niemand Orange oder Rot aus
+  if (d.auftraege.some(a => a.phase !== 'gelb') && !d.auftraege.some(a => a.phase === 'gelb'))
+    l.push('Es gibt Aufträge in Orange oder Rot, aber keinen Beobachtungsposten in Gelb');
   const leer = d.auftraege.filter(a => !a.titel || !a.was).length;
   if (leer) l.push(`${leer} ${leer === 1 ? 'Auftrag hat' : 'Aufträge haben'} keinen Titel oder Inhalt`);
   const zuWenig = bedarf(d).filter(m => m.da != null && m.da < m.n).length;

@@ -221,6 +221,35 @@ aside h3:first-child {
 #ebene {
   touch-action: none;
 }
+/* Plankopf und Legende liegen auf der Zeichenfläche, lassen aber jeden Klick durch */
+#spalte {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.hinweiskasten {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff3bf;
+}
+.hinweiskasten p {
+  margin: 0 0 8px;
+}
+.hinweiskasten .klein {
+  margin: 8px 0 0;
+}
+#spalte.zart {
+  opacity: 0.45;
+}
+.spaltenprobe {
+  position: fixed;
+  left: -9000px;
+  top: 0;
+  visibility: hidden;
+}
 #rahmen.frei {
   outline: 3px solid #2f6fd0;
 }

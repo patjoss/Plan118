@@ -8,7 +8,8 @@ import { dossier, dossierDatei, epDatei, holeAnhang, holeDatei, ordnerHandle } f
 import { fotosZeigen } from './fotos.js';
 import { $, datumCH, el, heute, lauf, melde, neueId } from './grund.js';
 import { BASIS } from './grundkarten.js';
-import { nutzungName, pvZeigen } from './gwr.js';
+import { pvZeigen } from './gwr.js';
+import { nutzungName } from './gwrvergleich.js';
 import { alleHolen, diensteSpeichern, diensteZeigen } from './hydranten.js';
 import { importieren } from './importieren.js';
 import { kontakteZeigen } from './kontaktliste.js';
@@ -17,7 +18,7 @@ import { alarmnetZeigen, dirty, internGeaendert, leererPlan, oeffne, titel } fro
 import { aktuell, auswahl, hier, gewaehlt, listeLaden, zeige } from './planliste.js';
 import { auftragZeigen, istIntern } from './planpruefung.js';
 import { GRUPPEN, filterWeg, gefiltert, liste, listeGeaendert, positionZurueck, sichtSetzen } from './plansuche.js';
-import { serieAktualisieren, serieGwr, serieKarte, seriendruck } from './serie.js';
+import { serieAktualisieren, serieKarte, seriendruck } from './serie.js';
 import { aenderungenVerwerfen, allesGesichert, entfernteLoeschen, selbst, speichern } from './speichern.js';
 import { uebersicht } from './uebersicht.js';
 import { uebersichtEinrichten } from '../teile/uebersichtsliste.js';
@@ -181,8 +182,6 @@ export function einrichten() {
       auswahl().map(p => Nummern.schluessel(p.nr))
     )
   );
-
-  $('b-gwrserie').onclick = lauf(serieGwr);
 
   $('b-kartenserie').onclick = lauf(serieKarte);
 

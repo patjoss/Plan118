@@ -15,6 +15,7 @@ import {
   lies,
   listeLaden,
   ordnerLaden,
+  pdfHolen,
   plaene,
   planOrdner,
   pruefenBis,
@@ -58,16 +59,27 @@ export function dirty() {
 export function standZeigen() {
   const v = zustand.doc.veroeffentlicht,
     neu = v?.revision !== zustand.doc.revision || zustand.geaendert;
-  pubAktuell($('b-pub'), !neu && imZiel(v, zustand));
+  pubAktuell($('b-pub'), !neu && imZiel(v, zustand) && !zustand.pdfFehlt);
   $('stand').textContent =
     (zustand.doc.freigabe ? `Freigegeben von ${zustand.doc.freigabe.von}. ` : 'Noch nicht freigegeben. ') +
     (!v
       ? 'Noch nicht veröffentlicht.'
       : neu
         ? `Seit dem Veröffentlichen am ${datumCH(v.datum)} geändert.`
-        : `Veröffentlicht am ${datumCH(v.datum)}.`);
+        : zustand.pdfFehlt
+          ? 'Das PDF fehlt im Veröffentlichungsordner. Bitte nochmals veröffentlichen.'
+          : `Veröffentlicht am ${datumCH(v.datum)}.`);
   $('b-verwerfen').hidden = !zustand.seitAnfang;
   $('b-verwerfen').textContent = zustand.anfang ? 'Änderungen verwerfen' : 'Neuen Plan verwerfen';
+}
+// Jemand kann das PDF gelöscht haben. Dann bleibt «Veröffentlichen» offen, auch wenn am Plan nichts geändert ist.
+export async function pdfSuchen() {
+  const p = zustand.doc;
+  if (!imZiel(p.veroeffentlicht, zustand)) return;
+  const da = await pdfHolen(p);
+  if (zustand.doc !== p || da) return;
+  zustand.pdfFehlt = true;
+  standZeigen();
 }
 export const selbst = Autospeichern({
   offen: () => !!zustand.doc && zustand.geaendert,
@@ -331,11 +343,7 @@ export const Werkzeug = (window.Werkzeug = {
           {
             name: 'Feuerwehrplan',
             art: 'fplan',
-            hole: async () => {
-              let d = zustand.ziel;
-              for (const t of v.ordner) d = await d.getDirectoryHandle(t);
-              return (await d.getFileHandle(v.datei)).getFile();
-            }
+            hole: () => pdfHolen(p)
           }
         ],
         hinweis:
@@ -347,7 +355,9 @@ export const Werkzeug = (window.Werkzeug = {
   nummer: s => plaene.find(p => Nummern.schluessel(p.nr) === s)?.nr,
   zustand(nr) {
     const p = zustand.doc?.nr === nr ? zustand.doc : plaene.find(p => p.nr === nr);
-    return p ? { stand: planStand(p), blaetter: p.blaetter.length } : null;
+    return p
+      ? { stand: planStand(p), blaetter: p.blaetter.length, veroeffentlicht: imZiel(p.veroeffentlicht, zustand) }
+      : null;
   },
   async oeffneNr(nr) {
     if (!(await this.zurListe())) return;

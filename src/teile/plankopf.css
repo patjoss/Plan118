@@ -1,0 +1,146 @@
+/* Kartenblatt mit Plankopf oben links: Einsatzplan Hochwasser, Übersichtskarte der Einsatzinformationen */
+h3 {
+  margin: 0 0 8px;
+  font-size: 23px;
+  font-weight: 700;
+}
+h4 {
+  margin: 10px 0 3px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #59616c;
+}
+.hof {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.nr {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75em;
+  height: 1.75em;
+  border-radius: 99px;
+  padding: 0 0.4em;
+  font-weight: 700;
+  border: 1.5px solid #16181d;
+  white-space: nowrap;
+}
+.legende > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 3px 0;
+}
+.legende svg {
+  flex: none;
+}
+/* Karte: 5 Punkte pro Millimeter */
+.plan {
+  position: relative;
+  overflow: hidden;
+  zoom: 0.755906;
+}
+.plan > svg {
+  position: absolute;
+  inset: 0;
+}
+.karte {
+  position: absolute;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1.5px #c9ced5;
+  overflow: hidden;
+}
+.kopf {
+  left: 28px;
+  top: 28px;
+  width: 490px;
+  font-size: 17px;
+}
+.kopf .rot {
+  padding: 24px 26px 26px;
+  --fg: 230px;
+  --fr: -40px;
+  --ft: 40px;
+}
+.kopf .org {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.kopf .org > span {
+  height: 58px;
+}
+.kopf .gross {
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 1;
+  margin-top: 30px;
+}
+.kopf .art {
+  font-size: 24px;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.kopf .innen {
+  padding: 18px 26px 14px;
+  line-height: 1.5;
+}
+.kopf .mst {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.kopf .mst b {
+  font-size: 30px;
+}
+.kopf .mst span {
+  white-space: nowrap;
+}
+.kopf .mst .nordpfeil {
+  height: 52px;
+  margin-left: auto;
+}
+.kopf .mit {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.unten {
+  right: 28px;
+  bottom: 28px;
+  padding: 20px 24px;
+  display: flex;
+  gap: 26px;
+}
+.unten .legende {
+  width: 220px;
+  flex: none;
+  font-size: 15px;
+}
+.spalten {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.nord {
+  position: absolute;
+  right: 24px;
+  top: 18px;
+}
+.quelle {
+  position: absolute;
+  left: 32px;
+  bottom: 26px;
+  font-size: 13px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 3px 9px;
+  color: #59616c;
+}

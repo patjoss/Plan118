@@ -1,55 +1,63 @@
 /* ---------- PDF: Hintergrund als Bild, alles andere als Vektoren, mit Koordinaten (GeoPDF) ---------- */
-import { hinweis } from '../gemeinsam/lizenz.js';
 import { ebenenDruck, ebenenMalen } from '../teile/ebenen/bild.js';
 import { ebenenQuellen } from '../teile/ebenen/grund.js';
-import { LOGO, orgName } from '../teile/organisation.js';
+import { druckseite, sicher } from '../gemeinsam/druckblatt.js';
+import { orgName } from '../teile/organisation.js';
+import { PMM, nordpfeil, plankopf } from '../teile/plankopf.js';
+import { Spalte } from '../teile/spalte.js';
+import css from './blatt.css?text';
 import { hintergrundBild } from '../teile/kartenblatt.js';
 import { PT, stilHolen, wgs } from './geo.js';
-import { datumCH, heute, jsPDF } from './grund.js';
+import { $, auftrag, datumCH, heute, jsPDF } from './grund.js';
 import { BASIS } from './grundkarten.js';
 import { KLASSEN, KL_IDS } from './kategorien.js';
 import { da, schneidet } from './wege.js';
 import {
-  RASTERROT,
+  HYDRANT,
+  RASTERFARBE,
   ZEICHEN,
   alleHydranten,
   ausschnitt,
   kartenZeichen,
   pdfStift,
-  pfeilForm,
   punktIn,
-  strichweise,
+  symBild,
   zName,
   zeichneInhalt
 } from './zeichnen.js';
 import { zustand } from './zustand.js';
 
-// falt: Anzahl Felder quer und hoch. Die erste Spalte trägt Titel, Legende und Schadenplatz, je auf einer eigenen Faltfläche.
+/* falt: Anzahl Felder quer und hoch. Die erste Spalte trägt Titel, Legende und Schadenplatz, je auf einer eigenen Faltfläche.
+   pmm: Punkte der Spalte pro Millimeter. Auf A4 ist sie kleiner, damit neben ihr genug Karte bleibt. */
 export const FORMATE = {
   gross: { name: '780 × 570 mm', w: 2211, h: 1616, falt: [7, 3] },
-  A4: { name: 'A4 quer', w: 841.89, h: 595.28, s: 150 },
-  A3: { name: 'A3 quer', w: 1190.55, h: 841.89, s: 192, falt: [4, 2] },
-  A2: { name: 'A2 quer', w: 1683.78, h: 1190.55, s: 250, falt: [5, 2] },
-  A1: { name: 'A1 quer', w: 2383.94, h: 1683.78, s: 308, falt: [7, 3] },
-  A0: { name: 'A0 quer', w: 3370.39, h: 2383.94, s: 400, falt: [11, 4] }
+  A4: { name: 'A4 quer', w: 841.89, h: 595.28, pmm: 7 },
+  A3: { name: 'A3 quer', w: 1190.55, h: 841.89, falt: [4, 2] },
+  A2: { name: 'A2 quer', w: 1683.78, h: 1190.55, falt: [5, 2] },
+  A1: { name: 'A1 quer', w: 2383.94, h: 1683.78, falt: [7, 3] },
+  A0: { name: 'A0 quer', w: 3370.39, h: 2383.94, pmm: 4, falt: [11, 4] }
 };
 export const MM = 72 / 25.4,
-  RAND = 14,
   gefaltet = k => !!FORMATE[k.format].falt && (k.falten ?? k.format !== 'A3');
-export const spaltenBreite = k => {
-  const f = FORMATE[k.format];
-  return gefaltet(k) || !f.s ? f.w / f.falt[0] : f.s;
-};
-// Beim Falten liegt das Kartenfeld 2.2 mm neben dem ersten Falz, oben Platz für die Marken
+const pmm = k => (!gefaltet(k) && FORMATE[k.format].pmm) || PMM;
+// Freier Teil der Karte, neben der Spalte. Gefaltet beginnt er beim ersten Falz, sonst am rechten Rand des Plankopfs.
 export const feld = k => {
   const f = FORMATE[k.format],
-    s = spaltenBreite(k);
-  if (gefaltet(k)) return { x: s + 2.2 * MM, y: 6.4 * MM, w: f.w - s - 5.7 * MM, h: f.h - 11.3 * MM };
-  return { x: s + RAND, y: RAND, w: f.w - s - 2 * RAND, h: f.h - 2 * RAND };
+    x = gefaltet(k) ? f.w / f.falt[0] + 0.8 * MM : ((28 + 490) / pmm(k)) * MM;
+  return { x, y: 0, w: f.w - x, h: f.h };
 };
 export const blattSicht = k => {
   const f = feld(k);
   return { m: k.mitte, mpp: k.massstab * PT, w: f.w, h: f.h };
+};
+// Gedruckter Teil: Ungefaltet geht die Karte unter der Spalte weiter bis zum Blattrand
+export const druckFeld = k => {
+  const f = FORMATE[k.format];
+  return gefaltet(k) ? feld(k) : { x: 0, y: 0, w: f.w, h: f.h };
+};
+export const druckSicht = k => {
+  const V = blattSicht(k);
+  return gefaltet(k) ? V : { ...V, w: FORMATE[k.format].w, m: [V.m[0] - (feld(k).x / 2) * V.mpp, V.m[1]] };
 };
 export const groesse = k => (k.gr || 1) * ({ A4: 0.62, A3: 0.75, A2: 0.9 }[k.format] || 1);
 export async function hintergrund(k, V, f) {
@@ -88,7 +96,6 @@ function quellen(k, V) {
   if (da(zustand.gel.abschnitte).some(s => s.osm && s.k && schneidet(s.g, b)))
     q.push('Einzelne Wege: © OpenStreetMap-Mitwirkende');
   if (k.raster) q.push('BORS-Führungsraster nach Stadt Zürich');
-  if (hinweis()) q.push(hinweis());
   return q;
 }
 // Was in der Legende steht: nur, was im Ausschnitt vorkommt und nicht ausgeblendet ist
@@ -112,263 +119,142 @@ export function legendenInhalt(k, V) {
     wege: KL_IDS.filter(n => kl.has(n) && !aus.includes(n))
   };
 }
-export function spalte(d, S, k, V) {
-  if (gefaltet(k)) return spalteFalten(d, S, k, V);
+/* Marken zum Falten, am Blattrand und in der weissen Spalte */
+export function faltmarken(S, k) {
+  if (!gefaltet(k)) return;
   const f = FORMATE[k.format],
-    sb = spaltenBreite(k),
-    u = sb / 308,
-    x0 = 14 * u,
-    b = sb - 14 * u,
-    t = (s, y, px, o = {}) => {
-      d.setFont('helvetica', o.fett ? 'bold' : 'normal');
-      d.setFontSize(px * u);
-      d.setTextColor(o.f || '#111111');
-      const z = d.splitTextToSize(s, b - (o.x || 0) * u - x0);
-      d.text(z, x0 + (o.x || 0) * u, y);
-      return y + z.length * px * u * 1.18;
-    },
-    strich = y =>
-      S.linie(
-        [
-          [0, y],
-          [sb - 6 * u, y]
-        ],
-        '#111111',
-        0.9 * u
-      );
-  d.addImage(
-    LOGO.png,
-    'PNG',
-    x0 + 4 * u,
-    20 * u,
-    ...(() => {
-      const p = d.getImageProperties(LOGO.png),
-        h = 100 * u;
-      return [(h * p.width) / p.height, h];
-    })(),
-    'logo',
-    'FAST'
+    [n, m] = f.falt,
+    b = f.w / n,
+    h = f.h / m,
+    strich = (...p) => {
+      S.linie(p, '#ffffff', 3.4);
+      S.linie(p, '#16181d', 1.1);
+    };
+  S.linie(
+    [
+      [feld(k).x, 0],
+      [feld(k).x, f.h]
+    ],
+    '#c9ced5',
+    1
   );
-  let y = 175 * u;
-  y = t(k.titel || 'Waldbrandkarte', y, 28, { fett: 1 });
-  y = t(k.name, y + 2 * u, 22);
-  y = t(orgName(), y + 22 * u, 14);
-  y = t('Einsatzplanung', y, 14);
-  y = t(`1:${k.massstab}`, y + 22 * u, 14);
-  y = t(`Stand ${datumCH(heute())}`, y, 14);
-  y += 8 * u;
-  strich(y);
-  y += 30 * u;
-  y = t('Legende', y, 16, { fett: 1 });
-  const g = Math.min(1, u * 1.05),
-    { zeichen, hydranten, wege } = legendenInhalt(k, V),
-    zeile = (s, mal) => {
-      y += 5 * u;
-      mal(x0 + 18 * u, y);
-      d.setTextColor('#111111');
-      y = t(s, y + 4.5 * u, 13, { x: 46 }) + 4 * u;
-    };
-  if (k.raster)
-    zeile(`BORS-Raster ${k.raster >= 1000 ? k.raster / 1000 + ' km' : k.raster + ' × ' + k.raster + ' m'}`, (x, y) =>
-      S.flaeche(
-        [
-          [x - 9 * u, y - 6 * u],
-          [x + 9 * u, y - 6 * u],
-          [x + 9 * u, y + 6 * u],
-          [x - 9 * u, y + 6 * u]
-        ],
-        null,
-        RASTERROT,
-        0.9
-      )
-    );
-  for (const z of zeichen) {
-    y += z === 'zufahrt' ? 6 * u : 4 * u;
-    zeile(z === 'zufahrt' ? 'Zufahrt mit Nummer' : zName(z), (x, y) =>
-      z === 'zufahrt' ? S.flaeche(pfeilForm(x, y, 0, 0.8 * u), '#e31a1c') : S.bild(z, x, y, 0.72 * u)
-    );
-    y += 2 * u;
-  }
-  if (hydranten) zeile('Hydrant', (x, y) => S.kreis(x, y, 4.3 * u, '#2323ff', '#111a66', 0.7 * u));
-  y += 6 * u;
-  y = t('Wege, befahrbar für', y + 6 * u, 13, { fett: 1 }) + 2 * u;
-  for (const n of wege) {
-    const c = KLASSEN[n];
-    zeile(c.name, (x, y) =>
-      S.linie(
-        [
-          [x - 15 * u, y],
-          [x + 15 * u, y]
-        ],
-        c.f,
-        c.w * g,
-        strichweise(c, g)
-      )
-    );
-  }
-  y = t('Wege ohne Farbe sind nicht beurteilt.', y + 8 * u, 11, { f: '#444444' });
-  y += 6 * u;
-  strich(y);
-  // Unten: Schadenplatzorganisation, Quellen
-  let u0 = f.h - 14 * u;
-  d.setFontSize(8.5 * u);
-  d.setFont('helvetica', 'normal');
-  const qz = quellen(k, V).flatMap(q => d.splitTextToSize(q, b - x0));
-  u0 -= qz.length * 10 * u;
-  d.setTextColor('#444444');
-  qz.forEach((q, i) => d.text(q, x0, u0 + (i + 1) * 10 * u));
-  if (zustand.SKIZZE && k.skizze !== false) {
-    const p = d.getImageProperties(zustand.SKIZZE.bild),
-      w = b - x0,
-      h = (w * p.height) / p.width;
-    if (u0 - h - 12 * u > y) d.addImage(zustand.SKIZZE.bild, 'JPEG', x0, u0 - h - 4 * u, w, h, 'skizze', 'FAST');
-  }
-  if (k.notiz) t(k.notiz, y + 20 * u, 12);
-}
-/* Gefaltetes Blatt: Masse in mm. Jede Faltfläche der ersten Spalte hat ihren Inhalt:
-   1 Titelseite, 2 Legende, 3 Schadenplatz (quer). Marken oben und rechts zeigen, wo gefaltet wird. */
-function faltMasse(k) {
-  const f = FORMATE[k.format],
-    [n, m] = f.falt;
-  return { n, m, b: f.w / n, h: f.h / m, q: Math.min(1, f.w / n / (111.4 * MM), f.h / m / (190 * MM)) };
-}
-function spalteFalten(d, S, k, V) {
-  const f = FORMATE[k.format],
-    { n, m, b, h, q } = faltMasse(k),
-    e = q * MM,
-    rand = b - 5.3 * e,
-    t = (s, x, y, px, o = {}) => {
-      d.setFont('helvetica', o.fett ? 'bold' : 'normal');
-      const p = px * q;
-      d.setFontSize(p);
-      d.setTextColor(o.f || '#111111');
-      const z = d.splitTextToSize(s, rand - x * e);
-      d.text(z, x * e, y);
-      return (z.length - 1) * p * 1.15;
-    };
   for (let i = 1; i < n; i++)
-    S.linie(
-      [
-        [i * b, 0.8 * MM],
-        [i * b, 3.2 * MM]
-      ],
-      '#111111',
-      0.7
-    );
+    for (const [von, bis] of [
+      [1.5, 13],
+      [f.h - 13, f.h - 1.5]
+    ])
+      strich([i * b, von], [i * b, bis]);
   for (let j = 1; j < m; j++) {
-    S.linie(
-      [
-        [0, j * h],
-        [b - 1 * MM, j * h]
-      ],
-      '#111111',
-      0.7
-    );
-    S.linie(
-      [
-        [f.w - 2.6 * MM, j * h],
-        [f.w - 0.6 * MM, j * h]
-      ],
-      '#111111',
-      0.7
-    );
+    strich([1.5, j * h], [9, j * h]);
+    strich([b - 7, j * h], [b, j * h]);
+    strich([f.w - 13, j * h], [f.w - 1.5, j * h]);
   }
-  // 1 Titelseite
-  const lp = d.getImageProperties(LOGO.png),
-    lh = 36 * e;
-  d.addImage(LOGO.png, 'PNG', 7.9 * e, 8 * e, (lh * lp.width) / lp.height, lh, 'logo', 'FAST');
-  let v = t(k.titel || 'Waldbrandkarte', 5, 77.2 * e, 28, { fett: 1 });
-  v += t(k.name, 5, 87.4 * e + v, 23);
-  t(orgName() + '\nEinsatzplanung', 5, 112.1 * e + v, 14);
-  if (k.notiz) t(k.notiz, 5, 128 * e + v, 12);
-  t(`1:${k.massstab}`, 5, 174 * e, 12);
-  t(datumCH(heute()), 5, 179 * e, 12);
-  // 2 Legende. Bei vielen Zeichen rücken die Zeilen zusammen, damit alles auf der Faltfläche bleibt.
-  const { zeichen, hydranten, wege } = legendenInhalt(k, V),
-    l = [];
-  if (k.raster)
-    l.push([
-      9.6,
-      `BORS Raster ${k.raster >= 1000 ? k.raster / 1000 + ' km' : k.raster + ' x ' + k.raster}`,
-      (x, y) =>
-        S.flaeche(
-          [
-            [x - 3.4 * e, y - 2 * e],
-            [x + 3.4 * e, y - 2 * e],
-            [x + 3.4 * e, y + 2 * e],
-            [x - 3.4 * e, y + 2 * e]
-          ],
-          null,
-          RASTERROT,
-          0.8
-        )
-    ]);
-  for (const z of zeichen)
-    l.push(
+}
+
+/* ---------- Plankopf, Legende und Schadenplatz als HTML ---------- */
+const spalte = Spalte(css);
+export const spalteBereit = wirt => spalte.vorbereiten(wirt, zustand.einst.org);
+const zeile = (svg, t) => `<div><svg width="44" height="24" viewBox="0 0 44 24">${svg}</svg>${sicher(t)}</div>`,
+  linie = c =>
+    `<path d="M3 12H41" stroke="${c.f}" stroke-width="${Math.min(8, c.w * 1.3)}" stroke-linecap="round"${c.d ? ` stroke-dasharray="${c.d.map(v => v * 1.5).join(' ')}"` : ''}/>`,
+  rasterName = k => (k.raster >= 1000 ? k.raster / 1000 + ' km' : `${k.raster} × ${k.raster} m`);
+function legende(k) {
+  const { zeichen, hydranten, wege } = legendenInhalt(k, blattSicht(k)),
+    l = zeichen.map(z =>
       z === 'zufahrt'
-        ? [10.6, 'Zufahrten', (x, y) => S.flaeche(pfeilForm(x, y, 0, 0.95 * q), '#e31a1c')]
-        : [8.4, zName(z), (x, y) => S.bild(z, x, y, 0.72 * q)]
-    );
-  if (hydranten) l.push([8.8, 'Hydranten', (x, y) => S.kreis(x, y, 4.3 * q, '#2323ff', '#111a66', 0.7)]);
-  if (wege.length) {
-    l.push([7, 'Strassen, befahrbar für']);
-    for (const n of wege) {
-      const c = KLASSEN[n];
-      l.push([
-        6.5,
-        c.name,
-        (x, y) =>
-          S.linie(
-            [
-              [x - 3.4 * e, y],
-              [x + 3.4 * e, y]
-            ],
-            c.f,
-            c.w * q,
-            strichweise(c, q)
+        ? zeile(
+            '<path d="M42 12L16 7.5V16.5Z" fill="#e30613" stroke="#111"/><circle cx="12" cy="12" r="10" fill="#e30613" stroke="#111"/>',
+            'Zufahrt, Spitze zeigt die Fahrtrichtung'
           )
-      ]);
-    }
+        : zeile(`<image href="${symBild(z).url}" x="10" y="0" width="24" height="24"/>`, zName(z))
+    );
+  if (hydranten) l.push(zeile(`<circle cx="22" cy="12" r="7" fill="${HYDRANT}"/>`, 'Hydrant'));
+  if (k.raster)
+    l.push(
+      zeile(
+        `<rect x="8" y="3" width="28" height="18" fill="none" stroke="${RASTERFARBE}" stroke-width="1.5"/>`,
+        'BORS-Raster ' + rasterName(k)
+      )
+    );
+  return `${l.length ? `<h3>Legende</h3><div class="liste">${l.join('')}</div>` : ''}${
+    wege.length
+      ? `<h3 class="wege">Wege, befahrbar für</h3><div class="liste">${wege.map(n => zeile(linie(KLASSEN[n]), KLASSEN[n].name)).join('')}</div>`
+      : ''
+  }<p class="ohne">Wege ohne Farbe sind nicht beurteilt.</p>`;
+}
+const skizze = k => zustand.SKIZZE && k.skizze !== false && zustand.SKIZZE,
+  bild = (titel, b) => `<h3>${titel}</h3><div class="skizze" style="background-image:url(${b})"></div>`;
+// Ungefaltet: schmale Spalte wie auf dem Feuerwehrplan
+function schmal(k, eng, mitBild) {
+  const q = mitBild && skizze(k);
+  return `<div class="spalte wald${eng}">${plankopf({
+    ort: 'Einsatzplanung',
+    gross: sicher(k.name),
+    art: sicher(k.titel || 'Waldbrandkarte'),
+    unter: k.notiz ? k.notiz.split('\n') : [],
+    nord: nordpfeil,
+    mst: k.massstab,
+    pmm: pmm(k),
+    spalten: [['Grösse', k.format], ['Stand', datumCH(heute())], ...(k.raster ? [['BORS-Raster', rasterName(k)]] : [])]
+  })}<div class="karte fach">${legende(k)}</div>${q ? `<div class="karte fach">${bild('Schadenplatzorganisation', q.bild)}</div>` : ''}</div><div class="quelle">${quellen(k, druckSicht(k)).map(sicher).join(' | ')}</div>`;
+}
+/* Gefaltet: Jedes Teil füllt seine eigene Faltfläche, mit 5 mm Luft zum Falz. 1 Titelseite, 2 Legende, 3 Schadenplatz */
+function faltseiten(k, eng, mitBild) {
+  const f = FORMATE[k.format],
+    [n, m] = f.falt,
+    b = (f.w / MM / n) * PMM,
+    h = (f.h / MM / m) * PMM,
+    teil = (i, klasse, html) =>
+      `<div class="karte ${klasse}" style="left:26px;width:${b - 52}px;top:${i * h + 26}px;height:${h - 52}px">${html}</div>`,
+    q = skizze(k);
+  return `<div class="falt wald${eng}">${teil(
+    0,
+    'titel',
+    plankopf({
+      ort: 'Einsatzplanung',
+      gross: sicher(k.name),
+      art: sicher(k.titel || 'Waldbrandkarte'),
+      unter: k.notiz ? k.notiz.split('\n') : [],
+      nord: nordpfeil,
+      mst: k.massstab,
+      spalten: [
+        ['Grösse', k.format === 'gross' ? f.name : k.format],
+        ['Stand', datumCH(heute())],
+        ...(k.raster ? [['BORS-Raster', rasterName(k)]] : [])
+      ]
+    })
+  )}${teil(
+    1,
+    'fach legendenseite',
+    `<div class="oben">${legende(k)}</div>${m === 2 && mitBild ? bild('Schadenplatzorganisation', q.bild) : ''}<p class="quellen">${quellen(k, blattSicht(k)).map(sicher).join('<br>')}</p>`
+  )}${m > 2 && q ? teil(2, 'fach', bild('Schadenplatzorganisation', q.quer)) : ''}</div>`;
+}
+// {html, b, h, pmm}: Spalte und Masse des Blatts in Punkten
+export function spalteHtml(k) {
+  const f = FORMATE[k.format],
+    p = pmm(k),
+    [b, h] = [f.w, f.h].map(v => (v / MM) * p);
+  if (gefaltet(k)) {
+    // 1 Punkt Spielraum: scrollHeight ist gerundet
+    const fertig = mitBild =>
+        spalte.messen(
+          eng => faltseiten(k, eng, mitBild),
+          b,
+          h,
+          h / f.falt[1] - 51,
+          w => w.querySelector('.legendenseite').scrollHeight
+        ),
+      mit = f.falt[1] === 2 && skizze(k) && fertig(true);
+    return { ...(mit?.passt ? mit : fertig(false)), b, h, pmm: p };
   }
-  const y0 = h + 16.9 * e;
-  t('Legende', 7, y0, 16, { fett: 1 });
-  d.setFont('helvetica', 'normal');
-  d.setFontSize(7 * q);
-  const qz = quellen(k, V).flatMap(s => d.splitTextToSize(s, rand - 7 * e)),
-    qh = qz.length * 8.4 * q,
-    summe = l.reduce((s, z) => s + z[0], 0) * e,
-    frei = 2 * h - 3 * e - qh - 9 * e - y0,
-    eng = Math.min(1, frei / summe);
-  let y = y0 - 2.4 * e;
-  for (const [zh, s, mal] of l) {
-    y += zh * e * eng;
-    if (mal) {
-      mal(10.3 * e, y);
-      t(s, 16.2, y + 1.5 * e, 12);
-    } else t(s, 7, y + 1.5 * e, 12, { fett: 1 });
-  }
-  t('Wege ohne Farbe sind nicht beurteilt.', 7, y + 8.5 * e * eng, 10, { f: '#444444' });
-  y += 8.5 * e * eng;
-  d.setFont('helvetica', 'normal');
-  d.setFontSize(7 * q);
-  d.setTextColor('#444444');
-  qz.forEach((s, i) => d.text(s, 7 * e, 2 * h - 3 * e - qh + (i + 1) * 8.4 * q));
-  // 3 Schadenplatz. Bei nur zwei Reihen aufrecht unter der Legende, wenn dort Platz ist.
-  if (zustand.SKIZZE && k.skizze !== false) {
-    if (m > 2) {
-      const p = d.getImageProperties(zustand.SKIZZE.quer),
-        w = 104.7 * e,
-        hh = (w * p.height) / p.width;
-      d.addImage(zustand.SKIZZE.quer, 'JPEG', 5.7 * e, 2 * h + (h - hh) / 2 + 3 * e, w, hh, 'skizzeq', 'FAST');
-    } else {
-      const p = d.getImageProperties(zustand.SKIZZE.bild),
-        oben = y + 4 * e,
-        platz = 2 * h - 5 * e - qh - oben,
-        w = Math.min(rand - 7 * e, (platz * p.width) / p.height);
-      if (w > 55 * e)
-        d.addImage(zustand.SKIZZE.bild, 'JPEG', 7 * e, oben, w, (w * p.height) / p.width, 'skizze', 'FAST');
-    }
-  }
+  // Der Schadenplatz kommt nur dazu, wenn unter der Legende noch Platz ist
+  const mit = skizze(k) && spalte.messen(eng => schmal(k, eng, true), b, h, h - 56);
+  return { ...(mit?.passt ? mit : spalte.messen(eng => schmal(k, eng), b, h, h - 56)), b, h, pmm: p };
+}
+export function spalteZeigen(k) {
+  const { html, b, h } = spalteHtml(k);
+  spalte.zeigen(html, b, h);
+  return b;
 }
 export function massbalken(S, V, u) {
   const mpp = V.mpp,
@@ -399,11 +285,10 @@ export function massbalken(S, V, u) {
 }
 export async function pdfErstellen(k, aufloesung = 3) {
   const f = FORMATE[k.format],
-    F = feld(k),
-    V = blattSicht(k),
+    F = druckFeld(k),
+    V = druckSicht(k),
     c = await hintergrund(k, V, aufloesung),
     d = new jsPDF({ unit: 'pt', format: [f.w, f.h], orientation: 'landscape', compress: true });
-  d.setProperties({ title: `${k.titel || 'Waldbrandkarte'} ${k.name}`, author: orgName() });
   d.internal.events.subscribe('putPage', () => d.internal.write(geoAngaben(k, F, V)));
   const S0 = pdfStift(d);
   d.saveGraphicsState();
@@ -421,20 +306,34 @@ export async function pdfErstellen(k, aufloesung = 3) {
       bild: (t, a, b, ...r) => S0.bild(t, a + F.x, b + F.y, ...r)
     };
   zeichneInhalt(S, V, k, groesse(k));
-  massbalken(S, V, spaltenBreite(k) / 308);
   d.restoreGraphicsState();
-  S0.flaeche(
-    [
-      [F.x, F.y],
-      [F.x + F.w, F.y],
-      [F.x + F.w, F.y + F.h],
-      [F.x, F.y + F.h]
-    ],
-    null,
-    '#111111',
-    0.8
-  );
-  spalte(d, S0, k, V);
-  return d.output('blob');
+  faltmarken(S0, k);
+  return new Blob([await mitSpalte(d.output('arraybuffer'), k)], { type: 'application/pdf' });
+}
+// Legt die Spalte über die Karte. Gedruckt wird sie im unsichtbaren Fenster des Programms, mit durchsichtigem Grund.
+async function mitSpalte(karte, k) {
+  if (!spalte.bereit) await spalteBereit($('spalte'));
+  const { PDFDocument } = window.PDFLib,
+    f = FORMATE[k.format],
+    { html, b, h, pmm } = spalteHtml(k),
+    seite = await druckseite(
+      {
+        b: (f.w / MM).toFixed(2),
+        h: (f.h / MM).toFixed(2),
+        // Ein Haar kleiner als das Papier, sonst entsteht durch Runden eine zweite Seite
+        html: `<div class="plan" style="width:${b - 1}px;height:${h - 2}px;zoom:${96 / 25.4 / pmm}">${html}</div>`
+      },
+      { org: zustand.einst.org, css: spalte.css + 'body{background:none}' }
+    ),
+    p = await PDFDocument.load(karte),
+    [e] = await p.embedPdf(new Uint8Array(await auftrag('drucken', seite))),
+    s = p.getPage(0);
+  s.drawPage(e, { x: 0, y: s.getHeight() - e.height });
+  p.setTitle(`${k.titel || 'Waldbrandkarte'} ${k.name}`);
+  p.setAuthor(orgName());
+  p.setCreator('Plan118');
+  p.setProducer('Plan118');
+  // Ohne Objektströme, damit auch einfache Karten-Apps die Lage finden
+  return p.save({ useObjectStreams: false });
 }
 export const pdfName = k => `${k.titel || 'Waldbrandkarte'}_${k.name}`.replace(/[^\p{L}\p{N}_-]+/gu, '_') + '.pdf';

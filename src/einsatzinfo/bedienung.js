@@ -26,6 +26,7 @@ import { $, lauf } from './grund.js';
 import { aenderungenVerwerfen, neueInfo, pdfZeigen, selbst, verlassen, veroeffentlichen } from './werkzeug.js';
 import { importieren } from './importieren.js';
 import { uebersicht } from './uebersicht.js';
+import { einrichten as karteEinrichten } from './uebersichtskarte.js';
 import { versendenEinrichten } from './versenden.js';
 import { zustand } from './zustand.js';
 import { pdfVorschau } from '../gemeinsam/pdfvorschau.js';
@@ -39,6 +40,7 @@ export function einrichten() {
   $('b-neu').onclick = () => neueInfo();
   $('b-import').onclick = importieren;
   uebersichtEinrichten(uebersicht, pdfVorschau);
+  karteEinrichten();
   $('b-zurueck').onclick = lauf(verlassen);
   $('b-verwerfen').onclick = lauf(aenderungenVerwerfen);
   $('b-pub').onclick = lauf(veroeffentlichen);

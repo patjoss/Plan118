@@ -7,6 +7,7 @@ export const zustand = {
   doc: null,
   blatt: null,
   istNeu: false,
+  pdfFehlt: false,
   geaendert: false,
   wahl: null,
   setzen: null,

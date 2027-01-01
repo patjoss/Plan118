@@ -1,6 +1,7 @@
 /* PDF aus den Blättern. Gezeichnet wird in einem unsichtbaren Fenster des Programms (desktop/drucken.js). */
 import { sauber } from '../gemeinsam/dateiname.js';
 import { blaetter, deckblaetter, dokument, workshop } from './blaetter.js';
+import { ausbildungsregister, beilagen } from './beilagen.js';
 import { auftrag, datumCH, heute } from './grund.js';
 import { fotoLesen } from './bestand.js';
 
@@ -8,8 +9,24 @@ const { PDFDocument } = window.PDFLib;
 export async function blattPdf(blatt) {
   return new Uint8Array(await auftrag('drucken', await dokument(blatt)));
 }
-// Zum Ansehen. Der Workshop steht nur hier, nicht im Dossier.
-export const alleBlaetter = (d, k) => [...blaetter(d, k, fotoLesen), workshop(d, k)];
+function dossier(d, k) {
+  const l = blaetter(d, k, fotoLesen);
+  return [...l, { ...ausbildungsregister(d), nr: l.length + 1 }];
+}
+// Zum Ansehen. Workshop, Übungsblätter und Gefährdungsdossier stehen nur hier, nicht im Dossier.
+export const alleBlaetter = (d, k) => [...dossier(d, k), workshop(d, k), ...Object.values(beilagen(d, k))];
+// Eine Beilage als ein PDF. Ergebnis: {name, pdf}
+export async function beilagePdf(d, k, art, melden = () => {}) {
+  const b = beilagen(d, k)[art],
+    teile = [];
+  for (const [i, x] of b.l.entries()) {
+    melden(`Blatt ${i + 1} von ${b.l.length}: ${x.name}`);
+    teile.push(await blattPdf(await x.machen()));
+  }
+  const p = await zusammen(teile);
+  p.setTitle(`${b.datei} ${d.gemeinde.name}`);
+  return { name: `${b.datei} ${d.gemeinde.name}.pdf`, pdf: await p.save() };
+}
 export async function zusammen(teile) {
   const p = await PDFDocument.create();
   for (const t of teile) {
@@ -36,7 +53,7 @@ async function fassungVon({ b, h, html }) {
 }
 /* Jedes Blatt einmal drucken. Ergebnis: [{gruppe, blatt, pdf}] */
 export async function drucken(d, k, melden = () => {}) {
-  const g = blaetter(d, k, fotoLesen),
+  const g = dossier(d, k),
     alle = g.flatMap(gruppe => gruppe.l.map(blatt => ({ gruppe, blatt }))),
     aus = [];
   for (const [i, x] of alle.entries()) {

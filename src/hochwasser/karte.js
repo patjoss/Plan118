@@ -2,7 +2,7 @@
    Eine Sicht V ist {m: Mitte in LV95, mpp: Meter pro Punkt, w, h}. */
 import { ausschnitt, punktIn } from '../teile/kartenblatt.js';
 import { entpacken, her, inFlaeche, raster, schneidet, tiefsteUm } from './geo.js';
-import { EHQ_FARBE, EREIGNISSE, STUFEN } from './stufen.js';
+import { EHQ_FARBE, EREIGNISSE, REGEN, STUFEN } from './stufen.js';
 
 export async function auspacken(blob) {
   const k = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json();
@@ -14,10 +14,14 @@ export async function auspacken(blob) {
   // Das Raster ist gross und wird nur gebraucht, wenn jemand etwas auf die Karte setzt
   k.tiefeAn = p => {
     k.tiefen ??= Object.fromEntries(Object.entries(k.raster).map(([q, l]) => [q, entpacken(l, k.R.w * k.R.h)]));
-    return Object.fromEntries(Object.keys(EREIGNISSE).map(q => [q, tiefsteUm(k.R, k.tiefen[q], p, 10)]));
+    k.ohneTiefe ??= entpacken(k.ohne || [], k.R.w * k.R.h);
+    const t = Object.fromEntries(Object.keys(EREIGNISSE).map(q => [q, tiefsteUm(k.R, k.tiefen[q], p, 10)]));
+    if (!t[1000] && tiefsteUm(k.R, k.ohneTiefe, p, 10)) t.ohne = 1;
+    return t;
   };
   k.regenAn = p => {
-    k.regenWerte ??= k.regen && entpacken(k.regen, k.R.w * k.R.h);
+    const l = k.starkregen || k.regen;
+    k.regenWerte ??= l && entpacken(l, k.R.w * k.R.h);
     return k.regenWerte ? tiefsteUm(k.R, k.regenWerte, p, 8) : 0;
   };
   const H = her(k.g);
@@ -27,6 +31,8 @@ export async function auspacken(blob) {
   k.rand = [[k.g, k.grenze.map(r => 'M' + r.map(p => p.join(' ')).join('L') + 'Z').join('')]];
   return k;
 }
+// Karten vor 1.1.0 haben weder Tiefen für das Extremhochwasser noch Starkregen
+export const hat = (k, w) => !w || !!k.tief[w];
 export const GRENZE = '#2e6b2c',
   WASSER = '#3d89bb',
   EINGEDOLT = '#f01818';
@@ -43,9 +49,14 @@ function schichten(k, { tiefe, routen = [], grenze = true, strich = 1 }) {
       ...F.wege.map(([m, t]) => ({ t, s: '#ffffff', m })),
       { t: E.bahn, f: '#f1f1f1', s: '#c9c9c9', b: 0.8 },
       { t: E.strasse, f: '#ffffff' },
-      { t: E.ehq, f: EHQ_FARBE, s: EHQ_FARBE, m: 0.9 }
-    ];
-  if (tiefe) k.tief[tiefe].forEach((t, i) => l.push({ t, f: STUFEN[i + 1][1], s: STUFEN[i + 1][1], m: 0.9 }));
+      // Starkregen ist ein anderes Ereignis, dort würde die Fläche des Flusshochwassers verwirren
+      tiefe !== 'regen' && { t: E.ehq, f: EHQ_FARBE, s: EHQ_FARBE, m: 0.9 }
+    ].filter(Boolean);
+  const farbig = (w, stufen) =>
+    k.tief[w]?.forEach((t, i) => l.push({ t, f: stufen[i + 1][1], s: stufen[i + 1][1], m: 0.9 }));
+  // Die Karte des Extremhochwassers hat Lücken, wo HQ300 Wasser zeigt
+  if (tiefe === 1000) farbig(300, STUFEN);
+  if (tiefe) farbig(tiefe, tiefe === 'regen' ? REGEN : STUFEN);
   l.push(
     { t: E.strasse, s: '#b9b9b9', b: 1.1 },
     { t: E.haus, f: '#b0b0b0' },
@@ -174,40 +185,4 @@ export function namen(linien, V, { gr, farbe = '#16181d', weit = 420, hoch = 0, 
     t += `<text transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${w.toFixed(1)})" y="${(gr * 0.34 - hoch).toFixed(1)}" text-anchor="middle" font-size="${gr}" class="hof" fill="${farbe}">${sicher(name)}</text>`;
   }
   return t;
-}
-
-/* Nummer im Kreis mit Zeiger auf den Ort. w: Richtung in Grad, l: Länge */
-export function zeiger(
-  [x, y],
-  { nr, farbe, schrift = '#16181d', w = 45, l = 70, r = 21, dunkel = false, id = '', an = false }
-) {
-  const a = (w * Math.PI) / 180,
-    X = x + l * Math.cos(a),
-    Y = y - l * Math.sin(a),
-    b = r * 0.45,
-    nx = Math.sin(a) * b,
-    ny = Math.cos(a) * b,
-    z = n => n.toFixed(1),
-    gr = nr.length > 2 ? r * 0.78 : r * 1.1;
-  return `<g class="zeiger${an ? ' an' : ''}"${id ? ` data-id="${sicher(id)}"` : ''}><path d="M${z(x)} ${z(y)}L${z(X + nx)} ${z(Y + ny)}L${z(X - nx)} ${z(Y - ny)}Z" fill="${dunkel ? '#111111' : farbe}" stroke="#111111" stroke-width="${z(r / 16)}"/><circle cx="${z(X)}" cy="${z(Y)}" r="${r}" fill="${farbe}" stroke="#16181d" stroke-width="${z(r / 12)}"/><text x="${z(X)}" y="${z(Y + gr * 0.36)}" text-anchor="middle" font-size="${z(gr)}" font-weight="700" fill="${schrift}">${sicher(nr)}</text></g>`;
-}
-// Richtung, in der die Nummer am wenigsten stört
-export function richtungen(punkte, l) {
-  const kreise = [];
-  return punkte.map((p, i) => {
-    let best = 45,
-      wert = -Infinity;
-    for (let w = 15; w < 375; w += 15) {
-      const a = (w * Math.PI) / 180,
-        q = [p[0] + l * Math.cos(a), p[1] - l * Math.sin(a)],
-        d = (r, s) => Math.min(s, Math.hypot(q[0] - r[0], q[1] - r[1])),
-        v =
-          Math.min(...kreise.map(k => d(k, 150)), ...punkte.map((r, j) => (j === i ? 150 : d(r, 150))), 150) -
-          Math.abs(((w + 120) % 360) - 180) * 0.05;
-      if (v > wert) [wert, best] = [v, w];
-    }
-    const a = (best * Math.PI) / 180;
-    kreise.push([p[0] + l * Math.cos(a), p[1] - l * Math.sin(a)]);
-    return best;
-  });
 }

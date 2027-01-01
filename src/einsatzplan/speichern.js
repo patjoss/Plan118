@@ -3,6 +3,7 @@ import { anhaengeZeigen } from './anhangnamen.js';
 import { planZu } from './bedienung.js';
 import { pdfErstellen, pruefen } from './blatt.js';
 import { anhaengeSichern, anhangOrdner, veroeffentlichen } from './dossier.js';
+import { fpDatei } from './fplan.js';
 import { $, datumCH, frage, heute, ichBin, melde } from './grund.js';
 import { imAusschnitt } from './kartenbild.js';
 import { kontakteFrisch, kontakteZeigen } from './kontaktliste.js';
@@ -110,6 +111,10 @@ export async function speichern(mitPdf, still = false) {
       'veroeffentlicht'
     ])
       zustand.doc[k] = neu[k];
+    // Beim Veröffentlichen kommt der Feuerwehrplan von selbst dazu
+    for (const a of neu.anhaenge)
+      if (a.datei === fpDatei(neu.nr) && !zustand.doc.anhaenge.some(x => x.datei === a.datei))
+        zustand.doc.anhaenge.push({ ...a });
     if (mitPdf) {
       delete zustand.doc.uebernahme;
       uebernahmeZeigen();

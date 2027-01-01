@@ -3,7 +3,7 @@ import { sichtbar } from '../abschnitte.js';
 import { geordnet, messX, schriftOrt, schriftzug } from '../elemente.js';
 import { ab, auf, dicht, sicht } from '../geometrie.js';
 import { $ } from '../grund.js';
-import { BH, BW } from '../plan.js';
+import { BH, BW } from '../blattmass.js';
 import { hydranten } from '../planliste.js';
 import { alleSichtbaren } from './auswahl.js';
 import { huelle, kasten } from './schirm.js';

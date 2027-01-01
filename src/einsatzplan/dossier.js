@@ -7,6 +7,7 @@ import { X0, X1 } from './blatt.js';
 import { anhangTitel } from './dokumente.js';
 import { $, datumCH, el, heute, jsPDF } from './grund.js';
 import { karteBild } from './kartenbild.js';
+import { fpDatei, fpDazu } from './fplan.js';
 import { kontakteText } from './kontaktliste.js';
 import { altesWeg, inOrtsordner, ortVon } from './ortsordner.js';
 import { jetzt } from './plan.js';
@@ -80,6 +81,7 @@ export async function anhaengeSichern(p, neue) {
 // Fertige PDF und Anhänge nach Ortschaft / Strasse / Nummer schreiben. Entfernt wird nur, was das Tool für diesen Plan selbst abgelegt hat.
 export async function veroeffentlichen(p, epBlob) {
   await zielBereit([ortVon(p)]);
+  const fpDa = await fpDazu(p);
   const teile = pfad(p),
     inhalt = new Map(),
     d = await dossier(p, epBlob, n => holeAnhang(p, n)),
@@ -111,14 +113,16 @@ export async function veroeffentlichen(p, epBlob) {
   await inOrtsordner(p, inhalt, vorher?.ort);
   const luft = p.luftbildFehlt,
     leitung = p.leitungFehlt,
-    separat = d.separat.filter(n => !fehlt.includes(n));
+    separat = d.separat.filter(n => !fehlt.includes(n)),
+    ohne = fpDa ? fehlt : fehlt.filter(n => n !== fpDatei(p.nr));
   delete p.luftbildFehlt;
   delete p.leitungFehlt;
   return (
     (luft ? '. Achtung: Das Luftbild auf dem Deckblatt ist unvollständig, bitte nochmals veröffentlichen' : '') +
     (leitung ? '. Achtung: Die Karte im Leitungskataster ist unvollständig, bitte nochmals veröffentlichen' : '') +
     (separat.length ? '. Nicht im Dossier enthalten, nur im Ordner: ' + separat.join(', ') : '') +
-    (fehlt.length ? '. Achtung, diese Anhänge fehlen im Arbeitsordner: ' + fehlt.join(', ') : '')
+    (ohne.length ? '. Achtung, diese Anhänge fehlen im Arbeitsordner: ' + ohne.join(', ') : '') +
+    (fpDa ? '' : '. Achtung: Das PDF des Feuerwehrplans fehlt, bitte den Feuerwehrplan nochmals veröffentlichen')
   );
 }
 async function anhangSeiten(ziel, datei, f) {

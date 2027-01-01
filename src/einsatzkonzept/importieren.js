@@ -4,11 +4,12 @@ import { alles } from './aufbau.js';
 import { merke, oeffne, vergeben } from './bearbeiten.js';
 import { datei } from './bestand.js';
 import { rahmen } from './formular.js';
-import { klon, melde, neueId } from './grund.js';
+import { melde, neueId } from './grund.js';
 import { eigenesBild, grundkarte } from './karte/bild.js';
 import { BASEN, KARTENSYM } from './karte/grundkarten.js';
 import { freieNr, neuAblegen } from './neu.js';
 import { TOKEN } from './stammwerte.js';
+import { uebernehmen } from './uebernahme/fenster.js';
 import { VORLAGEN, baustein, neuesKonzept } from './vorlagen.js';
 import { zustand } from './zustand.js';
 
@@ -329,33 +330,93 @@ const alsDatei = u => {
     type: kopf.slice(5, kopf.indexOf(';'))
   });
 };
-async function anlegen(vorlage) {
-  const d = { ...klon(vorlage), nr: freieNr() },
+const grenze = (v, m) => (m > 0 ? Math.max(-m, Math.min(m, v)) : 0);
+// Zuschnitt, Drehung und Zeichnungen stehen in Word neben dem Bild. Auf dem Bild ist die Mitte bei 0, 0 und die Breite 1000.
+async function bildAus(x) {
+  let f = x.datei || alsDatei(x.bild);
+  const [l, o, r, u] = x.schnitt || [0, 0, 0, 0];
+  const [sx, sy] = x.spiegel || [1, 1];
+  if (x.dreh || l + o + r + u || sx < 0 || sy < 0) {
+    const b = await createImageBitmap(f),
+      w = Math.max(1, b.width * (1 - l - r)),
+      h = Math.max(1, b.height * (1 - o - u)),
+      c = new OffscreenCanvas(...(x.dreh % 2 ? [h, w] : [w, h])),
+      z = c.getContext('2d');
+    z.translate(c.width / 2, c.height / 2);
+    z.rotate((x.dreh * Math.PI) / 2);
+    z.scale(sx, sy);
+    z.drawImage(b, b.width * l, b.height * o, w, h, -w / 2, -h / 2, w, h);
+    f = await c.convertToBlob();
+  }
+  const k = await eigenesBild(f),
+    hoehe = 1000 * k.bg.v,
+    // Ungefähr so gross steht das Bild auf dem Blatt
+    mm = Math.min(160, 94 / k.bg.v) / 1000,
+    p = ([a, b]) => [Math.round((a - 0.5) * 1000), Math.round((0.5 - b) * hoehe)];
+  for (const z of x.zeichen || []) {
+    for (const pts of z.linien || [])
+      k.el.push({
+        id: neueId(),
+        art: 'strich',
+        typ: z.pfeil ? 'pfeil' : 'linie',
+        pts: pts.map(p),
+        leg: '-',
+        ...(z.farbe ? { farbe: z.farbe } : {})
+      });
+    if (!z.mitte) continue;
+    // Ein Schild am Rand rückt so weit hinein, dass man es lesen kann
+    const zeilen = z.text.split('\n'),
+      [a, b] = p(z.mitte);
+    k.el.push({
+      id: neueId(),
+      art: 'text',
+      typ: '',
+      text: z.text,
+      stil: 'rot',
+      p: [
+        grenze(a, 500 - (Math.max(...zeilen.map(t => t.length)) * 0.95 + 2) / mm),
+        grenze(b, hoehe / 2 - (zeilen.length * 2 + 1) / mm)
+      ],
+      ...(z.ziel ? { ziel: p(z.ziel) } : {})
+    });
+  }
+  return k;
+}
+export async function anlegen(vorlage) {
+  const d = { ...structuredClone(vorlage), nr: freieNr() },
     fehlt = [];
   melde('Wird angelegt …');
-  const roh = new Map();
-  for (const b of d.bausteine)
-    if (b.roh) {
-      roh.set(b.id, b.roh);
-      delete b.roh;
-    }
+  const roh = new Map(),
+    rohKarte = new Map();
+  for (const b of d.bausteine) {
+    if (b.roh) roh.set(b.id, b.roh);
+    if (b.rohKarte) rohKarte.set(b.id, b.rohKarte);
+    delete b.roh;
+    delete b.rohKarte;
+  }
   await neuAblegen(d);
   await oeffne(d.nr, true);
   const doc = zustand.doc;
   // Bilder und Kartenhintergründe kommen erst jetzt dazu: Das offene Konzept schützt sie vor dem Aufräumen
-  for (const b of doc.bausteine)
+  for (const b of doc.bausteine) {
     for (const x of roh.get(b.id) || [])
       try {
-        const karte = await eigenesBild(alsDatei(x.bild));
-        b.bilder.push({ karte, text: x.text });
+        b.bilder.push({ karte: await bildAus(x), text: x.text });
       } catch {
         fehlt.push(`ein Bild bei «${b.titel}»`);
       }
+    if (rohKarte.has(b.id))
+      try {
+        b.karte = await bildAus(rohKarte.get(b.id));
+      } catch {
+        fehlt.push(`das Bild bei «${b.titel}»`);
+      }
+  }
   for (const [o, v, name] of [
     [doc.seite1, rahmen(), 'Seite 1'],
     ...doc.bausteine.filter(b => b.karte).map(b => [b, rahmen(b), b.titel])
   ])
-    if (o.karte)
+    if (o.karte && !o.karte.eigen)
       try {
         o.karte.bg = await grundkarte(o.karte, v);
       } catch (e) {
@@ -364,7 +425,7 @@ async function anlegen(vorlage) {
         o.karte = null;
       }
   if (zustand.doc !== doc) return;
-  if (roh.size || doc.seite1.karte || doc.bausteine.some(b => b.karte)) merke();
+  if (roh.size || rohKarte.size || doc.seite1.karte || doc.bausteine.some(b => b.karte)) merke();
   alles();
   melde(
     fehlt.length
@@ -386,7 +447,7 @@ async function sicherung(d) {
   await oeffne(d.nr);
   return true;
 }
-export const importieren = () =>
+const mitKi = () =>
   importFenster({
     art: 'einsatzkonzept',
     was: 'ein fertiger Entwurf',
@@ -394,3 +455,4 @@ export const importieren = () =>
     lesen,
     sonst: sicherung
   });
+export const importieren = () => uebernehmen({ mitKi });

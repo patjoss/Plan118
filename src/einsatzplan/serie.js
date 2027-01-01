@@ -14,7 +14,6 @@ import {
 } from './dossier.js';
 import { $, frage, heute, melde } from './grund.js';
 import { BASIS } from './grundkarten.js';
-import { gwrEintragen, gwrPlan } from './gwr.js';
 import { kontakteFrisch } from './kontaktliste.js';
 import { nummerEindeutig } from './nummern.js';
 import { ortVon } from './ortsordner.js';
@@ -49,12 +48,12 @@ export async function reihe(titel, liste, f, zugleich = 1) {
     const arbeiten = async () => {
       while (i < liste.length && !zustand.abbruch) {
         const p = liste[i++];
-        $('p-text').textContent = `${titel}: ${i} von ${liste.length}, ${epNr(p.nr)} ${p.name}`;
+        $('p-text').textContent = `${titel}: ${i} von ${liste.length}, ${p.titel || `${epNr(p.nr)} ${p.name}`}`;
         try {
           await f(p);
         } catch (e) {
           console.warn(e);
-          fehler.push(`${epNr(p.nr)}: ${e.message}`);
+          fehler.push(`${p.titel || epNr(p.nr)}: ${e.message}`);
         }
         $('p-balken').value = ++fertig;
       }
@@ -180,38 +179,6 @@ export async function serieAktualisieren() {
     return;
   // Nicht warten: Die Bedienung bleibt frei
   imHintergrund(l, nr => planAktualisieren(nr)).catch(e => melde(e.message, true));
-}
-// Ergänzt nur leere Felder und frühere GWR-Werte. Der Hinweis «aus dem alten Plan übernommen» bleibt stehen.
-export async function serieGwr() {
-  const l = auswahl(),
-    daten = await unter('daten');
-  if (
-    !(await frage(
-      `Bei ${l.length} Einsatzplänen Geschosse, Wohnungen, Baujahr, Heizung und Nutzung aus dem Gebäuderegister ergänzen? Von Hand Eingetragenes bleibt.`,
-      'Ergänzen'
-    ))
-  )
-    return;
-  let neu = 0;
-  const f = await reihe(
-    'Gebäuderegister',
-    l,
-    async q => {
-      const g = await gwrPlan(q);
-      if (!g.haeuser.length) throw new Error('Adresse nicht gefunden');
-      const p = JSON.parse(await lies(daten, dateiname(q.nr)));
-      if (gwrEintragen(p, g).n) {
-        p.revision++;
-        p.pdfOffen = true;
-        geaendertMerken(p);
-        neu++;
-      }
-      await schreibe(daten, dateiname(p.nr), JSON.stringify(p));
-    },
-    3
-  );
-  await listeLaden();
-  bericht(f, `${neu} von ${l.length} Einsatzplänen ergänzt.`);
 }
 // Stellt nur die Grundkarte um. Ausschnitt und Zeichen bleiben, veröffentlicht wird erst danach.
 export async function serieKarte() {

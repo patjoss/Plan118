@@ -132,12 +132,72 @@ module.exports = async schritt => {
     });
     await schritt('der offene Einsatzplan kennt den neuen Anhang ohne Konflikt', async () => {
       await s.getByRole('button', { name: 'Einsatzpläne', exact: true }).click();
-      await t.locator('#anhaenge').getByText('FP_8953-0001').first().waitFor();
+      await t.locator('#fp-dossier').getByText('Im Dossier, wird automatisch aktualisiert').waitFor();
+      gleich.equal(await t.locator('#anhaenge .anhang').count(), 0);
+      gleich.equal(await t.locator('#b-fp-dazu').isHidden(), true);
       await t.locator('[name=nutzung]').fill('Schule');
       await h.gespeichert(t);
       const p = lies('daten/EP_8953-0001.json');
       gleich.equal(p.nutzung, 'Schule');
       gleich.equal(p.anhaenge.length, 1);
+    });
+    await schritt('fehlt der Feuerwehrplan im Dossier, kommt er beim Veröffentlichen von selbst dazu', async () => {
+      const name = 'FP_8953-0001_Detailplaene.pdf',
+        ziel = path.join(o, 'Veröffentlicht', 'Dietikon', 'Schulstrasse', '13'),
+        kopie = path.join(arbeit, 'anhaenge', '8953-0001', name),
+        seiten = async n => (await PDFDocument.load(fs.readFileSync(path.join(ziel, n)))).getPageCount(),
+        ohne = async () => {
+          // Stand aus einer früheren Version: von Hand unter «Anhänge» entfernt
+          await t.locator('body').evaluate(() => {
+            doc.anhaenge = [];
+            dirty();
+            anhaengeZeigen();
+          });
+          fs.rmSync(kopie);
+          await h.gespeichert(t);
+          gleich.equal(lies('daten/EP_8953-0001.json').anhaenge.length, 0);
+        };
+      await ohne();
+      await t.locator('#fp-dossier').getByText('Fehlt im Dossier').waitFor();
+      await t.locator('#b-fp').scrollIntoViewIfNeeded();
+      await h.bild(s, 'fp-fehlt');
+      await t.locator('#b-speichern').click();
+      await h.meldung(t, /Veröffentlicht in/);
+      await t.locator('#fp-dossier').getByText('Im Dossier').waitFor();
+      gleich.ok(fs.existsSync(path.join(ziel, name)) && fs.existsSync(kopie));
+      gleich.equal(await seiten('8953-0001_Dossier.pdf'), (await seiten('EP_8953-0001_Einsatzplan.pdf')) + 2);
+      // Auch sofort mit dem Knopf
+      await ohne();
+      await t.locator('#b-fp-dazu').click();
+      await h.meldung(t, /Der Feuerwehrplan kommt ins Dossier/);
+      await h.bis(() => lies('daten/EP_8953-0001.json').anhaenge.length === 1);
+      // Online: einmal und als eigenes PDF
+      await t.locator('#b-speichern').click();
+      await h.meldung(t, /Veröffentlicht in/);
+      const ep = await s.evaluate(async () => {
+        const w = await Huelle.werkzeug('einsatzplan');
+        return (await w.paket()).l[0].inhalt;
+      });
+      gleich.deepEqual(
+        ep.map(d => [d.titel, d.fplan]),
+        [['Feuerwehrplan', 1]]
+      );
+      await t.locator('#b-fp').scrollIntoViewIfNeeded();
+      await h.bild(s, 'fp-im-dossier');
+      // Das PDF ist ganz weg: Der Einsatzplan meldet es, der Feuerwehrplan lässt sich nochmals veröffentlichen
+      await ohne();
+      fs.rmSync(path.join(ziel, name));
+      await t.locator('#b-speichern').click();
+      await h.meldung(t, /Das PDF des Feuerwehrplans fehlt/);
+      await t.locator('#b-fp').click();
+      await f.locator('#stand').getByText('Das PDF fehlt im Veröffentlichungsordner').waitFor();
+      await f.locator('#b-pub').click();
+      await h.meldung(f, /Das Dossier des Einsatzplans ist erneuert/);
+      gleich.ok(fs.existsSync(path.join(ziel, name)));
+      gleich.equal(lies('daten/EP_8953-0001.json').anhaenge.length, 1);
+      gleich.equal(await f.locator('#b-pub').isDisabled(), true);
+      await s.getByRole('button', { name: 'Einsatzpläne', exact: true }).click();
+      await t.locator('#fp-dossier').getByText('Im Dossier').waitFor();
     });
     await schritt('Änderung hebt die Freigabe auf, verwerfen bringt sie zurück', async () => {
       await s.getByRole('button', { name: 'Feuerwehrpläne', exact: true }).click();
@@ -198,6 +258,56 @@ module.exports = async schritt => {
       await h.bild(s, 'fp-blatt');
       await f.locator('.fehlt').getByRole('button', { name: 'Zeigen' }).first().click();
       await h.bis(() => !plan().blaetter[1].aus.includes(id));
+    });
+    await schritt('Text mit Zeiger steht als Nummer auf der Karte und ausgeschrieben links', async () => {
+      const r = await f.locator('body').evaluate(() => {
+        const alt = doc.elemente,
+          k = blatt.karte,
+          [lon, lat] = auf([900, 300], k);
+        doc.elemente = [
+          { id: 'n1', art: 'text', text: 'Hydrant 32', lon, lat, ziel: auf([860, 360], k), gr: 1 },
+          { id: 'n2', art: 'text', text: 'Nur ein Kasten', lon, lat, gr: 1 },
+          { id: 'n3', art: 'text', text: 'Kasten mit Zeiger', lon, lat, ziel: auf([700, 300], k), nummer: false, gr: 1 }
+        ];
+        const nr = stellen(blatt).map(q => [q.nr, q.e.text]),
+          zoom = k.zoom;
+        // Gleicher Abstand zum Ziel bei jedem Massstab
+        const weit = () => {
+          const s = sicht(doc.elemente[0], blatt),
+            [a, b] = [ab([s.lon, s.lat], k), ab(s.ziel, k)];
+          return Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]));
+        };
+        const a = weit();
+        k.zoom -= 1;
+        const b = weit();
+        k.zoom = zoom;
+        doc.elemente = alt;
+        male();
+        return { nr, a, b };
+      });
+      gleich.deepEqual(r.nr, [['1', 'Hydrant 32']]);
+      gleich.equal(r.a, r.b);
+    });
+    await schritt('liegt etwas unter der Spalte, bringt «Blatt anpassen» alles auf die freie Karte', async () => {
+      const r = await f.locator('body').evaluate(() => {
+        const alt = structuredClone([doc.elemente, blatt.karte]),
+          k = blatt.karte;
+        doc.elemente = [
+          [200, 200],
+          [1100, 500]
+        ].map((p, i) => {
+          const [lon, lat] = auf(p, k);
+          return { id: 'v' + i, art: 'sym', typ: 'tlf', lon, lat, gr: 1, rot: 0 };
+        });
+        const vorher = verdeckte(blatt).length,
+          m = masstab(k);
+        anpassen(blatt);
+        const e = { vorher, nachher: verdeckte(blatt).length, kleiner: masstab(blatt.karte) >= m };
+        [doc.elemente, blatt.karte] = alt;
+        male();
+        return e;
+      });
+      gleich.deepEqual(r, { vorher: 1, nachher: 0, kleiner: true });
     });
     await schritt('ein neuer Name im Einsatzplan wird zum Übernehmen angeboten', async () => {
       await s.getByRole('button', { name: 'Einsatzpläne', exact: true }).click();

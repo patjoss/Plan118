@@ -104,7 +104,29 @@ module.exports = async schritt => {
       await w.locator('#b-vorschau').click();
       await w.locator('#hinweis').getByText('So wird die Karte gedruckt').waitFor();
       await h.bild(s, 'wk-vorschau');
+      const blatt = f =>
+        w.locator('body').evaluate((_, f) => {
+          const { html, h, passt } = spalteHtml({ ...k, format: f[0], falten: f[1] });
+          return [/class="falt/.test(html), passt, Math.round(h)];
+        }, f);
+      gleich.deepEqual(await blatt(['A1', true]), [true, true, 2970]);
+      gleich.deepEqual(await blatt(['A3', true]), [true, true, 1485]);
+      gleich.deepEqual(await blatt(['A3', false]), [false, true, 1485]);
+      gleich.deepEqual(await blatt(['A4', undefined]), [false, true, 1470]);
       await w.locator('#b-vorschau').click();
+    });
+    await schritt('Nummern von Zufahrten, die aufeinander lägen, weichen sich aus', async () => {
+      const weit = await w.locator('body').evaluate(() => {
+        const V = blattSicht(k),
+          alt = gel,
+          z = [90, 110].map((rot, i) => ({ id: 'z' + i, typ: 'zufahrt', nr: String(i + 1), rot, p: k.mitte }));
+        gel = { abschnitte: [], zeichen: z };
+        zeichneInhalt(canvasStift(document.createElement('canvas').getContext('2d')), V, k, 1);
+        const [a, b] = z.map(z => schriftPunkt(z, V, 1));
+        gel = alt;
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+      });
+      gleich.ok(weit > 27, 'Abstand ' + weit);
     });
     await schritt('veröffentlichen legt das PDF mit Lageangabe ab', async () => {
       await w.locator('#b-pub').click();

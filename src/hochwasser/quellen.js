@@ -2,7 +2,7 @@
 const DIENST = 'https://maps.zh.ch/wfs/OGDZHWFS',
   REGISTER = 'https://api3.geo.admin.ch/rest/services/ech/MapServer/identify';
 export const QUELLE =
-  'Daten: Kanton Zürich (AWEL, amtliche Vermessung), Bundesamt für Statistik (GWR), Bundesamt für Umwelt, swisstopo';
+  'Daten: Kanton Zürich (AWEL, amtliche Vermessung), Bundesamt für Statistik (GWR), Bundesamt für Umwelt, Bundesamt für Bevölkerungsschutz (Kulturgüter), swisstopo';
 
 const warten = ms => new Promise(r => setTimeout(r, ms));
 // Die Dienste sind manchmal überlastet oder brechen die Verbindung ab. Dann nochmals fragen.
@@ -56,6 +56,22 @@ export async function abfluss([x0, y0, x1, y1], zelle) {
     aus[i] = ABFLUSS[((p[4 * i] << 16) | (p[4 * i + 1] << 8) | p[4 * i + 2]).toString(16).padStart(6, '0')] || 0;
   return { w, h, werte: aus };
 }
+// Kulturgüter von nationaler und regionaler Bedeutung, auch jenseits der Kantonsgrenze
+export const kulturgueter = g =>
+  json(
+    'https://api3.geo.admin.ch/rest/services/all/MapServer/identify?' +
+      new URLSearchParams({
+        geometry: g.join(),
+        geometryType: 'esriGeometryEnvelope',
+        layers: 'all:ch.babs.kulturgueter',
+        tolerance: 0,
+        sr: 2056,
+        returnGeometry: false,
+        imageDisplay: '1,1,1',
+        mapExtent: '0,0,1,1',
+        limit: 200
+      })
+  ).then(a => (a.results || []).map(r => r.attributes || r.properties));
 const wfs = (ebene, werte) =>
   json(
     DIENST +
@@ -71,6 +87,11 @@ const wfs = (ebene, werte) =>
       })
   ).then(a => a.features.filter(f => f.geometry));
 export const ebene = (name, g) => wfs(name, { BBOX: `${g.join()},urn:ogc:def:crs:EPSG::2056` });
+/* Fliesstiefen bei Starkregen (Kanton, 2025). Die Flächen bis 10 cm machen fast die ganze Datenmenge aus und fehlen darum. */
+export const fliesstiefen = g =>
+  wfs('0035_awel_wb_ofa_fliesstiefen_p100_f', {
+    FILTER: `<Filter xmlns="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><And><PropertyIsBetween><ValueReference>waterlevel_code</ValueReference><LowerBoundary><Literal>2</Literal></LowerBoundary><UpperBoundary><Literal>6</Literal></UpperBoundary></PropertyIsBetween><BBOX><ValueReference>geometry</ValueReference><gml:Envelope srsName="urn:ogc:def:crs:EPSG::2056"><gml:lowerCorner>${g[0]} ${g[1]}</gml:lowerCorner><gml:upperCorner>${g[2]} ${g[3]}</gml:upperCorner></gml:Envelope></BBOX></And></Filter>`
+  });
 const xml = t => t.replace(/[<>&"']/g, c => `&#${c.charCodeAt(0)};`);
 // Die Gemeinde mit genau diesem Namen, sonst null. Einige führt der Kanton mit Zusatz: «Musterwil (ZH)».
 const ZUSATZ = / \(ZH\)$/;

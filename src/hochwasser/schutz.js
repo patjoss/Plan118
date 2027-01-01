@@ -2,7 +2,7 @@
 import { el, frage, lauf } from './grund.js';
 import { auswahl, feld, finde, knopf, titelZeigen } from './felder.js';
 import { gewaehlt, merke } from './stand.js';
-import { BEWERTUNG, neuerAuftrag, nummern } from './plan.js';
+import { BEWERTUNG, auftraegeZu, neuerAuftrag, nummern } from './plan.js';
 import { setzen } from './sicht.js';
 import { reiter, waehle, zeigen } from './ansichten.js';
 import { stufen } from './vorschlaege.js';
@@ -11,7 +11,7 @@ import { zustand } from './zustand.js';
 function genauer(s) {
   const wo = finde('schutz', s.id),
     n = nummern(zustand.d),
-    l = zustand.d.auftraege.filter(a => (s.aus && a.aus === s.aus) || a.schutz === s.id);
+    l = auftraegeZu(zustand.d, s);
   return el(
     'div',
     { className: 'genauer' },
@@ -26,6 +26,13 @@ function genauer(s) {
     feld('Was kann passieren?', wo, 'passieren', { zeilen: 2 }),
     feld('Was darf nicht passieren?', wo, 'nicht', { zeilen: 2 }),
     feld('Was können wir tun?', wo, 'tun', { zeilen: 2 }),
+    feld('Vorhandener Gebäudeschutz', wo, 'vorhanden', { placeholder: 'zum Beispiel: Klappschott bei der Einfahrt' }),
+    s.bewertung === 'hotspot' &&
+      !l.length &&
+      feld('Warum keinen Auftrag? (Phase Weiss)', wo, 'grund', {
+        zeilen: 2,
+        placeholder: 'zum Beispiel: Die Eigentümerschaft schützt sich selbst'
+      }),
     feld('Begehung am', wo, 'begehung', { type: 'date' }),
     el(
       'div',

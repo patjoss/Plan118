@@ -1,7 +1,7 @@
 /* ---------- Ansicht: Kartenfeld einpassen, hineinzoomen, verschieben. Ändert nie den gedruckten Ausschnitt. ---------- */
 import { auf } from '../geometrie.js';
 import { $ } from '../grund.js';
-import { BH, BW } from '../plan.js';
+import { BH, BW } from '../blattmass.js';
 import { male } from './schirm.js';
 import { zustand } from '../zustand.js';
 

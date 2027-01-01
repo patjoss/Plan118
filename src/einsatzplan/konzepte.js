@@ -3,6 +3,7 @@
    Das veröffentlichte PDF hängt als Anhang mit dem Merkmal ek am Plan und kommt so ins Dossier. */
 import { anhaengeZeigen } from './anhangnamen.js';
 import { anhangOrdner, epDatei, holeDatei, ordnerHandle, veroeffentlichen } from './dossier.js';
+import { fpDatei, fpHolen } from './fplan.js';
 import { $, el, lauf, melde } from './grund.js';
 import { kontakteFrisch } from './kontaktliste.js';
 import { leererPlan, standZeigen } from './plan.js';
@@ -142,6 +143,13 @@ export const fpSetzen = (nr, datei, blob) =>
       return true;
     })
   );
+// Er ist schon veröffentlicht, steht aber noch nicht im Dossier
+export async function fpAufnehmen(nr) {
+  const f = await fpHolen(nr);
+  if (!f)
+    throw new Error('Das PDF des Feuerwehrplans fehlt. Bitte den Feuerwehrplan öffnen und nochmals veröffentlichen.');
+  return fpSetzen(nr, fpDatei(nr), f);
+}
 // Veröffentlicht den ganzen Plan, damit ein neues Konzept oder ein neuer Feuerwehrplan ins Dossier kommt. Ein offener Plan bleibt offen.
 export const ganzVeroeffentlichen = nr =>
   konzeptNacheinander(async () => {

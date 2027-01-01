@@ -9,7 +9,7 @@ import { $, EINST_LEER, el, frage, ichBin, lauf, lies, melde, schreibe, schreibe
 import { dokumenteAufraeumen } from './dokumente.js';
 import { ARTEN, DURCHFAHRT } from './texte.js';
 import { neueInfo, oeffne } from './werkzeug.js';
-import { LAGEN, lage, zeitraum } from './zeit.js';
+import { LAGEN, PHASEN, lage, neusteZuerst, phase, zeitraum } from './zeit.js';
 import { zustand } from './zustand.js';
 
 export const datei = d => `EI_${d.id}.json`;
@@ -88,28 +88,48 @@ export async function speichern(d) {
 }
 
 /* ---------- Liste ---------- */
-export const STAND = { gruen: 'Aktuell', gelb: 'Seither geändert', rot: 'Noch nicht veröffentlicht' };
-export const infoStand = d =>
+// «Aktuell» meint hier den Zeitraum, darum heisst der grüne Stand anders als bei den Plänen
+export const STAND = {
+  gruen: 'Veröffentlicht',
+  gelb: 'Seither geändert',
+  rot: 'Noch nicht veröffentlicht',
+  grau: LAGEN.vorbei
+};
+// Ob das Veröffentlichte noch stimmt, unabhängig vom Zeitraum
+export const pubStand = d =>
   !d.veroeffentlicht ? 'rot' : d.veroeffentlicht.revision === d.revision ? 'gruen' : 'gelb';
-const REIHE = ['jetzt', 'geplant', 'offen', 'vorbei'];
-export const sortiert = l =>
-  [...l].sort((a, b) => {
-    const x = lage(a),
-      y = lage(b);
-    // Vergangene: die neusten zuerst
-    return (
-      REIHE.indexOf(x) - REIHE.indexOf(y) || (x === 'vorbei' ? -1 : 1) * (a.ab || '').localeCompare(b.ab || '') || 0
-    );
-  });
+// Was vorbei ist, ist nicht mehr aktuell, auch wenn das Veröffentlichte stimmt
+export const infoStand = d => (lage(d) === 'vorbei' ? 'grau' : pubStand(d));
+export const sortiert = neusteZuerst;
+const GRUPPEN = { phase: 'Zeitraum', art: 'Art', keine: 'Keine Gruppen' },
+  sicht = { gruppe: 'phase' };
+// [[Name, Einträge]], ohne Gruppen ist der Name null
+export function gruppen(l) {
+  if (sicht.gruppe === 'keine') return l.length ? [[null, l]] : [];
+  const [namen, nach] = sicht.gruppe === 'art' ? [ARTEN, d => d.art] : [PHASEN, d => phase(d)];
+  return Object.entries(namen)
+    .map(([k, name]) => [name, l.filter(d => nach(d) === k)])
+    .filter(([, g]) => g.length);
+}
 export let filter;
 export function filterStart() {
+  const alt = localStorage.getItem('infogruppe');
+  if (GRUPPEN[alt]) sicht.gruppe = alt;
+  $('gruppe').append(...Object.entries(GRUPPEN).map(([value, t]) => el('option', { value }, t)));
+  $('gruppe').value = sicht.gruppe;
+  $('gruppe').onchange = e => {
+    localStorage.setItem('infogruppe', (sicht.gruppe = e.target.value));
+    liste();
+  };
   filter = listenfilter({
     farben: STAND,
     farbe: infoStand,
+    ruhend: { k: 'grau', titel: 'Auch zeigen, was vorbei ist' },
     text: d =>
       [d.nr, d.titel, d.ort, d.grund, d.zufahrt, d.auskunft, ...(d.dokumente || []).map(x => x.name)].join(' '),
     filter: {
-      lage: { name: 'Zeitraum', werte: d => [LAGEN[lage(d)]] },
+      // Für «Vorbei» gibt es den Knopf
+      lage: { name: 'Zeitraum', werte: d => (lage(d) === 'vorbei' ? [] : [LAGEN[lage(d)]]) },
       art: { name: 'Art', werte: d => [ARTEN[d.art]] }
     },
     suche: 'l-suche',
@@ -122,21 +142,26 @@ const dokText = ({ dokumente: l }) => l?.length && (l.length === 1 ? '1 Dokument
 export function liste() {
   const l = sortiert(filter.treffer(zustand.infos));
   filter.zeigen(zustand.infos);
-  let g = '';
   const still = f =>
     lauf(async e => {
       e.stopPropagation();
       await f();
     });
   $('tab').replaceChildren(
-    ...l.flatMap(d => {
-      const s = infoStand(d),
-        x = lage(d),
-        r = [];
-      if (x !== g)
-        r.push(el('tr', { className: 'gruppe' }, el('th', { colSpan: 5, scope: 'rowgroup' }, LAGEN[(g = x)])));
-      r.push(
-        el(
+    ...gruppen(l).flatMap(([name, g]) => [
+      ...(name === null
+        ? []
+        : [
+            el(
+              'tr',
+              { className: 'gruppe' },
+              el('th', { colSpan: 5, scope: 'rowgroup' }, name, el('span', {}, String(g.length)))
+            )
+          ]),
+      ...g.map(d => {
+        const s = infoStand(d),
+          x = lage(d);
+        return el(
           'tr',
           { onclick: () => oeffne(d) },
           el(
@@ -192,13 +217,14 @@ export function liste() {
               'Löschen'
             )
           )
-        )
-      );
-      return r;
-    })
+        );
+      })
+    ])
   );
   $('leer').hidden = !!l.length;
   $('leer').textContent = zustand.infos.length
-    ? 'Nichts passt zur Suche.'
+    ? filter.verborgen(zustand.infos)
+      ? 'Hier ist nur etwas, das vorbei ist. Ein Klick auf «Vorbei» zeigt es.'
+      : 'Nichts passt zur Suche.'
     : 'Noch keine Einsatzinformationen. Hier erfasst du Strassensperrungen, Baustellen und Anlässe mit Karte und Zeitraum.';
 }

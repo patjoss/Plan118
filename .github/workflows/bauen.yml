@@ -9,6 +9,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 jobs:
   bauen:
+    if: github.repository != 'patjoss/Plan118-dev'
     strategy:
       fail-fast: false
       # -noreset: Sonst startet Xvfb neu, sobald kein Fenster mehr offen ist, und das nächste findet keinen Bildschirm
@@ -32,6 +33,7 @@ jobs:
       - run: npm run paket
         env:
           PLAN118_GOOGLE: ${{ secrets.PLAN118_GOOGLE }}
+      - run: node test/paket.js
       - name: Installer ausprobieren
         if: runner.os == 'Windows'
         shell: pwsh

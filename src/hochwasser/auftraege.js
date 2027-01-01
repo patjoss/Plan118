@@ -1,5 +1,5 @@
 /* Reiter «Aufträge»: nummerierte Aufträge je Phase mit Karte, Zeichen, Posten und Fotos */
-import { dateiWaehlen, el, frage, lauf, melde, neueId } from './grund.js';
+import { dateiWaehlen, datumCH, el, frage, lauf, melde, neueId } from './grund.js';
 import { alleBausteine, bausteinAus, kurz } from './bausteine.js';
 import { bausteinSichern } from './bausteinseite.js';
 import { massnahmen } from './massnahmen.js';
@@ -9,7 +9,9 @@ import { gewaehlt, merke } from './stand.js';
 import { neuerAuftrag, nummern } from './plan.js';
 import { hin, setzen } from './sicht.js';
 import { waehle, zeigen } from './ansichten.js';
-import { PHASEN } from './stufen.js';
+import { HINTERGRUND, PHASEN, hintergrund } from './stufen.js';
+import { aufbauzeit, sandsaecke, zeitText } from './ausbildung.js';
+import { hat } from './karte.js';
 import { ZEICHEN, zeichenAdresse } from './zeichen.js';
 import { zustand } from './zustand.js';
 
@@ -135,7 +137,15 @@ function genauer(a) {
     andere = Object.fromEntries([
       ['', 'Keinem'],
       ...d.auftraege.filter(x => x.id !== a.id && !x.zu).map(x => [x.id, `${n[x.id]} ${x.titel}`])
-    ]);
+    ]),
+    gemessen = aufbauzeit(a),
+    hinweis = el('p', { className: 'klein' }),
+    richtwert = () => {
+      const s = sandsaecke(wo() || a);
+      hinweis.hidden = !s;
+      hinweis.textContent = `Richtwert für einen Damm dieser Grösse: rund ${s.toLocaleString('de-CH')} Sandsäcke (Handbuch Hochwasserschutz, BABS 2025).`;
+    };
+  richtwert();
   return el(
     'div',
     { className: 'genauer' },
@@ -163,9 +173,24 @@ function genauer(a) {
         max: 200,
         lesen: x => Math.max(0, Math.round(+x) || 0)
       }),
-      feld('Standort Material', wo, 'standort')
+      feld('Zuständig', wo, 'wer', { placeholder: 'Feuerwehr' })
     ),
-    feld('Material, je Zeile mit Anzahl', wo, 'material', { zeilen: 3, placeholder: '50 Sandsäcke\n1 Tauchpumpe' }),
+    feld('Material, je Zeile mit Anzahl', wo, 'material', {
+      zeilen: 3,
+      placeholder: '50 Sandsäcke\n1 Tauchpumpe',
+      danach: richtwert
+    }),
+    feld('Standort Material', wo, 'standort'),
+    el(
+      'div',
+      { className: 'drei' },
+      feld('Länge in m', wo, 'laenge', { type: 'number', min: 0, max: 9999, danach: richtwert }),
+      feld('Höhe in m', wo, 'hoehe', { type: 'number', min: 0, max: 5, step: 0.1, danach: richtwert }),
+      feld('Aufbauzeit in min', wo, 'dauer', { type: 'number', min: 0, max: 999 })
+    ),
+    hinweis,
+    gemessen?.am &&
+      el('p', { className: 'klein' }, `Auf dem Blatt steht die geübte Zeit: ${zeitText(gemessen, datumCH)}.`),
     feld('Besonderes', wo, 'besonderes', { zeilen: 2 }),
     feld('Sicherheit', wo, 'sicherheit', { zeilen: 2 }),
     el('h3', {}, 'Auslöser'),
@@ -185,6 +210,16 @@ function genauer(a) {
           ? knopf('Hinzoomen', () => hin(a.p, 0.35))
           : knopf('Ort setzen', () => setzen({ was: 'auftrag', id: a.id })),
         knopf('+ Posten', () => setzen({ was: 'posten' }))
+      ),
+      auswahl(
+        'Hintergrund auf diesem Blatt',
+        wo,
+        'tiefe',
+        {
+          '': `Wie im ganzen Plan: ${HINTERGRUND[d.tiefe]}`,
+          ...Object.fromEntries(Object.entries(HINTERGRUND).filter(([w]) => hat(zustand.karte, w)))
+        },
+        () => (wo().tiefe = hintergrund(wo().tiefe) || '')
       ),
       el(
         'div',

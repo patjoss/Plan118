@@ -1,5 +1,63 @@
 # Änderungen
 
+## 1.1.0
+
+Alle Karten im gleichen Look, der Datenabgleich und Einsatzkonzepte direkt aus Word und PDF.
+
+Nach dem Update
+
+- Feuerwehrpläne: Jedes Blatt einmal öffnen. Liegt etwas unter der neuen linken Spalte, «Blatt anpassen» anklicken. Danach freigeben und veröffentlichen.
+- Hochwasserpläne: Extremhochwasser, Starkregen und die neuen Vorschläge kommen mit «Karte», «Neu laden». Antworten und Aufträge bleiben.
+
+Einsatzpläne
+
+- Neu: Datenabgleich für mehrere oder alle Pläne, in der Liste unter «Mehr». Er vergleicht sie mit dem Gebäuderegister und dem PV-Verzeichnis des Bundes, mit offenen Geodaten des Kantons Zürich (mögliche Tiefgarage, Hochwasser, Starkregen, Gas-Transportleitung, Hochspannung, Denkmalschutz, belasteter Standort) und mit euren Hydranten und Leitungen. Die Themen sind einzeln wählbar, jede Änderung lässt sich übernehmen oder verwerfen.
+- Der Datenabgleich ersetzt den Knopf «Gebäuderegister» bei den gewählten Plänen, der Werte ohne Rückfrage ergänzte.
+- Der veröffentlichte Feuerwehrplan gehört fest zum Dossier und steht nicht mehr unter «Anhänge». Fehlt er, kommt er beim nächsten Veröffentlichen von selbst dazu, oder sofort mit «Ins Dossier».
+- Behoben: Wer den Feuerwehrplan unter «Anhänge» entfernte, löschte beim Veröffentlichen auch sein PDF. Fehlt es schon, sagt es Plan118 beim Feuerwehrplan, und «Veröffentlichen» ist dort wieder offen.
+- Behoben: Bei ähnlichen Strassennamen kam aus dem Gebäuderegister manchmal das falsche Haus, zum Beispiel «Hintere Bahnhofstrasse 3» statt «Bahnhofstrasse 3».
+
+Einsatzkonzepte
+
+- Neu: Bestehende Konzepte direkt aus Word oder PDF einlesen, ohne KI, unter «Neues Einsatzkonzept», «Aus Word oder PDF». Aus Word werden Texte, Listen, Tabellen und Bilder zu Bausteinen. Ein Fenster fragt ab, was im Dokument fehlt, und zeigt, welcher Teil wohin kommt.
+- Hat das PDF Text, auch aus einer Texterkennung (OCR), füllt Plan118 damit Seite 1 aus. Die übrigen Seiten kommen unverändert als Bild oder als Text zum Bearbeiten.
+- Word-Vorlage zum Herunterladen, Ausfüllen und Einlesen.
+- Behoben: Eine Karte mitten auf der Seite ragte über den Seitenrand hinaus.
+
+Feuerwehrpläne und Waldbrandkarten
+
+- Neues Aussehen wie beim Hochwasserplan: Karte bis zum Blattrand, links roter Plankopf und Legende.
+- Feuerwehrpläne: Neuer Hintergrund «AV grau» mit grauen Gebäuden und weissen Strassen, damit eure Zeichen auffallen. Neue Blätter beginnen damit.
+- Feuerwehrpläne: Texte mit Zeiger stehen als Nummer auf der Karte und ausgeschrieben in der Liste «Stellen». Pro Text wählst du Nummer oder Kasten.
+- Waldbrandkarten: Zum Falten eingeteilt, füllen Titelseite, Legende und Schadenplatz je ein ganzes Faltfeld. Der Titel liegt aussen.
+- Waldbrandkarten: Zufahrten sind Nummern, deren Spitze in Fahrtrichtung zeigt. Das BORS-Raster ist grau statt rot.
+
+Hochwasserpläne
+
+- Neu als Hintergrund: Extremhochwasser (EHQ) und die Starkregenkarte des Kantons von 2025, am Bildschirm und im Druck. Jeder Auftrag kann einen eigenen Hintergrund haben.
+- Neu: Risikokarte mit allen Schutzgütern, Mitteltabelle nach der Vorlage des Kantons und Gefährdungsdossier unter «Pakete».
+- Neu: Reiter «Ausbildung» mit dem Ausbildungskonzept nach dem Leitfaden des Kantons, einem Übungsplan für vier Jahre und einem Übungsblatt zu jedem Auftrag. Die gemessene Aufbauzeit steht danach auf dem Auftragsblatt.
+- Neue Vorschläge für Kulturgüter und belastete Standorte, dazu die Bausteine «Kulturgut schützen» und «Schadstoffe zurückhalten». Ein Gebiet einer anderen Gemeinde mitten im Ort, zum Beispiel ein Kloster, gehört als «Enklave» zum Plan.
+- An Limmat, Sihl, Töss, Thur und Reuss schlägt Plan118 den Alarm des Kantons als Auslöser für die Phasen vor. Bei Sandsäcken nennt es den Richtwert des Bundes.
+- Plan118 meldet Hotspots ohne Auftrag und ohne Begründung. Es meldet auch, wenn niemand die Lage beobachtet, bevor Orange oder Rot beginnt.
+- Behoben: Flächen, bei denen der Kanton nur «Wasser» ohne Tiefe angibt, fehlten. Lange Workshop-Listen liefen in die Fusszeile.
+
+Einsatzinformationen
+
+- Neu: Übersichtskarte unter «Mehr». Sie zeigt alle Einsatzinformationen eines Zeitraums auf einem Blatt A4, A3 oder A2, wählbar nach Art und Durchfahrt.
+- Die neusten stehen oben, was vorbei ist, blendet die Liste aus. «Gruppieren» ordnet nach Zeitraum oder nach Art.
+- Behoben: Nach Ablauf stand beim Stand weiter «Aktuell», jetzt «Vorbei».
+
+Online-Seite
+
+- Der Feuerwehrplan erscheint beim Einsatzplan nur noch einmal und öffnet sich als eigenes PDF.
+- Neu: Schnittstelle für die Einsatzführung LAGORIS, unter «Einstellungen», «Online». Eröffnet dort jemand einen Einsatz an der Adresse eines Einsatzplans, holt LAGORIS das Dossier von der Online-Seite.
+- Behoben: Das Hochladen über FTPS brach bei «LIZENZEN.txt» ab oder blieb nach «425 Unable to build data connection» stehen.
+
+Installation
+
+- Die Windows-Datei heisst neu immer «Plan118-Windows.exe», ohne Versionsnummer. Wer Plan118 über die IT verteilt, passt den Dateinamen im Befehl an.
+
 ## 1.0.0
 
 Plan118 ist öffentlich.

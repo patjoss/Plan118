@@ -93,6 +93,8 @@ schreibe(
     '\n\n==== Liberation Sans ====\n' +
     lies('src/schriften/LIZENZ.txt')
 );
+// Zweites Exemplar für den Programmordner (extraFiles): Was dort steht, lässt electron-builder im Programm selbst weg
+fs.copyFileSync(path.join(web, 'fremd/LIZENZEN.txt'), path.join(__dirname, 'bau/LIZENZEN.txt'));
 
 // Unveränderte Dateien und Stile. Aus jedem Stylesheet entsteht eines für hell und dunkel (dunkel.js).
 const WERKZEUGE = ['einsatzplan', 'feuerwehrplan', 'einsatzkonzept', 'waldkarten', 'einsatzinfo', 'hochwasser'];

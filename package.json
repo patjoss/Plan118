@@ -1,7 +1,7 @@
 {
   "name": "plan118",
   "productName": "Plan118",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Einsatzplanung für Schweizer Feuerwehren",
   "license": "AGPL-3.0-only",
   "author": {
@@ -21,7 +21,7 @@
     "test": "node bauen.js --test && node --test \"test/einheit/*.test.js\" && node test/oberflaeche/alle.js",
     "pruefen": "eslint . && prettier --check .",
     "formatieren": "eslint . --fix ; prettier --write .",
-    "paket": "node bauen.js && electron-builder --publish never"
+    "paket": "node bauen.js && electron-builder --publish never --config bau/paket.js"
   },
   "build": {
     "appId": "ch.plan118.app",
@@ -38,7 +38,7 @@
     ],
     "extraFiles": [
       {
-        "from": "web/fremd/LIZENZEN.txt",
+        "from": "bau/LIZENZEN.txt",
         "to": "LIZENZEN.txt"
       }
     ],
@@ -71,7 +71,7 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Plan118-${version}-Windows.${ext}"
+      "artifactName": "Plan118-Windows.${ext}"
     },
     "linux": {
       "target": [

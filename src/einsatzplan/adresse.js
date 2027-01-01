@@ -1,5 +1,6 @@
 import { $, datumCH, el, lauf, melde, zeilen } from './grund.js';
-import { GWR_FELDER, gwrEintragen, gwrGasHinweis, gwrPlan, pvHolen, pvZeigen } from './gwr.js';
+import { gwrPlan, pvHolen, pvZeigen } from './gwr.js';
+import { GWR_FELDER, gwrEintragen, gwrGasHinweis } from './gwrvergleich.js';
 import { nummerVorschlagen } from './nummern.js';
 import { dirty, internGeaendert, titel } from './plan.js';
 import { adressen } from './planliste.js';

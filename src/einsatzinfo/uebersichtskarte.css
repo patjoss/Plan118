@@ -1,0 +1,84 @@
+.plan > canvas,
+.grund {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nummern svg {
+  position: absolute;
+  inset: 0;
+}
+.spalte {
+  position: absolute;
+  left: 28px;
+  top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.spalte .karte {
+  position: relative;
+  left: 0;
+  top: 0;
+  width: 490px;
+  flex: none;
+}
+.kopf .gross {
+  hyphens: manual;
+}
+.liste {
+  padding: 16px 22px;
+}
+.liste .legende {
+  font-size: 15px;
+  padding-bottom: 8px;
+}
+.liste p {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.nr {
+  color: #fff;
+}
+.ei {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #e0e3e7;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.ei .nr {
+  flex: none;
+}
+.ei > div {
+  min-width: 0;
+}
+.ei b {
+  font-size: 17px;
+}
+.ei > div > :is(b, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan {
+  break-after: page;
+}
+.plan:last-child {
+  break-after: auto;
+}
+.listenseite .tb {
+  width: calc(100% - 68px);
+  margin: 20px 34px;
+}
+.listenseite .tb td {
+  max-width: 420px;
+  height: 46px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}

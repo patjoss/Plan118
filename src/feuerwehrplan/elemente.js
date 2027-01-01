@@ -1,28 +1,38 @@
 /* ---------- Zeichnen: dieselbe Funktion für Bildschirm und PDF ---------- */
 import { abschnittName, sichtbar } from './abschnitte.js';
 import { zeichneBors } from './bors.js';
-import { BORSQUELLE, borsStufe } from '../teile/borsraster.js';
 import { zeichneRaster } from './extras.js';
-import { BASIS } from '../teile/grundkarten.js';
-import { PT, ab, anzahlText, dicht, laenge, masstab, rund10, schlaeuche, sicht, spur, vorz } from './geometrie.js';
-import { datumCH } from './grund.js';
-import { BH, BW } from './plan.js';
+import {
+  NUMMER,
+  PT,
+  ab,
+  anzahlText,
+  dicht,
+  laenge,
+  masstab,
+  rund10,
+  schlaeuche,
+  sicht,
+  spitze as zeigerEnde,
+  spur,
+  vorz
+} from './geometrie.js';
+import { BH, BW } from './blattmass.js';
 import { hydranten } from './planliste.js';
 import { zustand } from './zustand.js';
-import { ebZeilen } from '../teile/ebenen/bild.js';
-import { ebenenQuellen } from '../teile/ebenen/grund.js';
+import { stellen } from './stellen.js';
 import { ROT, SYM, Z } from '../teile/signaturen.js';
 import { FLAECHEN, LINIEN, MITTEL, TEXTE } from '../teile/zeichen.js';
 import { umrissMit } from '../teile/umriss.js';
 
-export const umriss = umrissMit('Arial');
+export const umriss = umrissMit('Barlow,Arial');
 export const messX = document.createElement('canvas').getContext('2d');
 export function textMasse(e, g) {
   const z = (e.text || ' ').split('\n'),
     px = 11 * g * (e.gr || 1);
   let w = 0;
   z.forEach((t, i) => {
-    messX.font = `${i && e.stil !== 'blau' ? '' : 'bold '}${px}px Arial`;
+    messX.font = `${i && e.stil !== 'blau' ? '' : 'bold '}${px}px Barlow,Arial`;
     w = Math.max(w, messX.measureText(t).width);
   });
   return { z, px, w: w + px * 1.1, h: z.length * px * 1.25 + px * 0.5 };
@@ -77,6 +87,7 @@ export function zeichneElement(x, e, k, g) {
     x.restore();
     return;
   }
+  if (e.art === 'text' && e.nr) return zeichneNummer(x, e, k, g);
   if (e.art === 'text') {
     const m = textMasse(e, g),
       [X, Y] = ab([e.lon, e.lat], k),
@@ -118,7 +129,7 @@ export function zeichneElement(x, e, k, g) {
     m.z.forEach((t, i) => {
       const y = Y - m.h / 2 + m.px * (0.92 + i * 1.25);
       if (!fond) return umriss(x, t, m.px, schrift, X, y);
-      x.font = `${i ? '' : 'bold '}${m.px}px Arial`;
+      x.font = `${i ? '' : 'bold '}${m.px}px Barlow,Arial`;
       x.textAlign = 'center';
       x.textBaseline = 'middle';
       x.fillStyle = schrift;
@@ -161,6 +172,43 @@ export function zeichneElement(x, e, k, g) {
       px = (e.art === 'flaeche' ? 14 : 11.5) * g * (e.gr || 1);
     t.forEach((s, i) => umriss(x, s, i ? px * 0.85 : px, farbe, X, Y + i * px * 1.15));
   }
+}
+const NUMMERNFARBE = {
+  weiss: ['#16181d', '#fff'],
+  rot: [ROT, '#fff'],
+  gelb: ['#ffe600', '#16181d'],
+  blau: ['#0b5cab', '#fff']
+};
+// Hydranten sind blau wie ihr Zeichen
+export const nummernFarbe = e => NUMMERNFARBE[e.stil === 'weiss' && /^hydrant/i.test(e.text || '') ? 'blau' : e.stil];
+function zeichneNummer(x, e, k, g) {
+  const [X, Y] = ab([e.lon, e.lat], k),
+    r = NUMMER * g * (e.gr || 1),
+    [farbe, schrift] = nummernFarbe(e);
+  x.save();
+  x.fillStyle = farbe;
+  x.strokeStyle = '#111';
+  x.lineJoin = 'round';
+  if (e.ziel) {
+    const [a, b] = zeigerEnde([X, Y], ab(e.ziel, k)),
+      n = Math.hypot(a - X, b - Y) || 1,
+      [dx, dy] = [((b - Y) / n) * r * 0.45, ((a - X) / n) * r * 0.45];
+    x.beginPath();
+    x.moveTo(a, b);
+    x.lineTo(X + dx, Y - dy);
+    x.lineTo(X - dx, Y + dy);
+    x.closePath();
+    x.lineWidth = r / 13;
+    x.fill();
+    x.stroke();
+  }
+  Z.kreis(x, X, Y, r, farbe, '#111', r / 11);
+  x.fillStyle = schrift;
+  x.font = `bold ${r * 1.1}px Barlow,Arial`;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(e.nr, X, Y + r * 0.06);
+  x.restore();
 }
 // Mitte des Teils einer Linie, der im Kartenfeld liegt
 function sichtbareMitte(p) {
@@ -229,7 +277,8 @@ export const geordnet = () =>
     .sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1])
     .map(a => a[0]);
 export function zeichneBlatt(x, b) {
-  const k = b.karte;
+  const k = b.karte,
+    nr = new Map(stellen(b).map(s => [s.e, s.nr]));
   zeichneBors(x, b); // unter allen Zeichen
   for (const e of geordnet().filter(e => e.art === 'flaeche')) mitDeckung(x, e, b);
   if (b.hydranten)
@@ -243,85 +292,14 @@ export function zeichneBlatt(x, b) {
       x.restore();
       if (h.nr && masstab(k) <= 2600) umriss(x, h.nr, 8 * b.gr, '#2d4a9b', X + 7.5 * b.gr, Y - 5 * b.gr, 'left');
     }
-  for (const e of geordnet().filter(e => e.art !== 'flaeche')) mitDeckung(x, e, b);
+  for (const e of geordnet().filter(e => e.art !== 'flaeche')) mitDeckung(x, e, b, nr.get(e));
+  if (b.raster === true) zeichneRaster(x, k);
 }
-function mitDeckung(x, e, b) {
+function mitDeckung(x, e, b, nr) {
   const s = sichtbar(e, b);
   if (!s) return;
   x.save();
   x.globalAlpha = s;
-  zeichneElement(x, sicht(e, b), b.karte, b.gr);
+  zeichneElement(x, { ...sicht(e, b), nr }, b.karte, b.gr);
   x.restore();
-}
-export function beiwerk(x, b) {
-  // Nordpfeil, Massstab und Quelle
-  if (b.raster === true) zeichneRaster(x, b.karte);
-  const k = b.karte,
-    q = [BASIS[k.basis].quelle];
-  if (b.hydranten) {
-    const da = new Set(
-      hydranten
-        .filter(h => {
-          const [a, c] = ab(h.p, k);
-          return a > 0 && c > 0 && a < BW && c < BH;
-        })
-        .map(h => h.q)
-    );
-    if (da.size) q.push('Hydranten: ' + [...da].map(h => `${h.name} ${datumCH(h.stand)}`).join(', '));
-  }
-  if (borsStufe(b)) q.push(BORSQUELLE);
-  q.push(...ebenenQuellen(b.ebenen));
-  x.font = '8px Arial';
-  const qz = ebZeilen(x, q, BW - 20),
-    hoch = (qz.length - 1) * 10;
-  const mpp = masstab(k) * PT,
-    L = [5, 10, 20, 50, 100, 200, 500, 1000].filter(n => n / mpp <= 150).pop() || 5,
-    w = L / mpp,
-    X = BW - w - 26;
-  x.save();
-  x.translate(0, -hoch);
-  x.fillStyle = '#ffffffe8';
-  x.fillRect(X - 10, BH - 50, w + 26, 34);
-  x.strokeStyle = '#111';
-  x.lineWidth = 2;
-  x.beginPath();
-  x.moveTo(X, BH - 30);
-  x.lineTo(X, BH - 24);
-  x.lineTo(X + w, BH - 24);
-  x.lineTo(X + w, BH - 30);
-  x.stroke();
-  x.fillStyle = '#111';
-  x.font = 'bold 11px Arial';
-  x.textAlign = 'center';
-  x.textBaseline = 'alphabetic';
-  x.fillText(L + ' m', X + w / 2, BH - 33);
-  x.restore();
-  x.save();
-  x.translate(BW - 26, 34);
-  x.fillStyle = '#ffffffe8';
-  x.fillRect(-15, -26, 30, 52);
-  Z.poly(
-    x,
-    [
-      [0, -22],
-      [8, 0],
-      [0, -5],
-      [-8, 0]
-    ],
-    '#111'
-  );
-  x.font = 'bold 18px Arial';
-  x.fillStyle = '#111';
-  x.fillText('N', 0, 19);
-  x.restore();
-  x.font = '8px Arial';
-  x.textAlign = 'right';
-  qz.reverse().forEach((t, i) => {
-    const tw = x.measureText(t).width,
-      y = BH - i * 10;
-    x.fillStyle = '#ffffffe8';
-    x.fillRect(BW - tw - 10, y - 13, tw + 10, i ? 10 : 13);
-    x.fillStyle = '#333';
-    x.fillText(t, BW - 5, y - 3.8);
-  });
 }

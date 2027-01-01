@@ -3,10 +3,11 @@ import { el, frage, herunterladen, lauf, melde } from './grund.js';
 import { feld, knopf, listenfeld } from './felder.js';
 import { angefasst, merke } from './stand.js';
 import { bedarf, fehlt, nummern, personalJePhase } from './plan.js';
-import { einzelne, drucken, ordnerPdf, zipBauen } from './druck.js';
+import { beilagePdf, einzelne, drucken, ordnerPdf, zipBauen } from './druck.js';
 import { kreis } from './auftraege.js';
 import { reiter, waehle, zeigen } from './ansichten.js';
 import { PHASEN } from './stufen.js';
+import { ABONNIEREN, alarmeFuer, eingetragen, eintragen } from './alarme.js';
 import { zustand } from './zustand.js';
 
 const farben = p => `--p:${PHASEN[p].farbe};--s:${PHASEN[p].schrift}`;
@@ -19,6 +20,29 @@ export function phasen() {
       { className: 'klein' },
       'Je Zeile ein Eintrag. Die Phasen und Auslöser stammen aus dem Leitfaden des Kantons und lassen sich anpassen.'
     ),
+    ...alarmeFuer(zustand.karte.baeche)
+      .filter(a => !eingetragen(d, a))
+      .map(a =>
+        el(
+          'section',
+          { className: 'phase' },
+          el('h2', {}, `${a.name} als Auslöser`),
+          el(
+            'p',
+            { className: 'klein' },
+            `Der Kanton alarmiert Feuerwehren automatisch. Vorschlag: ${Object.entries(a.phasen)
+              .map(([p, t]) => `Phase ${PHASEN[p].name} bei ${t.split(', ').at(-1)}`)
+              .join(', ')}. Den Alarm musst du beim Kanton `,
+            el('a', { href: ABONNIEREN, target: '_blank', rel: 'noopener' }, 'abonnieren'),
+            '.'
+          ),
+          knopf('Als Auslöser eintragen', () => {
+            merke();
+            eintragen(zustand.d, a);
+            zeigen();
+          })
+        )
+      ),
     ...Object.entries(PHASEN).map(([p, x]) =>
       el(
         'section',
@@ -166,6 +190,18 @@ const paket = f =>
       if (zustand.d) zeigen();
     }
   });
+export async function beilageLaden(art) {
+  zustand.druckt = true;
+  zeigen();
+  try {
+    const { name, pdf } = await beilagePdf(zustand.d, zustand.karte, art, t => melde(t + ' …'));
+    await herunterladen(new Blob([pdf], { type: 'application/pdf' }), name);
+    melde('Fertig');
+  } finally {
+    zustand.druckt = false;
+    if (zustand.d) zeigen();
+  }
+}
 export function pakete() {
   const d = zustand.d,
     l = fehlt(d),
@@ -198,7 +234,7 @@ export function pakete() {
       ),
       karte(
         'Für den Ordner',
-        'Ein PDF zum Ausdrucken: Deckblatt, acht Register mit Trennblättern und alle Blätter in der richtigen Reihenfolge.',
+        'Ein PDF zum Ausdrucken: Deckblatt, neun Register mit Trennblättern und alle Blätter in der richtigen Reihenfolge.',
         knopf(
           'PDF mit Register erstellen',
           paket(async (d, g, name) =>
@@ -211,6 +247,15 @@ export function pakete() {
         'Online',
         'Kommt mit den Einsatzplänen in dasselbe Online-Paket, mit Kennwort und auch offline am Handy. Dafür zuerst oben rechts veröffentlichen.',
         el('label', { className: 'ck' }, ck, 'Ins Online-Paket aufnehmen')
+      ),
+      karte(
+        'Gefährdungsdossier',
+        'Arbeitspapier für Workshop und Begehung: Schwachstellen, Früherkennung und je eine Karte für HQ30, HQ100, HQ300, Extremhochwasser und Starkregen.',
+        knopf(
+          'Gefährdungsdossier erstellen',
+          lauf(() => beilageLaden('gefaehrdung')),
+          { className: 'haupt', disabled: !!zustand.druckt }
+        )
       )
     )
   ];

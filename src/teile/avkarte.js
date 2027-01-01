@@ -25,6 +25,30 @@ export const PLAN_FARBEN = { 'Gebäude mit Einsatzplan': '#a80000', 'Tiefgarage 
 const GRUND = '#fff',
   LINIE = '#1a1a1a',
   UFER = '#6fb0bf';
+// Dieselbe Karte in Grau, damit die Zeichen darauf hervortreten: Feuerwehrplan
+const GRAU = {
+  Gebäude: '#bcc0c8',
+  'Gebäude im Bau': '#dde0e5',
+  Strasse: '#ffffff',
+  'Trottoir, Platz': '#f6f7f8',
+  Wald: '#dfead6',
+  Gewässer: '#bfdcf0',
+  'Unterirdisches Gebäude': '#d5d8dd'
+};
+const BUNT = { ton: f => f, schrift: 'Arial' },
+  RUHIG = {
+    ton: f => TOENE.get(f) || f,
+    schrift: 'Barlow,Arial'
+  },
+  TOENE = new Map([
+    ...Object.entries(AV_FARBEN).map(([k, f]) => [f, GRAU[k]]),
+    [LINIE, '#aeb3bb'],
+    [UFER, '#8fbfe0'],
+    ['#dcdcdc', '#eceef0'], // Bahngebiet
+    ['#f0a070', '#aeb3bb'], // Rand im Bau
+    ['#6b8f96', '#b4b9c1'], // Rand unter dem Boden
+    ['#c7e8f0b3', '#ffffff99']
+  ]);
 // Ab so vielen Punkten pro Meter gibt es Umrisse und Namen
 export const NAH = 0.7,
   NAMEN_AB = 0.45,
@@ -182,13 +206,13 @@ function kreise(x, hindernisse, P, m, s) {
 // Ein Name, der einen anderen berühren würde, fällt weg. Verglichen wird entlang der Schrift Punkt für Punkt.
 // Liegt auf dem Namen etwas Gezeichnetes, rückt er der Strasse entlang, sonst neben die Strasse.
 // h = Schrifthöhe, m = Bildpunkte pro Meter
-export function namenMalen(x, { namen, achsen }, P, h, s, m, hindernisse = []) {
+export function namenMalen(x, { namen, achsen }, P, h, s, m, hindernisse = [], schrift = 'Arial') {
   const zu = kreise(x, hindernisse, P, m, s),
     belegt = [],
     da = new Set(),
     drin = ([a, b]) => a > h && b > h && a < x.canvas.width - h && b < x.canvas.height - h;
   x.save();
-  x.font = `${h}px Arial`;
+  x.font = `${h}px ${schrift}`;
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.lineJoin = 'round';
@@ -245,7 +269,7 @@ export function namenMalen(x, { namen, achsen }, P, h, s, m, hindernisse = []) {
   return [...belegt, ...zu];
 }
 // Gebäude- und Flurnamen dort, wo neben den Strassennamen noch Platz ist
-function texteMalen(x, texte, belegt, P, s) {
+function texteMalen(x, texte, belegt, P, s, schrift) {
   for (const t of texte) {
     const h = (t.gross ? 15 : 11) * s,
       [a, b] = P(t.p),
@@ -257,18 +281,18 @@ function texteMalen(x, texte, belegt, P, s) {
     belegt.push(...punkte);
     x.save();
     x.translate(a, b);
-    avTextMalen(x, t, h, s, 'italic');
+    avTextMalen(x, t, h, s, 'italic', schrift);
     x.restore();
   }
 }
 const WAAGRECHT = ['left', 'center', 'right'],
   SENKRECHT = ['top', 'top', 'middle', 'alphabetic', 'bottom'];
 // Schreibt einen Text der Vermessung an der Stelle, auf die x verschoben ist, mit seiner Drehung und Ausrichtung
-export function avTextMalen(x, t, h, s, schrift = '') {
+export function avTextMalen(x, t, h, s, stil = '', schrift = 'Arial') {
   const zeilen = t.text.split(/\\n|\r?\n/);
   x.save();
   x.rotate(bogen(t.dreh));
-  x.font = `${schrift} ${h}px Arial`;
+  x.font = `${stil} ${h}px ${schrift}`;
   x.textAlign = WAAGRECHT[t.hali] || 'center';
   x.textBaseline = SENKRECHT[t.vali] || 'middle';
   x.lineJoin = 'round';
@@ -285,13 +309,13 @@ export function avTextMalen(x, t, h, s, schrift = '') {
 // Hausnummern, wie sie die amtliche Vermessung setzt
 export const avNummern = async g => (await gemerkt('nummern', g, weit => avHole(NUMMERN, weit))).map(alsText);
 
-// Rosa Punkte in versetzten Reihen
-function punkte(x, s) {
+// Punkte in versetzten Reihen
+function punkte(x, s, ton) {
   const c = document.createElement('canvas'),
     b = (c.width = Math.max(4, Math.round(4 * s))),
     h = (c.height = Math.max(6, Math.round(8 * s))),
     y = c.getContext('2d');
-  y.fillStyle = AV_FARBEN['Unterirdisches Gebäude'];
+  y.fillStyle = ton(AV_FARBEN['Unterirdisches Gebäude']);
   for (const [i, j] of [
     [b / 4, h / 4],
     [(b * 3) / 4, (h * 3) / 4]
@@ -303,9 +327,9 @@ function punkte(x, s) {
   return x.createPattern(c, 'repeat');
 }
 // Unterirdische Gebäude mit blaugrauem Rand, Unterstände mit feinem schwarzem
-function untenMalen(x, unten, unterstaende, P, s) {
+function untenMalen(x, unten, unterstaende, P, s, ton) {
   x.save();
-  x.fillStyle = punkte(x, s);
+  x.fillStyle = punkte(x, s, ton);
   for (const [liste, ...raender] of [
     [unten, ['#c7e8f0b3', 3.2], ['#6b8f96', 1.1]],
     [unterstaende, [LINIE, 0.7]]
@@ -314,7 +338,7 @@ function untenMalen(x, unten, unterstaende, P, s) {
       weg(x, b, P);
       x.fill('evenodd');
       for (const [farbe, breite] of raender) {
-        x.strokeStyle = farbe;
+        x.strokeStyle = ton(farbe);
         x.lineWidth = breite * s;
         x.stroke();
       }
@@ -322,23 +346,22 @@ function untenMalen(x, unten, unterstaende, P, s) {
   x.restore();
 }
 
-function feinesMalen(x, { flaechen, linien }, P, s) {
+function feinesMalen(x, { flaechen, linien }, P, s, ton) {
   x.save();
-  x.strokeStyle = LINIE;
   x.lineWidth = 0.6 * s;
   const strich = ([, muster] = []) => x.setLineDash((muster || []).map(v => v * s));
   for (const f of flaechen) {
     const stil = FEIN[f.art];
     weg(x, f, P);
     if (stil?.[0]) {
-      x.fillStyle = stil[0];
+      x.fillStyle = ton(stil[0]);
       x.fill('evenodd');
     }
     strich(stil);
-    x.strokeStyle = f.art === 'Brunnen' ? UFER : LINIE;
+    x.strokeStyle = ton(f.art === 'Brunnen' ? UFER : LINIE);
     x.stroke();
   }
-  x.strokeStyle = LINIE;
+  x.strokeStyle = ton(LINIE);
   for (const l of linien) {
     x.beginPath();
     for (const k of l.linien) k.forEach((p, i) => (i ? x.lineTo(...P(p)) : x.moveTo(...P(p))));
@@ -349,7 +372,7 @@ function feinesMalen(x, { flaechen, linien }, P, s) {
 }
 
 // m = Bildpunkte pro Meter, s = Strichgrösse in Bildpunkten
-export async function avKarteMalen(x, g, P, m, s, signal, hindernisse) {
+export async function avKarteMalen(x, g, P, m, s, signal, hindernisse, { ton, schrift } = BUNT) {
   const nah = m / s >= NAH,
     [k, unten, fein, namen] = await Promise.all([
       holeKarte(g, signal),
@@ -365,7 +388,12 @@ export async function avKarteMalen(x, g, P, m, s, signal, hindernisse) {
     await bundMalen(
       x,
       maske,
-      { haus: AV_FARBEN.Gebäude, wasser: AV_FARBEN.Gewässer, wald: AV_FARBEN.Wald, strasse: AV_FARBEN.Strasse },
+      {
+        haus: ton(AV_FARBEN.Gebäude),
+        wasser: ton(AV_FARBEN.Gewässer),
+        wald: ton(AV_FARBEN.Wald),
+        strasse: ton(AV_FARBEN.Strasse)
+      },
       g,
       m,
       P,
@@ -373,36 +401,39 @@ export async function avKarteMalen(x, g, P, m, s, signal, hindernisse) {
     );
   x.lineJoin = 'round';
   x.lineWidth = 0.8 * s;
-  x.strokeStyle = LINIE;
+  x.strokeStyle = ton(LINIE);
   const flaechen = l => {
     for (const f of l) {
       const [rang, farbe, weitweg] = f.stil;
       if (!nah && !weitweg) continue;
       weg(x, f, P);
-      x.fillStyle = farbe;
+      x.fillStyle = ton(farbe);
       x.fill('evenodd');
-      if (farbe === AV_FARBEN.Gewässer) x.strokeStyle = UFER;
+      if (farbe === AV_FARBEN.Gewässer) x.strokeStyle = ton(UFER);
       if (nah && rang > 1) x.stroke();
-      x.strokeStyle = LINIE;
+      x.strokeStyle = ton(LINIE);
     }
   };
   // Unterirdische Gebäude liegen über dem Boden und unter den Häusern
   const haus = f => f.stil === ART.Gebäude;
   flaechen(k.flaechen.filter(f => !haus(f)));
-  untenMalen(x, unten, fein ? fein.unterstaende : [], P, s);
+  untenMalen(x, unten, fein ? fein.unterstaende : [], P, s, ton);
   flaechen(k.flaechen.filter(haus));
-  x.strokeStyle = '#f0a070';
-  x.fillStyle = AV_FARBEN['Gebäude im Bau'];
+  x.strokeStyle = ton('#f0a070');
+  x.fillStyle = ton(AV_FARBEN['Gebäude im Bau']);
   for (const f of k.bau) {
     weg(x, f, P);
     x.fill('evenodd');
     x.stroke();
   }
-  if (fein) feinesMalen(x, fein, P, s);
-  const belegt = namen ? namenMalen(x, namen, P, (nah ? 13 : 11) * s, s, m, hindernisse) : [];
-  if (fein && m / s >= TEXTE_AB) texteMalen(x, [...fein.namen, ...fein.fluren], belegt, P, s);
+  if (fein) feinesMalen(x, fein, P, s, ton);
+  const belegt = namen ? namenMalen(x, namen, P, (nah ? 13 : 11) * s, s, m, hindernisse, schrift) : [];
+  if (fein && m / s >= TEXTE_AB) texteMalen(x, [...fein.namen, ...fein.fluren], belegt, P, s, schrift);
   x.restore();
 }
+// Feiner gezeichnet, damit auf dem Blatt A3 mehr Strassennamen Platz haben
+export const avGrauMalen = (x, g, P, m, s, signal, hindernisse) =>
+  avKarteMalen(x, g, P, m, s * 0.72, signal, hindernisse, RUHIG);
 
 // Umrandet Gebäude, die in einem Einsatzplan markiert sind. Tiefgaragen zuerst, damit der Rand des Hauses oben liegt.
 export function umrandeteMalen(x, liste, P, s) {

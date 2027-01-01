@@ -9,6 +9,7 @@ Kurzfassung: [README](../README.md). Schritt für Schritt: [Anleitung](anleitung
 Das Wichtigste zu einem Objekt auf einem A4-Blatt, mit Sofortmassnahmen, Situationsplan und Kontakten.
 
 - Adresse suchen, die Karte springt hin. Weitere Adressen desselben Objekts findet die Suche auch. Gebäudedaten kommen auf Wunsch aus dem Gebäuderegister des Bundes.
+- Datenabgleich: Alle Pläne auf einmal mit dem Gebäuderegister, offenen Geodaten (Tiefgarage, Hochwasser, Starkregen, Gasleitung, Hochspannung, Denkmalschutz, Altlasten), den Hydranten und dem Leitungskataster vergleichen. Themen einzeln wählbar, jede Änderung übernehmen oder verwerfen.
 - Zeichen auf die Karte ziehen, die Legende entsteht von selbst.
 - Hydranten aus eurem WFS-Dienst oder aus einer Datei. Jede Quelle gilt für eine oder mehrere Ortschaften, alle laufen unter einem Schalter.
 - Photovoltaik-Anlagen aus dem Verzeichnis des Bundes werden vorgeschlagen.
@@ -38,6 +39,7 @@ Detailpläne im Format A3: Schadenplatzorganisation, Wassertransport, Absperrung
 - Zu jedem Zeichen wählst du, auf welchen Blättern es zu sehen ist.
 - Signale, Umleitungen, Sperrungen und Zeichen für Bühne, Zelt oder Stand, wenn ein Anlass geplant wird.
 - Rechnet für Leitungen Länge, Anzahl Schläuche, Höhe und Druck.
+- Texte mit Zeiger stehen als Nummer auf der Karte und ausgeschrieben in der Liste daneben.
 - Mehrere Blätter pro Objekt, mit Freigabe im Plankopf.
 
 ![Feuerwehrplan mit Transportleitung](bilder/feuerwehrplan.webp)
@@ -67,7 +69,7 @@ Karten für den Einsatz im Wald: Welcher Weg trägt welches Fahrzeug?
 - Zufahrten, Wasserbezug, Wendeplätze und Landeplätze einzeichnen. Sie gelten für alle Karten.
 - BORS-Führungsraster mit 1 km, 100 m oder 20 m, Suche nach Rasterfeldern.
 - Als Waldbrand- oder reine Befahrbarkeitskarte ins Einsatzkonzept einfügen, mit oder ohne Plankopf, Legende und Raster.
-- PDF von A4 bis A0, auf Wunsch zum Falten eingeteilt und mit Lageangaben für Karten-Apps.
+- PDF von A4 bis A0, auf Wunsch zum Falten eingeteilt mit eigener Titelseite, und mit Lageangaben für Karten-Apps.
 
 ![Waldbrandkarte mit eingeteilten Wegen](bilder/waldbrandkarte.webp)
 
@@ -76,13 +78,15 @@ Karten für den Einsatz im Wald: Welcher Weg trägt welches Fahrzeug?
 Der Einsatzplan Hochwasser für eine Gemeinde, aufgebaut nach dem Leitfaden des Kantons Zürich.
 
 - Gemeinde wählen. Plan118 lädt Wassertiefen, Fliesswege, Bäche, Gebäude und Schwachstellen aus den offenen Daten des Kantons.
-- Vorschläge prüfen: Wo tritt der Bach über, welche Schule, welches Heim, welche Tiefgarage steht im Wasser, auch bei Starkregen? Ein «Ja» legt Auftrag und Schutzgut an. Die Vorschläge folgen sich wie auf einem Rundgang durchs Gebiet.
+- Vorschläge prüfen: Wo tritt der Bach über, welche Schule, welches Heim, welche Tiefgarage steht im Wasser, auch bei Starkregen und Extremhochwasser? Ein «Ja» legt Auftrag und Schutzgut an. Die Vorschläge folgen sich wie auf einem Rundgang durchs Gebiet.
 - Eigene Punkte aus Erfahrung setzen, und Plan118 sucht die mögliche Ursache. Was am gleichen Ort liegt, erledigst du mit einer Massnahme.
 - Massnahmen je Phase aus Bausteinen, die du an deine Organisation anpasst: bei Gelb beobachten, bei Orange sperren, bei Rot evakuieren.
 - Für den Workshop: Liste zum Ankreuzen und Karte mit allen Vorschlägen drucken.
 - Aufträge mit Phase, Posten, Fotos, Personal und Material. Die Liste zeigt sie nach Phase oder Nummer. Plan118 zählt zusammen, was es braucht, und vergleicht es mit eurem Bestand.
 - Interventionskarte und Schutzgüterkarte bis A0, Ablauf, Auftragsblätter, Mittel und Meldeweg. Als Ordner mit Register, als ZIP oder online.
 - Im Einsatz wählst du die Phase und löst Aufträge aus, der Verlauf schreibt sich mit.
+- Risikokarte mit allen Schutzgütern, Mitteltabelle und Gefährdungsdossier.
+- Ausbildung: Übungsplan für vier Jahre und ein Übungsblatt zu jedem Auftrag. Die gemessene Aufbauzeit steht danach auf dem Auftragsblatt.
 
 Die Daten gibt es bisher nur für den Kanton Zürich. Die Vorschläge kommen aus Modellkarten und ersetzen keine Begehung.
 
@@ -94,7 +98,8 @@ Die Daten gibt es bisher nur für den Kanton Zürich. Die Vorschläge kommen aus
 
 Einsatzkonzepte, Einsatzpläne, Feuerwehrpläne und Einsatzinformationen musst du nicht abtippen.
 
-- «Importieren» gibt dir eine Vorlage mit Anleitung. Lade sie mit deinem PDF oder Word bei deiner KI hoch, dort wird sie ausgefüllt.
+- Einsatzkonzepte liest Plan118 direkt aus Word und PDF ein, ohne KI. Ein Fenster fragt ab, was im Dokument fehlt. Dazu gibt es eine Word-Vorlage zum Ausfüllen.
+- Bei den anderen Plänen: «Importieren» gibt dir eine Vorlage mit Anleitung. Lade sie mit deinem PDF oder Word bei deiner KI hoch, dort wird sie ausgefüllt.
 - Die fertige Datei liest du in Plan118 ein. Es zeigt dir, was hineinkommt und was fehlt, und legt einen Entwurf an.
 - Vergleiche den Entwurf immer mit dem Dokument. Veröffentlicht wird nichts von selbst.
 
@@ -108,6 +113,7 @@ Strassensperrungen und andere befristete Hinweise, die alle kennen müssen.
 - Bewilligung, Signalisationsplan und andere Dokumente gleich dazu ablegen.
 - Fürs Mail ein gestalteter Text mit Karte zum Einfügen, dazu PDF und Kalenderdatei als Anhang.
 - Steht im Kalender und auf der Online-Seite, solange sie gilt.
+- Übersichtskarte: alle eines Zeitraums auf einem Blatt A4, A3 oder A2 mit Plankopf, Legende und Liste, auswählbar nach Art und Durchfahrt.
 
 ![Einsatzinformation zu einer Strassensperrung, fertig fürs Mail](bilder/einsatzinfo.webp)
 
@@ -147,6 +153,7 @@ Aufträge mit Termin, Hinweise, die ablaufen, und Pläne, die geprüft werden m�
 - **Kurz und übersichtlich:** eine Liste und eine Karte mit allen Einsatzplänen, dazu pro Plan eine gut lesbare Seite. Dossier, Feuerwehrplan und Dokumente öffnen sich dort mit einem Klick, am Computer als ganze Seiten mit allen Dokumenten daneben. Einsatzkonzepte und Waldbrandkarten kommen auf Wunsch dazu, mit eigenem Piktogramm an der Stelle, die du wählst. Piktogramm und Farbe sind wählbar, Gewässer, Strassen und Gebäude lassen sich hervorheben, auch mehrere zusammen.
 - **Mit Kennwort verschlüsselt:** Die Pläne sind schon im ZIP verschlüsselt (AES-256) und öffnen sich erst im Browser. Der Webserver sieht nur unlesbare Dateien. Die Seite braucht https.
 - **Als App, auch ohne Internet:** Die Seite lässt sich als «Plan118» installieren. Auf Knopfdruck kommen alle Pläne verschlüsselt aufs Gerät. Nach dem Hochladen eines neuen Pakets holt die App beim nächsten Öffnen nur, was sich geändert hat.
+- **Schnittstelle für LAGORIS:** Eröffnet in der Einsatzführung LAGORIS jemand einen Einsatz an der Adresse eines Einsatzplans, holt sie das Dossier von der Online-Seite, mit einem eigenen Passwort.
 - **Markdown:** Einsatzkonzepte lassen sich als Markdown herunterladen, zum Beispiel für ein Wiki.
 
 ![Online-Seite am Handy: Anmeldung, Liste, Karte und Einsatzplan](bilder/online.webp)

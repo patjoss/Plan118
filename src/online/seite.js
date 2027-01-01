@@ -1259,8 +1259,12 @@
       // Das Dossier enthält den Einsatzplan schon
       if (k !== ds && !(p.art === 'plan' && ds >= 0)) l.push({ t: p.name, href: dokWeg(i, k) });
     });
-    (x.inhalt || []).forEach((d, k) => l.push({ t: d.titel, u: d.zusatz, href: dokWeg(i, ds, k) }));
-    for (const t of x.notizen || zeilen) l.push({ t });
+    // Den Feuerwehrplan gibt es als eigenes PDF, darum nicht nochmals als Teil des Dossiers
+    const fp = x.pdf.some(p => p.art === 'fplan');
+    (x.inhalt || []).forEach((d, k) => {
+      if (!(fp && d.fplan)) l.push({ t: d.titel, u: d.zusatz, href: dokWeg(i, ds, k) });
+    });
+    for (const t of x.notizen || zeilen) if (!(fp && /^Feuerwehrplan: Detailpl(ä|ae)ne$/.test(t))) l.push({ t });
     return l;
   }
   // «Wichtige Dokumente» steht auf dem Blatt als Text. Hier wird daraus die Liste zum Antippen.

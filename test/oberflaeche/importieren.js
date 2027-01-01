@@ -15,7 +15,9 @@ module.exports = async schritt => {
   const auf = async (name, r) => {
       await s.locator('#nav').getByRole('button', { name, exact: true }).click();
       await h.mehr(r, 'b-import');
-      await r.locator('.importfenster').waitFor();
+      // Beim Einsatzkonzept kommt zuerst das Fenster für Word und PDF
+      if (r === k) await k.getByRole('button', { name: 'Mit KI oder aus Sicherung' }).click();
+      await r.locator('.importfenster[open]').waitFor();
     },
     // Die Vorlage so, wie sie im Download liegt
     holen = async (r, pfad) => {
@@ -25,13 +27,13 @@ module.exports = async schritt => {
         URL.createObjectURL = b => ((window.geladen = b), window.urAlt.call(URL, b));
         HTMLAnchorElement.prototype.click = () => {};
       });
-      await r.locator('.importfenster').getByRole('button', { name: 'Vorlage herunterladen' }).click();
+      await r.locator('.importfenster[open]').getByRole('button', { name: 'Vorlage herunterladen' }).click();
       return JSON.parse(await rahmen.evaluate(() => window.geladen.text()));
     },
     geben = async (r, inhalt) => {
       const [wahl] = await Promise.all([
         s.waitForEvent('filechooser'),
-        r.locator('.importfenster').getByRole('button', { name: 'Ausgefüllte Vorlage wählen' }).click()
+        r.locator('.importfenster[open]').getByRole('button', { name: 'Ausgefüllte Vorlage wählen' }).click()
       ]);
       await wahl.setFiles({
         name: 'fertig.json',
@@ -39,7 +41,7 @@ module.exports = async schritt => {
         buffer: Buffer.from(typeof inhalt === 'string' ? inhalt : JSON.stringify(inhalt))
       });
     },
-    anlegen = r => r.locator('.importfenster').getByRole('button', { name: 'Als Entwurf anlegen' }).click();
+    anlegen = r => r.locator('.importfenster[open]').getByRole('button', { name: 'Als Entwurf anlegen' }).click();
   try {
     await h.einrichten(a);
     let ek;
@@ -77,7 +79,7 @@ module.exports = async schritt => {
           { bild: 'https://example.org/a.jpg', text: 'Fremd' }
         ];
         await geben(k, { ...ek, plan });
-        const d = k.locator('.importfenster');
+        const d = k.locator('.importfenster[open]');
         await d.getByText('Pumpwerk <b>Dorfbach</b>').waitFor();
         // Dieselbe Antwort als Text eingefügt, mit Sätzen darum herum
         await d.getByRole('button', { name: 'Andere Datei' }).click();
@@ -121,6 +123,7 @@ module.exports = async schritt => {
       const e = lies('einsatzkonzepte/EK-01.json');
       await k.locator('#b-zurueck').click();
       await h.mehr(k, 'b-import');
+      await k.getByRole('button', { name: 'Mit KI oder aus Sicherung' }).click();
       await geben(k, e);
       await h.meldung(k, /EK-01 ist schon vorhanden/);
       await geben(k, { ...e, nr: 'EK-07' });
@@ -148,7 +151,7 @@ module.exports = async schritt => {
         ]
       });
       await geben(t, v);
-      const d = t.locator('.importfenster');
+      const d = t.locator('.importfenster[open]');
       await d.getByText('Erdgas im Gebäude: steht nicht im Dokument, eingesetzt ist «unbekannt»').waitFor();
       await d.getByText(/keine Lage in LV95/).waitFor();
       await anlegen(t);
@@ -199,7 +202,7 @@ module.exports = async schritt => {
       });
       await geben(f, v);
       await f
-        .locator('.importfenster')
+        .locator('.importfenster[open]')
         .getByText(/«Fremd» ist nicht aufgeführt/)
         .waitFor();
       await anlegen(f);
@@ -238,7 +241,7 @@ module.exports = async schritt => {
       });
       await geben(w, v);
       await w
-        .locator('.importfenster')
+        .locator('.importfenster[open]')
         .getByText(/kein Zeitpunkt/)
         .waitFor();
       await anlegen(w);

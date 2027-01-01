@@ -211,12 +211,14 @@ function baue(doc, q, verzeichnis = null, G = 9) {
     if (!teile.length) return;
     const klein = a.icon ? Math.max(0, 9.5 - teile.reduce((n, p) => n + p.h, 0)) : 0;
     let i = 0;
-    platz(balken + Math.min(24, teile.reduce((n, p) => n + p.h, 0) + klein + 1.6));
+    // Ohne Titel gibt es nur den Kasten
+    const bh = T(a.titel).trim() ? balken : 0;
+    platz(bh + Math.min(24, teile.reduce((n, p) => n + p.h, 0) + klein + 1.6));
     while (i < teile.length) {
       const y0 = y;
-      r(ML, y, W, balken, a.farbe === 'rot' ? ROTB : '#000', '#000');
-      t(ML + 1.4, y + 0.73 * balken, T(a.titel) + (i ? ' (Fortsetzung)' : ''), G, { b: true, c: '#fff' });
-      y += balken;
+      if (bh) r(ML, y, W, bh, a.farbe === 'rot' ? ROTB : '#000', '#000');
+      if (bh) t(ML + 1.4, y + 0.73 * balken, T(a.titel) + (i ? ' (Fortsetzung)' : ''), G, { b: true, c: '#fff' });
+      y += bh;
       const k0 = y;
       y += 0.8 + klein / 2;
       do {
@@ -479,12 +481,12 @@ function baue(doc, q, verzeichnis = null, G = 9) {
   for (const b of doc.bausteine) {
     blk = b.id;
     if (b.titel.trim()) titelLauf = T(b.titel);
-    const anfang = (fmt = 'a4h') => {
+    const anfang = (fmt = 'a4h', h = 0) => {
       if (b.neueSeite !== false || fmt !== fmtAkt) {
         seite(fmt);
         banner(titelLauf, lang);
       } else if (b.titel.trim()) {
-        platz(24);
+        platz(Math.max(24, h + 12)); // Titel und Karte bleiben beisammen
         y += 2;
         const u = umbruch(titelLauf, W, 12, true);
         zeilenText(u, ML, y, 12);
@@ -494,7 +496,7 @@ function baue(doc, q, verzeichnis = null, G = 9) {
       ziel[b.id] = P.length;
     };
     const inhalt = h => {
-      anfang(b.format);
+      anfang(b.format, h);
       if (b.funk) funkleiste(b.rot || [doc.seite1.eigen]);
       if (b.typ === 'karte')
         karte(
@@ -503,7 +505,10 @@ function baue(doc, q, verzeichnis = null, G = 9) {
           'karte',
           b.legende
         );
-      else if (h) karte(b.karte, h, 'karte', b.legende);
+      else if (h) {
+        platz(h);
+        karte(b.karte, h, 'karte', b.legende);
+      }
       if (b.einleitung) {
         const u = umbruch(T(b.einleitung), W, G);
         platz(u.length * zh(G) + 1);

@@ -14,21 +14,23 @@ import { Ablage } from '../gemeinsam/ablage.js';
 import { Organisation } from '../gemeinsam/organisation.js';
 import { zeichnung } from './grund.js';
 import { Huelle, WERKZEUGE } from './huelle.js';
+import { lagorisListe, lagorisPasswort } from './lagoris.js';
 import { auftrag } from './speicherort.js';
 
-const RUNDEN = 600000,
-  GROSS = 1.8e9,
+export const RUNDEN = 600000;
+const GROSS = 1.8e9,
   STUECK = 16e6; // so viel geht auf einmal an die Datei
 const zufall = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join(''),
-  b64 = b => btoa(String.fromCharCode(...b)),
+  b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))),
   text = s => new TextEncoder().encode(s);
-async function schluesselAus(kw, salz) {
+// herausgeben: Der Schlüssel lässt sich danach auslesen, das braucht nur die Schnittstelle für LAGORIS
+async function schluesselAus(kw, salz, herausgeben = false) {
   const roh = await crypto.subtle.importKey('raw', text(kw.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt: salz, iterations: RUNDEN },
     roh,
     { name: 'AES-GCM', length: 256 },
-    false,
+    herausgeben,
     ['encrypt']
   );
 }
@@ -195,19 +197,23 @@ Wer die alten Dateien schon kopiert hat, kann sie mit dem alten Kennwort weiterh
 // PDF, die es bei der gewählten Auswahl nicht gibt
 const OHNE = { klein: ['dossier'], ohne: ['plan', 'dossier', 'konzept', 'info'] };
 
+// Steht in den gemeinsamen Einstellungen und entsteht beim ersten Mal
+export async function salzHolen(e, wurzel) {
+  if (e.online?.salz) return e.online.salz;
+  const salz = b64(crypto.getRandomValues(new Uint8Array(16))),
+    neu = await Ablage.einstellungenAendern(wurzel, d => {
+      d.online = { ...d.online, salz: d.online?.salz || salz };
+    });
+  return neu.online.salz;
+}
+
 export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, ziel }) {
   const halt = () => {
       if (abbruch.jetzt) throw new DOMException('Abgebrochen', 'AbortError');
     },
     wurzel = Ablage.wurzel('arbeit', '');
-  let salz = e.online?.salz;
-  if (!salz) {
-    salz = b64(crypto.getRandomValues(new Uint8Array(16)));
-    const neu = await Ablage.einstellungenAendern(wurzel, d => {
-      d.online = { ...d.online, salz: d.online?.salz || salz };
-    });
-    salz = neu.online.salz;
-  }
+  const salz = await salzHolen(e, wurzel),
+    lagoris = !!e.online?.lagoris;
   const alles = [],
     weg = [];
   for (const [name, , titel] of WERKZEUGE) {
@@ -234,25 +240,26 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
       `Es ist noch nichts veröffentlicht. Ins Online-Paket kommen nur veröffentlichte ${weitere ? 'Pläne' : 'Einsatzpläne'}.`
     );
   const salzB = Uint8Array.from(atob(salz), c => c.charCodeAt(0)),
-    k = await schluesselAus(kennwort, salzB),
+    k = await schluesselAus(kennwort, salzB, lagoris),
     nenne = await namensgeber(kennwort, salzB),
     drin = new Set(),
     tag = new Date(),
     stand = tag.toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }),
     ordner = ziel.ordner(tag),
-    V = [];
+    V = [],
+    fuerLagoris = [];
   let abgelehnt = 0; // nacheinander
   await ziel.beginnen(await nenne(text('plan118')));
   // Fehler des Ziels beenden den Lauf, Fehler eines einzelnen Plans nicht
   let zielFehler = null;
-  const ablegen = async b => {
+  const ablegen = async (b, mit = k) => {
     const n = `${ordner}/${await nenne(b)}.bin`;
     if (drin.has(n)) return n;
     drin.add(n);
     if (!ziel.hat(n, b.byteLength + 28))
       // 12 Bytes Startwert und 16 Bytes Prüfwert
       try {
-        await ziel.ablegen(n, await zu(k, b));
+        await ziel.ablegen(n, await zu(mit, b));
       } catch (f) {
         throw (zielFehler = f);
       }
@@ -264,7 +271,8 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
     const hinweise = [x.hinweis].filter(Boolean);
     let blatt = null,
       gross = 0;
-    const pdf = [];
+    const pdf = [],
+      groesse = {};
     try {
       const b = await x.blatt();
       if (b) {
@@ -299,11 +307,13 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
         mb: Math.max(0.1, f.size / 1e6).toFixed(1),
         datei: await ablegen(await f.arrayBuffer())
       });
+      groesse[p.art] = f.size;
     }
     if (!blatt && !pdf.length) {
       weg.push({ nr: x.nr, name: x.name, grund: 'ohne die weggelassenen PDF gibt es nichts zu zeigen' });
       continue;
     }
+    fuerLagoris.push({ ...x, id: x.schluessel, pdf: pdf.map(p => ({ ...p, gross: groesse[p.art] })) });
     V.push({
       gruppe: x.gruppe,
       nr: x.nr,
@@ -337,8 +347,15 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
       WERKZEUGE.map(([w, b, n]) => [w === 'hochwasser' ? 'Einsatzpläne Hochwasser' : n, zeichnung(b)])
     ),
     liste = { org: Organisation.name(org), logo: orgLogo, farbe, aufFarbe, symbole, l: V },
-    gleich = await nenne(text(JSON.stringify(liste)));
-  const holen = async n => new Uint8Array(await (await fetch('fremd/' + n)).arrayBuffer());
+    plaene = lagoris && lagorisListe(fuerLagoris),
+    gleich = await nenne(text(JSON.stringify(plaene ? [liste, plaene] : liste)));
+  // Fehlt eine Datei im Programm, darf sie nie leer auf der Seite landen
+  const holen = async n => {
+    const r = await fetch('fremd/' + n),
+      b = new Uint8Array(await r.arrayBuffer());
+    if (!r.ok || !b.length) throw new Error(`Im Programm fehlt die Datei «${n}». Bitte Plan118 neu installieren.`);
+    return b;
+  };
   const fremd = {};
   for (const n of ['maplibre-gl.js', 'proj4.js', 'qrcode.js', 'avfarbig.js', 'planquadrat.js', 'maplibre-gl.css'])
     fremd[n] = await holen(n);
@@ -380,6 +397,22 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
     return { weg, anzahl: V.length, gleich: true, ...schonDa, schutz };
   }
   const verzeichnis = await ablegen(text(JSON.stringify({ ...liste, stand })));
+  let zugang = null;
+  if (plaene) {
+    const lSalz = b64((await crypto.subtle.digest('SHA-256', new Uint8Array([...salzB, 1]))).slice(0, 16)),
+      kL = await schluesselAus(
+        await lagorisPasswort(kennwort, salz, RUNDEN),
+        Uint8Array.from(atob(lSalz), c => c.charCodeAt(0))
+      ),
+      inhaltL = {
+        lagoris: 1,
+        org: liste.org,
+        stand: tag.toISOString(),
+        schluessel: b64(new Uint8Array(await crypto.subtle.exportKey('raw', k))),
+        plaene
+      };
+    zugang = { runden: RUNDEN, salz: lSalz, datei: await ablegen(text(JSON.stringify(inhaltL)), kL) };
+  }
   // Name, Logo und Farbe der Organisation stehen offen auf der Anmeldeseite, alles andere erst nach dem Kennwort
   const sicher = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`),
     offen = {
@@ -410,6 +443,7 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
       verzeichnis,
       fassung,
       inhalt: gleich + fassung,
+      ...(zugang ? { lagoris: zugang } : {}),
       // Was die App ausser den Plänen aufs Gerät lädt, mit Grösse
       seite: [
         ['seite-' + fassung, index.length],

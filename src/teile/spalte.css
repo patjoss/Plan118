@@ -1,0 +1,179 @@
+.plan > .grund {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.blatt {
+  overflow: visible;
+}
+.spalte {
+  position: absolute;
+  left: 28px;
+  top: 28px;
+  width: 490px;
+  display: grid;
+  gap: 16px;
+}
+.spalte .karte {
+  position: static;
+}
+.kopf {
+  width: auto;
+}
+.kopf .rot {
+  padding: 20px 26px 22px;
+}
+.kopf .org > span {
+  height: 62px;
+}
+.kopf .gross {
+  margin-top: 20px;
+  font-size: 46px;
+  overflow-wrap: anywhere;
+}
+.pille {
+  display: inline-block;
+  margin-top: 7px;
+  border-radius: 99px;
+  padding: 2px 13px;
+  font-size: 15px;
+  font-weight: 600;
+  background: #ffe600;
+}
+.frei {
+  font-size: 15px;
+}
+.tb .faellig {
+  background: #ffe600;
+}
+.fach {
+  padding: 16px 24px 18px;
+}
+.fach h3 {
+  font-size: 19px;
+}
+.funk {
+  font-size: 16.5px;
+}
+.funk div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 9px;
+  border-bottom: 1px solid #e8eaed;
+}
+.funk b {
+  white-space: nowrap;
+}
+.funk div:last-child {
+  border: 0;
+}
+.funk .eigen {
+  background: #16181d;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+}
+.stellen > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 7px 0;
+  border-bottom: 1px solid #e8eaed;
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.stellen > div:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.stellen .nr {
+  flex: none;
+  font-size: 16px;
+}
+.stellen b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+}
+.zeichen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 12px;
+  font-size: 14.5px;
+}
+.zeichen div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.zeichen img {
+  flex: none;
+  width: 45px;
+  height: 27px;
+}
+.quelle {
+  left: auto;
+  right: 28px;
+  bottom: 20px;
+  max-width: 1480px;
+}
+.eng {
+  gap: 10px;
+}
+.eng .kopf .gross {
+  font-size: 36px;
+  margin-top: 12px;
+}
+.eng .fach {
+  padding: 10px 20px 12px;
+}
+.eng .fach h3 {
+  margin-bottom: 4px;
+}
+.eng .funk {
+  font-size: 15px;
+}
+.eng .funk div {
+  padding: 1px 9px;
+}
+.eng .stellen > div {
+  padding: 3px 0;
+  font-size: 14px;
+}
+.eng .stellen .nr {
+  font-size: 14px;
+}
+.eng .stellen b {
+  font-size: 15px;
+}
+.eng .zeichen {
+  gap: 0 10px;
+  font-size: 13px;
+}
+.sehr .stellen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+.sehr .stellen > div {
+  border: 0;
+  padding: 2px 0;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.sehr .stellen b {
+  font-size: 13.5px;
+}
+.sehr .zeichen {
+  grid-template-columns: 1fr 1fr 1fr;
+  font-size: 11.5px;
+}
+.sehr .zeichen img {
+  width: 35px;
+  height: 21px;
+}

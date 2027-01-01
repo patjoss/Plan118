@@ -10,7 +10,7 @@ import { zustand } from './zustand.js';
 export { ausschnitt, canvasStift, punktIn, zurueckIn } from '../teile/kartenblatt.js';
 
 const symBilder = {};
-function symBild(typ, rot) {
+export function symBild(typ, rot) {
   const k = typ + (rot || 0);
   if (symBilder[k]) return symBilder[k];
   const d = SYM[typ],
@@ -203,7 +203,7 @@ export const ZEICHEN = [
 ];
 export const zName = t => (t === 'zufahrt' ? 'Zufahrt' : t === 'text' ? 'Text' : SYM[t].name);
 
-export const RASTERROT = '#d8171d';
+export const RASTERFARBE = '#6d7684';
 function zeichneRaster(S, V, o) {
   const P = punktIn(V),
     b = ausschnitt(V),
@@ -219,8 +219,8 @@ function zeichneRaster(S, V, o) {
             [a, 0],
             [a, V.h]
           ],
-          RASTERROT,
-          gross ? 1.9 : 0.7
+          RASTERFARBE,
+          gross ? 1.6 : 0.5
         );
       }
     for (let y = Math.ceil(b[1] / m) * m; y <= b[3]; y += m)
@@ -231,8 +231,8 @@ function zeichneRaster(S, V, o) {
             [0, a],
             [V.w, a]
           ],
-          RASTERROT,
-          gross ? 1.9 : 0.7
+          RASTERFARBE,
+          gross ? 1.6 : 0.5
         );
       }
   }
@@ -248,7 +248,7 @@ function zeichneRaster(S, V, o) {
       const q = P([x + m / 2, y + m]),
         Y = o.rasterLage === 'mitte' ? q[1] + px / 2 : q[1] + g * 0.75 + 1;
       if (q[0] < px * 0.45 || q[0] > V.w - px * 0.45 || Y < g * 0.6 || Y > V.h - g * 0.6) continue;
-      S.text(voll >= 4.4 ? t : t.split(' ').at(-1), q[0], Y, g, RASTERROT);
+      S.text(voll >= 4.4 ? t : t.split(' ').at(-1), q[0], Y, g, RASTERFARBE);
     }
   if (!(voll >= 4.4) && m < 1000) {
     const M = 1000;
@@ -259,24 +259,33 @@ function zeichneRaster(S, V, o) {
           X = (Math.max(0, l[0]) + Math.min(V.w, r[0])) / 2,
           Y = (Math.max(0, l[1]) + Math.min(V.h, r[1])) / 2;
         if (Math.min(V.w, r[0]) - Math.max(0, l[0]) > 70 && Math.min(V.h, r[1]) - Math.max(0, l[1]) > 30)
-          S.text(bors([x + 500, y + 500], M), X, Y, 18, RASTERROT);
+          S.text(bors([x + 500, y + 500], M), X, Y, 18, RASTERFARBE);
       }
   }
   return '';
 }
-export function pfeilForm(X, Y, rot, s) {
+/* Zufahrt: Nummer im Kreis, die Spitze zeigt in Fahrtrichtung. l: von der Spitze bis zur Mitte der Nummer, r: Radius */
+const ROTZ = '#e30613',
+  SPITZE = 10, // so weit liegt die Spitze vor dem gesetzten Punkt
+  LANG = 42,
+  KREIS = 13.5;
+export function zufahrtMalen(S, [X, Y], rot, l, r, nr = '') {
   const w = ((rot || 0) * Math.PI) / 180,
-    c = Math.cos(w),
-    n = Math.sin(w);
-  return [
-    [0, -14],
-    [11.2, -2.8],
-    [4.8, -2.8],
-    [4.8, 14],
-    [-4.8, 14],
-    [-4.8, -2.8],
-    [-11.2, -2.8]
-  ].map(([a, b]) => [X + (a * c - b * n) * s, Y + (a * n + b * c) * s]);
+    [dx, dy] = [Math.sin(w), -Math.cos(w)],
+    [a, b] = [X - dx * l, Y - dy * l],
+    q = r * 0.45;
+  S.flaeche(
+    [
+      [X, Y],
+      [a - dy * q, b + dx * q],
+      [a + dy * q, b - dx * q]
+    ],
+    ROTZ,
+    '#111111',
+    r / 16
+  );
+  S.kreis(a, b, r, ROTZ, '#111111', r / 12);
+  if (nr) S.text(nr, a, b, nr.length > 2 ? r * 0.78 : r * 1.1, '#ffffff', { ohne: 1 });
 }
 export const strichweise = (k, g) => k.d?.map(v => v * g);
 function zeichneAbschnitt(S, V, s, g) {
@@ -284,21 +293,51 @@ function zeichneAbschnitt(S, V, s, g) {
     k = KLASSEN[s.k];
   if (k) S.linie(s.g.map(P), k.f, k.w * g, strichweise(k, g));
 }
-// Beschriftung einer Zufahrt: ohne eigene Lage hinter dem Pfeil
-export const schriftPunkt = (z, V, g) => {
-  if (z.lp) return punktIn(V)(z.lp);
+const spitzeVon = (z, V, g) => {
   const [X, Y] = punktIn(V)(z.p),
     w = ((z.rot || 0) * Math.PI) / 180;
-  return z.typ === 'zufahrt'
-    ? [X - Math.sin(w) * 25 * g, Y + Math.cos(w) * 25 * g]
-    : [X + (SYM[z.typ] ? SYM[z.typ].w * 0.4 : 0) * g + 7 * g, Y - 9 * g];
+  return { X: X + Math.sin(w) * SPITZE * g, Y: Y - Math.cos(w) * SPITZE * g, dx: Math.sin(w), dy: -Math.cos(w) };
+};
+// Wo zwei Nummern aufeinander lägen, rückt die zweite nach hinten. Gilt für die zuletzt gezeichnete Ansicht.
+const gerueckt = new WeakMap();
+// Von Hand verschobene Nummern (lp) bleiben in der Achse der Spitze, sonst stimmte die Richtung nicht mehr
+function zufahrtLang(z, V, g) {
+  if (gerueckt.has(z) || !z.lp) return gerueckt.get(z) || LANG;
+  const { X, Y, dx, dy } = spitzeVon(z, V, g),
+    [a, b] = punktIn(V)(z.lp),
+    l = ((X - a) * dx + (Y - b) * dy) / g;
+  return l < 28 ? LANG : Math.min(170, l);
+}
+function zufahrtenRuecken(V, l, g) {
+  const da = [];
+  for (const z of l) {
+    gerueckt.delete(z);
+    const G = g * (z.gr || 1),
+      frei = () => {
+        const [a, b] = schriftPunkt(z, V, G);
+        return da.every(q => Math.hypot(q[0] - a, q[1] - b) > q[2] + KREIS * G * 1.08);
+      };
+    for (let n = zufahrtLang(z, V, G) + 12; !frei() && n < 190; n += 12) gerueckt.set(z, n);
+    da.push([...schriftPunkt(z, V, G), KREIS * G]);
+  }
+}
+// Mitte der Nummer einer Zufahrt, sonst Ort der Beschriftung
+export const schriftPunkt = (z, V, g) => {
+  if (z.typ === 'zufahrt') {
+    const { X, Y, dx, dy } = spitzeVon(z, V, g),
+      l = zufahrtLang(z, V, g) * g;
+    return [X - dx * l, Y - dy * l];
+  }
+  if (z.lp) return punktIn(V)(z.lp);
+  const [X, Y] = punktIn(V)(z.p);
+  return [X + (SYM[z.typ] ? SYM[z.typ].w * 0.4 : 0) * g + 7 * g, Y - 9 * g];
 };
 function zeichneZeichen(S, V, z, g) {
   const [X, Y] = punktIn(V)(z.p),
     G = g * (z.gr || 1);
   if (z.typ === 'zufahrt') {
-    S.flaeche(pfeilForm(X, Y, z.rot, G), '#e31a1c', '#ffffff', 0.6 * G);
-    if (z.nr) S.text(z.nr, ...schriftPunkt(z, V, G), 14.5 * G, '#e31a1c');
+    const t = spitzeVon(z, V, G);
+    zufahrtMalen(S, [t.X, t.Y], z.rot, zufahrtLang(z, V, G) * G, KREIS * G, z.nr);
   } else if (z.typ === 'hydrant') zeichneHydrant(S, V, z.p, z.nr, G);
   else if (z.typ === 'text')
     (z.nr || 'Text').split('\n').forEach((t, i) => S.text(t, X, Y + i * 13 * G, 11 * G, z.farbe || '#111111'));
@@ -307,10 +346,11 @@ function zeichneZeichen(S, V, z, g) {
     if (z.nr) S.text(z.nr, X, Y + ((SYM[z.typ].h / 2) * 0.85 + 7) * G, 9.5 * G, '#111111');
   }
 }
+export const HYDRANT = '#2d4a9b';
 function zeichneHydrant(S, V, p, nr, g) {
   const [X, Y] = punktIn(V)(p);
-  S.kreis(X, Y, 4.3 * g, '#2323ff', '#111a66', 0.7 * g);
-  if (nr) S.text(nr, X + 5.5 * g, Y - 6 * g, 9 * g, '#2323ff', { align: 'left' });
+  S.kreis(X, Y, 4.3 * g, HYDRANT, '#ffffff', 0.7 * g);
+  if (nr) S.text(nr, X + 5.5 * g, Y - 6 * g, 9 * g, HYDRANT, { align: 'left' });
 }
 export const alleHydranten = () => {
   const e = da(zustand.gel.zeichen).filter(
@@ -334,7 +374,13 @@ export function zeichneInhalt(S, V, o, g) {
     if (!(o.aus || []).includes(k)) for (const s of l) if (s.k === k) zeichneAbschnitt(S, V, s, g);
   if (!(o.aus || []).includes('hydrant'))
     for (const z of alleHydranten()) if (drin(z.p)) zeichneHydrant(S, V, z.p, z.nr, g);
-  for (const z of kartenZeichen(o)) if (drin(z.p)) zeichneZeichen(S, V, z, g);
+  const zeichen = kartenZeichen(o).filter(z => drin(z.p));
+  zufahrtenRuecken(
+    V,
+    zeichen.filter(z => z.typ === 'zufahrt'),
+    g
+  );
+  for (const z of zeichen) zeichneZeichen(S, V, z, g);
   return h;
 }
 

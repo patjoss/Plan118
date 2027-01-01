@@ -254,10 +254,105 @@
   color: inherit;
   font-size: 15px;
 }
+#tab .gruppe span {
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: #f0f2f4;
+  font-size: 13px;
+}
 #tab .gruppe {
   cursor: default;
 }
 #tab small {
+  display: block;
+  color: #555;
+}
+/* Übersichtskarte: links die Auswahl, rechts das Blatt, wie es gedruckt wird */
+#uk-mitte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+#uk-rahmen {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+#uk-blatt {
+  /* nur hell */
+  position: absolute;
+  color-scheme: light;
+  background: #fff;
+  box-shadow: 0 2px 14px #0004;
+  transform-origin: 0 0;
+  cursor: grab;
+  touch-action: none;
+}
+#uk-karte {
+  position: absolute;
+}
+#uk-schirm {
+  position: absolute;
+  inset: 0;
+}
+#uk-blatt {
+  overflow: hidden;
+}
+#uk-leer {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  max-width: 380px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #fff3bf;
+  color: #111;
+  box-shadow: 0 2px 10px #0003;
+}
+#uk-hinweis {
+  margin: 6px 2px 0;
+  font-size: 13px;
+  color: #444;
+}
+#uk-zeit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+#uk-zeit button {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+#uk-zeit button[aria-pressed='true'] {
+  border-color: #16181d;
+  background: #16181d;
+  color: #fff;
+}
+#uk-themen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+#uk-themen h3 {
+  margin-top: 4px;
+}
+#uk-themen .leer {
+  color: #666;
+}
+#uk-liste {
+  margin: 10px 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #d5d9df;
+  border-radius: 12px;
+}
+#uk-liste label {
+  align-items: flex-start;
+  margin: 8px 0 0;
+}
+#uk-liste small {
   display: block;
   color: #555;
 }

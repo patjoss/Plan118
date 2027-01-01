@@ -155,6 +155,15 @@ export function tiefsteIn(R, werte, rs) {
   for (let s = 7, summe = 0; s > 0; s--) if ((summe += n[s]) > 1) return s;
   return 0;
 }
+// Ein Punkt an der tiefsten Stelle einer Fläche. Bei gewinkelten Flächen läge der Schwerpunkt manchmal daneben.
+export function tiefsterPunkt(R, werte, rs) {
+  let best = -1,
+    s = -1;
+  zellen(R, rs, i => {
+    if (werte[i] > s) [s, best] = [werte[i], i];
+  });
+  return best < 0 ? rs[0][0] : [R.g[0] + ((best % R.w) + 0.5) * ZELLE, R.g[3] - (Math.floor(best / R.w) + 0.5) * ZELLE];
+}
 // Tiefste Stufe im Umkreis von r Metern
 export function tiefsteUm(R, werte, p, r = 6) {
   let s = werte[zelleBei(R, p)] || 0;
