@@ -10,7 +10,13 @@ Plan118 macht aus den veröffentlichten Plänen eine Webseite fürs Handy, gesch
 4. **Webserver verbinden:** Server, Benutzername, Passwort und Verzeichnis aus den Zugangsdaten deines Hostings eintragen, dazu die Adresse der Seite.
 5. «Verbindung prüfen», danach «Jetzt hochladen».
 
-Ab jetzt lädt Plan118 nach jedem Veröffentlichen von selbst hoch, was sich geändert hat. Unten im Menü steht, ob online alles aktuell ist.
+Kennwort, Zugang zum Webserver und LAGORIS gelten für alle, die mit Plan118 arbeiten. Ist jemand in den Ferien, lädt jede andere Person mit demselben Kennwort hoch. Die Angaben liegen im Arbeitsordner, verschlüsselt mit dem [Kennwort der Organisation](kennwort.md). Ohne dieses Kennwort sind sie dort lesbar.
+
+> Nimm beim Hosting einen eigenen Benutzer, der nur in das Verzeichnis der Online-Seite kommt.
+
+Steht oben «Für alle übernehmen», liegen die Angaben noch von einer früheren Version nur auf einem Computer. Klicke an dem Computer darauf, der bisher hochgeladen hat.
+
+Mit «Nach dem Veröffentlichen automatisch aktualisieren» lädt Plan118 nach jedem Veröffentlichen von selbst hoch, was sich geändert hat. Der Schalter gilt für alle: Hochgeladen wird an dem Computer, an dem jemand veröffentlicht. Unten im Menü steht, ob online alles aktuell ist.
 
 ## Schnittstelle für LAGORIS
 

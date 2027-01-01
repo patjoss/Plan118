@@ -32,8 +32,7 @@ module.exports = async schritt => {
     try {
       await a.s.getByLabel('Name').first().fill('Feuerwehr Musterwil');
       await a.s.getByRole('button', { name: 'Weiter' }).click();
-      await a.s.getByLabel('Ortschaft 1', { exact: true }).fill('8953 Dietikon');
-      await a.s.getByRole('button', { name: 'Fertigstellen' }).click();
+      await h.abschliessen(a.s);
       await a.s.getByLabel('Dein Name').fill('Anna');
       await a.s.getByRole('button', { name: 'Plan118 öffnen' }).click();
       await bereit(a.s);

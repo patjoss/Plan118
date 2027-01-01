@@ -13,6 +13,7 @@ export const THEMEN = {
   einstellungen: {
     uebersicht: 'einstellungen',
     organisation: 'einstellungen',
+    zugang: 'kennwort',
     nummern: 'einstellungen',
     kontakte: 'kontaktliste',
     lizenz: 'lizenz',

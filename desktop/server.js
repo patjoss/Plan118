@@ -332,6 +332,10 @@ class Hochladen {
   weg(...n) {
     return pfad(this.ordner, ...n);
   }
+  // Zuerst in der Liste nachsehen: Manche FTP-Server trennen die Leitung, wenn man eine fehlende Datei liest
+  async paketLesen(n) {
+    return n.has('paket.json') ? String(await this.l.tun('lesen', this.weg('paket.json'))) : '';
+  }
   // Was liegt im Verzeichnis? Eine fremde Webseite wird nie überschrieben.
   async ansehen() {
     let n;
@@ -344,9 +348,10 @@ class Hochladen {
       });
     }
     this.paket = null;
-    if (n.has('paket.json'))
+    this.roh = await this.paketLesen(n);
+    if (this.roh)
       try {
-        this.paket = JSON.parse(String(await this.l.tun('lesen', this.weg('paket.json'))));
+        this.paket = JSON.parse(this.roh);
       } catch (e) {
         if (!(e instanceof SyntaxError)) throw e;
       }
@@ -362,7 +367,7 @@ class Hochladen {
     this.wechsel = !!this.paket && this.paket.kennung !== kennung;
     if (this.wechsel && selbst)
       throw new Error(
-        'Auf dem Webserver gilt ein anderes Kennwort als auf diesem Computer. Unter «Einstellungen», «Online» lässt es sich mit «Jetzt hochladen» ersetzen.'
+        'Auf dem Webserver gilt ein anderes Kennwort, als hier eingetragen ist. Trage unter «Einstellungen», «Online» das richtige ein und klicke auf «Jetzt hochladen».'
       );
     if (!n.has(ORDNER)) await this.l.tun('ordner', this.weg(ORDNER));
     this.angelegt.add(ORDNER);
@@ -372,6 +377,7 @@ class Hochladen {
       da: [...this.da].filter(([k]) => PLANDATEI.test(k)).map(([k, x]) => [`${ORDNER}/${k}`, x.gross]),
       fassung: this.paket?.fassung || '',
       bekannt: !!this.paket && !this.wechsel,
+      wechsel: this.wechsel,
       inhalt: this.wechsel ? '' : this.paket?.inhalt || '',
       alteOrdner: alte(n)
     };
@@ -452,6 +458,12 @@ class Hochladen {
   /* Ab hier gilt das neue Paket. Dateien, die es nicht mehr braucht, bleiben noch einen Tag, weil jemand die alte Fassung offen haben kann.
      Bei einem neuen Kennwort gehen sie sofort weg. */
   async fertig(paket, noetig, seit = {}, jetzt = Date.now()) {
+    // Hat inzwischen ein anderer Computer hochgeladen, fehlt dessen Plan in diesem Paket. Dann beginnt es von vorn.
+    if ((await this.paketLesen(await this.l.tun('liste', this.ordner))) !== this.roh)
+      throw Object.assign(
+        new Error('Ein anderer Computer hat gleichzeitig hochgeladen. Bitte nochmals «Jetzt hochladen».'),
+        { name: 'GleichzeitigError' }
+      );
     await this.datei('paket.json', Buffer.from(JSON.stringify({ ...paket, kennung: this.kennung })));
     const braucht = new Set(noetig.map(n => n.split('/')[1])),
       neu = {};

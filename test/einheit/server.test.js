@@ -78,6 +78,7 @@ test('Server: hochladen, ersetzen und aufräumen', async t => {
     da: [],
     fassung: '',
     bekannt: false,
+    wechsel: false,
     inhalt: '',
     alteOrdner: []
   });
@@ -107,6 +108,17 @@ test('Server: hochladen, ersetzen und aufräumen', async t => {
   await h3.beginnen({ kennung: 'k1', selbst: true });
   gleich.deepEqual(await h3.fertig({ plan118: 1, fassung: 'f1' }, [datei(1)], seit, 1000 + TAG), {});
   gleich.ok(!da(datei(2)) && da(datei(1)) && da('plaene/notiz.txt'));
+
+  // Zwei gleichzeitig: Der zweite überschreibt den ersten nicht
+  const e1 = neu({ abdruck }),
+    e2 = neu({ abdruck });
+  await e1.beginnen({ kennung: 'k1' });
+  await e2.beginnen({ kennung: 'k1' });
+  await e1.fertig({ plan118: 1, fassung: 'f1', inhalt: 'e1' }, [datei(1)]);
+  await gleich.rejects(e2.fertig({ plan118: 1, fassung: 'f1', inhalt: 'e2' }, [datei(1)]), {
+    name: 'GleichzeitigError'
+  });
+  gleich.equal(JSON.parse(g.dateien.get('plaene-seite/paket.json')).inhalt, 'e1');
 
   // Anderes Kennwort: von selbst nie, von Hand ja, und die alten Dateien gehen sofort weg
   await gleich.rejects(neu({ abdruck }).beginnen({ kennung: 'k2', selbst: true }), /anderes Kennwort/);

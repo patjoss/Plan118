@@ -763,6 +763,15 @@ const alle = d =>
     });
     await einst('Online');
     await seitenbild('online-einrichten');
+    await einst('Kennwort der Organisation');
+    await s
+      .locator('#e-inhalt')
+      .getByLabel(/^Neues Kennwort/)
+      .fill('Gondel-Hafer-Zelt-Marder-Quelle-31');
+    await s.getByRole('button', { name: 'Kennwort setzen' }).click();
+    await s.waitForTimeout(9000); // die Kurzmeldung verschwindet von selbst
+    await s.getByLabel('Bisheriges Kennwort').fill('Gondel-Hafer-Zelt-Marder-Quelle-31');
+    await seitenbild('kennwort', { 2: s.getByLabel('Bisheriges Kennwort'), 3: s.getByLabel(/^Neues Kennwort/) });
     await einst('Speicherort');
     await seitenbild('speicherort');
     await einst('Hydranten');

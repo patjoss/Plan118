@@ -12,7 +12,7 @@ import seiteJs from '../online/seite.js?text';
 import logo from '../../bau/logo.svg?text';
 import { Ablage } from '../gemeinsam/ablage.js';
 import { Organisation } from '../gemeinsam/organisation.js';
-import { zeichnung } from './grund.js';
+import { frage, zeichnung } from './grund.js';
 import { Huelle, WERKZEUGE } from './huelle.js';
 import { lagorisListe, lagorisPasswort } from './lagoris.js';
 import { auftrag } from './speicherort.js';
@@ -132,7 +132,8 @@ export function insZip(datei, abbruch) {
 /* Auf dem Webserver liegen die Pläne immer im Ordner «plaene». Weil sie nach ihrem Inhalt heissen, fehlt nur, was neu ist.
    Alles geht zuerst neben das bisherige Paket, erst paket.json schaltet um (desktop/server.js). */
 // zuSchwach sagt, warum das Kennwort nicht genügt. Gilt es auf dem Webserver schon, darf es bleiben.
-export function aufServer(selbst, zuSchwach) {
+// ersetzen: Jemand hat das bekannte Kennwort bewusst geändert. Sonst fragt es zuerst, denn ein anderes sperrt alle aus.
+export function aufServer({ selbst, zuSchwach, ersetzen }) {
   let da, fassung, inhalt, alteOrdner;
   const noetig = [];
   let neu = 0;
@@ -141,6 +142,16 @@ export function aufServer(selbst, zuSchwach) {
     async beginnen(kennung) {
       const r = await auftrag('hochladenBeginnen', { kennung, selbst });
       if (zuSchwach && !r.bekannt) throw new Error(zuSchwach);
+      if (
+        r.wechsel &&
+        !ersetzen &&
+        !(await frage(
+          'Kennwort der Online-Seite ersetzen?',
+          'Auf dem Webserver gilt ein anderes Kennwort als das eingetragene. Ersetzt du es, kommt mit dem bisherigen niemand mehr auf die Seite, auch LAGORIS nicht. Kennst du das bisherige, brich ab und trage es ein.',
+          'Ersetzen'
+        ))
+      )
+        throw new DOMException('Abgebrochen', 'AbortError');
       da = new Map(r.da);
       ({ fassung, inhalt, alteOrdner } = r);
     },

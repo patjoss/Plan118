@@ -11,6 +11,8 @@ import { Huelle } from './huelle.js';
 import { Nachlauf } from './nachlauf.js';
 import { Online } from './online.js';
 import { orteFelder } from './orte.js';
+import { vorschlag } from './kennwort.js';
+import { Zugang } from './zugang.js';
 import { falte } from '../gemeinsam/suchtext.js';
 import {
   ARTEN,
@@ -57,6 +59,13 @@ export const Einstellungen = (() => {
           text: 'Personen und Telefonnummern, die in mehreren Plänen vorkommen',
           worte: 'telefon adressbuch hauswart',
           werkzeug: 'einsatzplan'
+        },
+        zugang: {
+          titel: 'Kennwort der Organisation',
+          bild: 'schloss',
+          text: 'Plan118 mit einem Kennwort öffnen und die Zugangsdaten verschlüsseln',
+          worte: 'passwort schutz verschlüsselung zugang ftp webserver sicherheit vergessen',
+          wert: () => (e.schutz ? 'Eingeschaltet' : 'Kein Kennwort')
         },
         lizenz: {
           titel: 'Lizenz',
@@ -439,6 +448,73 @@ export const Einstellungen = (() => {
         )
       ];
     },
+    async zugang() {
+      if (e.schutz && !(await Zugang.pruefen(e, 'Abbrechen')))
+        return [el('p', {}, 'Dieser Computer kennt das Kennwort der Organisation noch nicht.')];
+      const da = !!e.schutz,
+        alt = el('input', { type: 'password', autocomplete: 'off', spellcheck: false }),
+        kw = el('input', {
+          value: vorschlag({ org: e.org?.name, orte: e.orte }),
+          autocomplete: 'off',
+          spellcheck: false
+        }),
+        setzen = async neu => {
+          if (da && !alt.value.trim()) throw new Error('Bitte zuerst das bisherige Kennwort eintragen.');
+          await Zugang.setzen(neu, alt.value.trim());
+          await zeige();
+        };
+      return [
+        el(
+          'p',
+          {},
+          'Alle, die mit Plan118 arbeiten, geben dieses Kennwort an ihrem Computer einmal ein. Vorher öffnet sich Plan118 nicht. Damit sind auch das Kennwort der Online-Seite und der Zugang zum Webserver im Arbeitsordner verschlüsselt.'
+        ),
+        el(
+          'p',
+          { className: 'klein' },
+          'Die Pläne selbst sind nicht verschlüsselt. Wer sie sehen darf, regeln die Rechte am Arbeitsordner. Anmeldungen bei Kartendiensten bleiben dort lesbar.'
+        ),
+        da && feld('Bisheriges Kennwort', alt),
+        feld(
+          'Neues Kennwort',
+          kw,
+          'Ein Vorschlag, du kannst ihn ändern. Nimm ein anderes als für die Online-Seite und notiere es. ' +
+            (da
+              ? 'Plan118 fragt danach an allen anderen Computern nach dem neuen.'
+              : 'Die anderen brauchen es beim nächsten Start.')
+        ),
+        el(
+          'div',
+          { className: 'zeile' },
+          knopf(
+            da ? 'Kennwort ändern' : 'Kennwort setzen',
+            async () => {
+              const neu = kw.value.trim();
+              if (!neu) throw new Error('Bitte ein Kennwort eintragen.');
+              await setzen(neu);
+              melde(
+                `Das Kennwort der Organisation ist ${da ? 'geändert' : 'gesetzt'}. Gib es allen weiter, die mit Plan118 arbeiten.`
+              );
+            },
+            { className: 'haupt' }
+          ),
+          da &&
+            knopf('Kennwort entfernen', async () => {
+              if (
+                await frage(
+                  'Kennwort entfernen?',
+                  'Danach öffnet sich Plan118 ohne Kennwort, und die Zugangsdaten stehen lesbar im Arbeitsordner.',
+                  'Entfernen'
+                )
+              ) {
+                await setzen('');
+                melde('Plan118 öffnet sich wieder ohne Kennwort.');
+              }
+            })
+        ),
+        da && Zugang.vergessen(e, wurzel(), () => zeige())
+      ].filter(Boolean);
+    },
     online: gilt => Online.felder(e, gilt),
     darstellung() {
       const n = el('input', { value: localStorage.getItem('name') || '' });
@@ -633,6 +709,11 @@ export const Einstellungen = (() => {
     if (f.arbeit && (await auftrag('lage', 'arbeit', f.arbeit.id)) === 'gleich') {
       melde('Dieser Ordner ist schon gewählt.');
       return;
+    }
+    if (f.bestehend) {
+      const g = Ablage.wurzel(f.arbeit.id, f.arbeit.name),
+        dortige = JSON.parse((await Ablage.lies(g, 'einstellungen.json', true)) || '{}');
+      if (!(await Zugang.pruefen(dortige, 'Abbrechen', g))) return;
     }
     if (await auftrag('lage', 'arbeit', k.id))
       throw new Error('Dieser Ordner liegt im bisherigen Arbeitsordner oder enthält ihn. Bitte einen anderen wählen.');

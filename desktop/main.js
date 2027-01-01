@@ -222,7 +222,8 @@ function entstehende(id) {
   if (!d) throw new Error('Diese Datei ist nicht offen.');
   return d;
 }
-/* Webserver für die Online-Seite. Die Oberfläche erfährt alles ausser dem Passwort. */
+/* Webserver für die Online-Seite. Der Zugang steht in einstellungen.json und gilt für alle, hier liegt eine verschlüsselte Kopie davon.
+   «gemeinsam»: Er kam von dort. Fehlt er dort später, hat ihn jemand für alle getrennt. */
 const serverZugang = () => geheimLesen('online-server');
 function serverStand() {
   const z = serverZugang();
@@ -471,14 +472,28 @@ const AUFTRAEGE = {
     konfigSichern();
     return serverStand();
   },
+  // Der Zugang samt Passwort, damit ihn die Oberfläche in einstellungen.json schreiben kann
+  serverTeilen: () => serverZugang(),
+  // Der Zugang aus einstellungen.json. Geprüft wird er erst beim Hochladen, dort zeigt sich auch ein neuer Schlüssel.
+  serverUebernehmen(w) {
+    const z = angabenPruefen(w),
+      neu = JSON.stringify(z) !== JSON.stringify(serverZugang());
+    if (!neu && konfig.online?.gemeinsam) return;
+    if (neu) {
+      geheimSetzen('online-server', z);
+      delete konfig.onlineAbgelehnt;
+    }
+    konfig.online = { ...konfig.online, gemeinsam: true };
+    konfigSichern();
+  },
   serverTrennen() {
     geheimSetzen('online-server', null);
     delete konfig.online;
     konfigSichern();
   },
-  // Was die Oberfläche sich dazu merkt: auto (nach dem Veröffentlichen), offen (noch nicht hochgeladen), zeit (zuletzt), lagorisNeu (neues Passwort noch nicht in LAGORIS eingetragen)
+  // Was die Oberfläche sich dazu merkt: auto (nach dem Veröffentlichen), offen (noch nicht hochgeladen), zeit (zuletzt)
   serverMerken(werte) {
-    const erlaubt = Object.entries(werte).filter(([k]) => ['auto', 'offen', 'zeit', 'lagorisNeu'].includes(k));
+    const erlaubt = Object.entries(werte).filter(([k]) => ['auto', 'offen', 'zeit'].includes(k));
     konfig.online = { ...konfig.online, ...Object.fromEntries(erlaubt) };
     konfigSichern();
   },

@@ -1,5 +1,27 @@
 # Änderungen
 
+## 1.2.0
+
+Die Online-Seite gehört jetzt der ganzen Feuerwehr statt einem einzelnen Computer.
+
+Nach dem Update
+
+- Alle Computer aktualisieren. Ältere Versionen kennen die gemeinsamen Angaben nicht.
+- An dem Computer, der bisher hochgeladen hat: zuerst unter «Einstellungen», «Kennwort der Organisation» ein Kennwort setzen, danach unter «Online» auf «Für alle übernehmen» klicken.
+
+Online-Seite
+
+- Kennwort, Zugang zum Webserver und LAGORIS gelten für alle im Arbeitsordner. Jeder Computer lädt mit demselben Kennwort hoch.
+- Auch «Nach dem Veröffentlichen automatisch aktualisieren» gilt für alle.
+- Laden zwei Computer gleichzeitig hoch, geht kein Plan verloren: Der zweite beginnt von selbst nochmals.
+- Gilt auf dem Webserver ein anderes Kennwort, fragt Plan118 zuerst, bevor es dieses ersetzt.
+- Behoben: Ein zweiter Computer schlug ein neues Kennwort vor. Wer damit hochlud, sperrte alle Benutzer und LAGORIS aus.
+
+Kennwort der Organisation
+
+- Neu: Plan118 öffnet sich erst mit einem gemeinsamen Kennwort, das jeder Computer einmal abfragt. Es verschlüsselt die Zugangsdaten der Online-Seite. Bei neuen Feuerwehren gehört es zur Einrichtung.
+- Ändern geht nur mit dem bisherigen. Ist es vergessen, lässt sich ein neues festlegen: Die Pläne bleiben, nur die Zugangsdaten sind neu einzutragen.
+
 ## 1.1.0
 
 Alle Karten im gleichen Look, der Datenabgleich und Einsatzkonzepte direkt aus Word und PDF.

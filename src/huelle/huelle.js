@@ -13,6 +13,7 @@ import { Online } from './online.js';
 import { auftrag, kandidatWaehlen, webdavFormular } from './speicherort.js';
 import { startseite } from './startseite.js';
 import { Versionen } from './versionen.js';
+import { Zugang } from './zugang.js';
 
 export const WERKZEUGE = [
   ['einsatzplan', 'plan', 'Einsatzpläne'],
@@ -33,9 +34,16 @@ export const Huelle = (window.Huelle = {
   standWartet: false,
   amOeffnen: new Map(), // in welchem Werkzeug gerade ein Plan aufgeht
   async oeffnen() {
+    const e = JSON.parse((await Ablage.lies(Ablage.wurzel('arbeit', ''), 'einstellungen.json')) || '{}');
+    if (e.schutz) {
+      const s = await auftrag('stand');
+      orgZeigen(e.org);
+      if (!(await Zugang.pruefen(e, s.vorgabe ? '' : 'Anderen Speicherort wählen'))) return Einrichtung.starten();
+    }
     $('programm').hidden = false;
     await this.neuLaden();
     await this.zeige('start');
+    Online.beginnen();
   },
   // Jedes Werkzeug läuft in einem eigenen Rahmen. Nach einem Wechsel des Speicherorts beginnen alle von vorn.
   async neuLaden() {
@@ -300,7 +308,6 @@ export function einrichten() {
     try {
       await Huelle.oeffnen();
       geladen();
-      Online.beginnen();
     } catch (e) {
       geladen();
       console.error(e);

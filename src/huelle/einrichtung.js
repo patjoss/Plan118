@@ -4,7 +4,9 @@ import { gebietVon } from '../gemeinsam/gebiet.js';
 import { Nummern } from '../gemeinsam/nummern.js';
 import { $, bild, el, feld, knopf, orgFelder, orgZeigen } from './grund.js';
 import { Huelle } from './huelle.js';
+import { vorschlag } from './kennwort.js';
 import { orteFelder } from './orte.js';
+import { neuerSchutz, Zugang } from './zugang.js';
 import {
   ARBEIT,
   ARTEN,
@@ -24,16 +26,21 @@ import {
 
 export const Einrichtung = (() => {
   let neu, org, orte, art, fund, stand, vorgabe, fehltext; // neu: true = Feuerwehr neu einrichten, false = sie nutzt Plan118 schon, null = noch offen
+  let neuesKw = '';
+  let geschuetzt = null; // Einstellungen, wenn die Feuerwehr ein Kennwort hat, das dieser Computer noch nicht kennt
   const NAMEN = {
+    kennwort: 'Kennwort',
+    neuesKennwort: 'Kennwort',
     organisation: 'Organisation',
     speicherort: 'Speicherort',
     ortschaften: 'Ortschaften',
     fertig: 'Fertig'
   };
   const folge = () =>
-    (neu ? ['organisation', 'speicherort', 'ortschaften', 'fertig'] : ['speicherort', 'fertig']).filter(
-      k => k !== 'speicherort' || !vorgabe
-    );
+    (neu
+      ? ['organisation', 'speicherort', 'ortschaften', 'neuesKennwort', 'fertig']
+      : ['speicherort', ...(geschuetzt ? ['kennwort'] : []), 'fertig']
+    ).filter(k => k !== 'speicherort' || !vorgabe);
 
   function zeige(k) {
     orgZeigen(org);
@@ -95,17 +102,29 @@ export const Einrichtung = (() => {
     const g = Ablage.wurzel(fund.arbeit.id, fund.arbeit.name);
     // Bei einer Verteilung starten oft mehrere gleichzeitig. War jemand schneller, gilt dessen Einrichtung.
     if (vorgabe && !fund.bestehend) fund.bestehend = istArbeitsordner(await namenIn(g));
-    if (!fund.bestehend)
+    if (fund.bestehend) {
+      const e = JSON.parse((await Ablage.lies(g, 'einstellungen.json', true)) || '{}');
+      if (!(await Zugang.bekannt(e))) {
+        neu = false;
+        geschuetzt = e;
+        org = e.org || org;
+        return zeige('kennwort');
+      }
+    }
+    if (!fund.bestehend) {
+      const schutz = await neuerSchutz(neuesKw);
       await Ablage.einstellungenAendern(g, e => {
         Object.assign(e, {
           org: { ...org, name: org.name.trim() },
           orte,
           gebiet,
           nummernform: Nummern.STANDARD,
-          ziel: fund.ziel.name
+          ziel: fund.ziel.name,
+          schutz
         });
       });
-    else {
+      await Zugang.merken(neuesKw);
+    } else {
       await uebernahmeErgaenzen(g);
       org = JSON.parse((await Ablage.lies(g, 'einstellungen.json')) || '{}').org || org;
     }
@@ -232,6 +251,7 @@ export const Einrichtung = (() => {
                 const k = await kandidatWaehlen(art, 'Gemeinsamen Ordner wählen');
                 if (!k) return;
                 fund = { ...(await ortPruefen(k)), wahl: k };
+                geschuetzt = null;
                 zeige('speicherort');
               },
               { className: fund ? '' : 'haupt' }
@@ -258,10 +278,48 @@ export const Einrichtung = (() => {
         'Tippe den Namen oder die Postleitzahl und wähle einen Vorschlag. Damit findet Plan118 Adressen und Hydranten in eurem Gebiet und zeigt die Karte an der richtigen Stelle.'
       ),
       orteFelder(orte, l => (orte = l)),
-      unten(vorgabe ? 'organisation' : 'speicherort', 'Fertigstellen', () => {
+      unten(vorgabe ? 'organisation' : 'speicherort', 'Weiter', () => {
         if (!orte.length) throw new Error('Bitte mindestens eine Ortschaft eintragen.');
-        return abschliessen();
+        zeige('neuesKennwort');
       })
+    ],
+    neuesKennwort() {
+      const kw = el('input', {
+        value: (neuesKw ||= vorschlag({ org: org.name, orte })),
+        autocomplete: 'off',
+        spellcheck: false,
+        oninput() {
+          neuesKw = kw.value;
+        }
+      });
+      return [
+        el('h1', {}, 'Ein Kennwort für eure Organisation'),
+        el(
+          'p',
+          {},
+          'Alle, die mit Plan118 arbeiten, geben es an ihrem Computer einmal ein. Es verschlüsselt auch die Zugangsdaten zu eurer Online-Seite.'
+        ),
+        feld(
+          'Kennwort der Organisation',
+          kw,
+          'Ein Vorschlag, du kannst ihn ändern. Notiere ihn und gib ihn den anderen weiter.'
+        ),
+        unten('ortschaften', 'Fertigstellen', () => {
+          neuesKw = kw.value.trim();
+          const f = Zugang.mangel(neuesKw, { org, orte });
+          if (f) throw new Error(f);
+          return abschliessen();
+        })
+      ];
+    },
+    kennwort: () => [
+      el('h1', {}, 'Kennwort der Organisation'),
+      ...Zugang.abfrage(
+        geschuetzt,
+        Ablage.wurzel(fund.arbeit.id, fund.arbeit.name),
+        abschliessen,
+        vorgabe ? '' : el('button', { type: 'button', onclick: () => zeige('speicherort') }, 'Zurück')
+      )
     ],
     fertig() {
       const name = el('input', { value: localStorage.getItem('name') || '', autocomplete: 'name' });
@@ -292,6 +350,8 @@ export const Einrichtung = (() => {
       orte = [];
       art = '';
       fund = null;
+      geschuetzt = null;
+      neuesKw = '';
       stand = await auftrag('stand');
       $('programm').hidden = true;
       $('einrichtung').hidden = false;

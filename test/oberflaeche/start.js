@@ -390,8 +390,27 @@ exports.start = async ({
     ekRahmen: () => s.frames().find(f => f.url().includes('/einsatzkonzept/'))
   };
 };
+// Ortschaft und Kennwort, die letzten Schritte der Einrichtung
+exports.abschliessen = async (s, schutz = false) => {
+  await s.getByLabel('Ortschaft 1', { exact: true }).fill('8953 Dietikon');
+  await s.getByRole('button', { name: 'Weiter' }).click();
+  await s.getByLabel('Kennwort der Organisation').waitFor();
+  await s.getByRole('button', { name: 'Fertigstellen' }).click();
+  await s.getByRole('button', { name: 'Plan118 öffnen' }).waitFor();
+  // Die meisten Reihen starten mehrmals und greifen direkt auf die Dateien zu. Das Kennwort prüft «zugang».
+  if (!schutz)
+    await s.evaluate(async () => {
+      const ort = ['arbeit', ['einstellungen.json']],
+        e = JSON.parse(new TextDecoder().decode((await plan118.auftrag('lesen', ...ort)).wert.inhalt));
+      delete e.schutz;
+      await plan118.auftrag('schreiben', ...ort, new TextEncoder().encode(JSON.stringify(e, null, 2)));
+    });
+};
 // Richtet eine erfundene Feuerwehr ein
-exports.einrichten = async ({ s }, { art = 'Ordner', name = 'Feuerwehr Musterwil', person = 'Anna' } = {}) => {
+exports.einrichten = async (
+  { s },
+  { art = 'Ordner', name = 'Feuerwehr Musterwil', person = 'Anna', schutz = false } = {}
+) => {
   const los = s.getByRole('button', { name: 'Ja, neu einrichten' });
   // Ganz selten blieb das erste Fenster leer. Der Fehler soll dann zeigen, woran es lag.
   await los.waitFor().catch(async e => {
@@ -415,8 +434,7 @@ exports.einrichten = async ({ s }, { art = 'Ordner', name = 'Feuerwehr Musterwil
   await s.getByRole('button', { name: 'Ordner wählen' }).click();
   await s.getByText(/^Darin entsteh/).waitFor();
   await s.getByRole('button', { name: 'Weiter' }).click();
-  await s.getByLabel('Ortschaft 1', { exact: true }).fill('8953 Dietikon');
-  await s.getByRole('button', { name: 'Fertigstellen' }).click();
+  await exports.abschliessen(s, schutz);
   await s.getByLabel('Dein Name').fill(person);
   await s.getByRole('button', { name: 'Plan118 öffnen' }).click();
   await s.getByRole('heading', { name: 'Zuletzt bearbeitet' }).waitFor();

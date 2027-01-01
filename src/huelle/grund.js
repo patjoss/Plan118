@@ -51,6 +51,7 @@ const IC = {
   person: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20c.5-4 3.500-6 7-6s6.500 2 7 6"/>',
   update: '<path d="M19 8a8 8 0 10.8 6M19 4v4h-4"/>',
   lizenz: '<circle cx="8" cy="14" r="4.500"/><path d="M11.500 11L20 3M16 6.500l3 3"/>',
+  schloss: '<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 018 0v3M12 14.5v2"/>',
   da: '<path d="M5 12l5 5 9-10"/>'
 };
 export const zeichnung = n => IC[n];

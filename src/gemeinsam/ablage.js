@@ -121,7 +121,7 @@ export const Ablage = (() => {
         } catch {
           throw new Error('Die Datei einstellungen.json ist beschädigt. Es wurde nichts geändert.');
         }
-      f(e);
+      await f(e);
       await schreibe(wurzel, 'einstellungen.json', JSON.stringify(e, null, 2));
       return e;
     });

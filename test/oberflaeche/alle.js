@@ -19,6 +19,7 @@ const REIHEN = [
   'hochwasser',
   'webdav',
   'server',
+  'zugang',
   'importieren',
   'konzept-einlesen',
   'uebersicht',

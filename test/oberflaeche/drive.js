@@ -55,8 +55,7 @@ module.exports = async schritt => {
       await waehlen(s);
       await s.getByText('Darin entsteht der Ordner «Plan118»').waitFor();
       await s.getByRole('button', { name: 'Weiter' }).click();
-      await s.getByLabel('Ortschaft 1', { exact: true }).fill('8953 Dietikon');
-      await s.getByRole('button', { name: 'Fertigstellen' }).click();
+      await h.abschliessen(s);
       await s.getByRole('button', { name: 'Plan118 öffnen' }).click();
       await s.getByText('Zuletzt bearbeitet').waitFor();
       gleich.deepEqual(

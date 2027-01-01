@@ -257,7 +257,7 @@ module.exports = async schritt => {
     });
     let z;
     const kw = 'Tanne-Brücke-Igel-Segel-Mond-42';
-    await schritt('im Paket steht nichts lesbar, das Kennwort bleibt auf dem Computer', async () => {
+    await schritt('im Paket steht nichts lesbar, das Kennwort steht nur in den gemeinsamen Einstellungen', async () => {
       await s.getByLabel('Kennwort für die Online-Pläne').fill(kw);
       await s.getByRole('radio', { name: /^Alles/ }).check();
       await h.bild(s, 'on-einst');
@@ -287,7 +287,7 @@ module.exports = async schritt => {
       }
       for (const f of alle(path.join(o, 'Arbeitsordner'))) {
         const p = path.join(o, 'Arbeitsordner', f);
-        if (fs.statSync(p).isFile()) gleich.ok(!fs.readFileSync(p).includes(kw), f);
+        if (fs.statSync(p).isFile()) gleich.equal(fs.readFileSync(p).includes(kw), f === 'einstellungen.json', f);
       }
       for (const [f, b] of Object.entries(z)) {
         fs.mkdirSync(path.dirname(path.join(web, f)), { recursive: true });

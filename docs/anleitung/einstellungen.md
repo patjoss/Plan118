@@ -14,6 +14,7 @@ Im Thema steht oben rechts, ob es für alle in der Feuerwehr gilt oder nur für 
 | Organisation | Name, Logo, Farbe und E-Mail auf den Plänen |
 | Ortschaften und Nummern | Einsatzgebiet und Form der Plannummern |
 | Kontaktliste | [Personen und Telefonnummern](kontaktliste.md) |
+| Kennwort der Organisation | [Plan118 und die Zugangsdaten schützen](kennwort.md) |
 | Lizenz | [Lizenzschlüssel eintragen](lizenz.md) |
 | Einsatzpläne | Karte für neue Pläne, Jahre bis zur Prüfung, Grösse der Fotos vom Schlüsselrohr |
 | Feuerwehrpläne | Schlauchlänge und Funkkanäle für neue Pläne |

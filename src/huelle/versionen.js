@@ -4,7 +4,9 @@ import { Ablage } from '../gemeinsam/ablage.js';
 import { Einstellungen } from './einstellungen.js';
 import { $, el, lauf } from './grund.js';
 import { Huelle } from './huelle.js';
+import { Online } from './online.js';
 import { auftrag } from './speicherort.js';
+import { Zugang } from './zugang.js';
 
 /* Nur erhöhen, wenn ältere Versionen neue Angaben beim Speichern verlieren oder falsch lesen würden.
    Ab dann speichern sie nichts mehr, bis sie aktualisiert sind. */
@@ -60,5 +62,8 @@ export const Versionen = {
     const e = JSON.parse(t);
     await Huelle.lizenzLesen(e);
     await this.pruefen(e);
+    // Hat jemand das Kennwort der Organisation geändert, braucht es dieser Computer fürs Hochladen. Die Arbeit geht auch ohne weiter.
+    if (!(await Zugang.bekannt(e)) && !document.querySelector('dialog[open]') && (await Zugang.pruefen(e, 'Später')))
+      await Online.beginnen();
   }
 };

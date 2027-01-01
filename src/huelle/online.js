@@ -1,5 +1,6 @@
 /* Online: Teil in den Einstellungen und das Hochladen von selbst nach dem Veröffentlichen.
-   Das Paket selbst entsteht in onlinepaket.js. Das Kennwort liegt nur auf diesem Computer. */
+   Das Paket selbst entsteht in onlinepaket.js. Kennwort und Zugang zum Webserver stehen in einstellungen.json
+   und gelten für alle, damit jeder Computer dieselbe Seite nachführen kann. */
 import { Ablage } from '../gemeinsam/ablage.js';
 import { Lader } from '../gemeinsam/lader.js';
 import { dialog, el, feld, frage, knopf, lauf, melde } from './grund.js';
@@ -9,13 +10,27 @@ import { auftrag } from './speicherort.js';
 import { aufServer, bauen, insZip, RUNDEN, salzHolen, umgeschaltet, wirdUmgeschaltet } from './onlinepaket.js';
 import { lagorisPasswort } from './lagoris.js';
 import { mangel, vorschlag } from './kennwort.js';
+import { Zugang } from './zugang.js';
 
 /* global TESTBAU */
 export const Online = (() => {
+  const wurzel = () => Ablage.wurzel('arbeit', ''),
+    roh = async () => JSON.parse((await Ablage.lies(wurzel(), 'einstellungen.json', true)) || '{}'),
+    // Gibt es ein Kennwort der Organisation, liegen die Zugangsdaten verschlüsselt da (zugang.js)
+    lesen = async () => Zugang.oeffnen(await roh()),
+    aendern = async f =>
+      Zugang.oeffnen(
+        await Ablage.einstellungenAendern(wurzel(), async d => {
+          await Zugang.oeffnen(d);
+          f((d.online = { ...d.online }));
+          await Zugang.schliessen(d);
+        })
+      );
   const // Nach dem letzten Veröffentlichen kurz warten, damit mehrere Pläne zusammen hochgehen
     RUHE = TESTBAU ? 1500 : 60000,
     NOCHMALS = 15 * 60000; // nach einem Unterbruch
 
+  const gleichzeitig = f => f.name === 'GleichzeitigError';
   /* ---------- Teil in den Einstellungen ---------- */
   const INHALT = [
     [
@@ -44,7 +59,7 @@ export const Online = (() => {
     if (laeuft) return false;
     const abbruch = (laeuft = { jetzt: false, server: !!was.server }),
       titel = was.server ? 'Online-Seite' : 'Online-Paket',
-      ziel = was.server ? aufServer(!!was.selbst, was.zuSchwach) : insZip(was.datei, abbruch),
+      ziel = was.server ? aufServer(was) : insZip(was.datei, abbruch),
       schrift = el('p', {}, 'Beginnt …'),
       balken = el('progress', { max: 1, ariaLabel: 'Fortschritt', style: 'width:100%' }),
       halt = el(
@@ -110,7 +125,7 @@ export const Online = (() => {
       if (was.server) stoerung = t;
       ergebnis.replaceChildren(el('p', {}, t));
       // Beim selbständigen Wiederholen nicht jedes Mal melden
-      if (!was.leise) melde(t, !selbst);
+      if (!was.leise && !(was.selbst && gleichzeitig(f))) melde(t, !selbst);
       await ziel.verwerfen().catch(x => console.warn(x));
       if (was.selbst) throw f;
       return false;
@@ -236,6 +251,37 @@ export const Online = (() => {
         server = await auftrag('serverStand');
         lageZeigen();
       }));
+  // Den Zugang aus den gemeinsamen Einstellungen übernehmen. Ist er dort weg, hat ihn jemand für alle getrennt.
+  async function autoAbgleichen(e) {
+    const { auto } = await auftrag('serverStand');
+    if (e.online.auto === undefined) {
+      // Bis 1.2.0-dev.1 galt der Schalter nur pro Computer
+      if (auto)
+        await aendern(o => {
+          o.auto ??= true;
+        });
+    } else if (!!auto !== e.online.auto) await auftrag('serverMerken', { auto: e.online.auto });
+  }
+  async function abgleichen(e) {
+    if (e.online?.server)
+      // Ein kaputter Eintrag lässt sich unter «Verbindung ändern» richten, darum die Seite trotzdem zeigen
+      await auftrag('serverUebernehmen', e.online.server)
+        .then(() => autoAbgleichen(e))
+        .catch(f => console.warn(f));
+    else if (Object.keys(e).length && !e.online?.geheim && (await auftrag('serverStand'))?.gemeinsam)
+      await auftrag('serverTrennen');
+    await standMerken();
+  }
+  const serverFuerAlle = async () => {
+    const voll = await auftrag('serverTeilen'),
+      e = await aendern(o => {
+        o.server = voll;
+      });
+    await abgleichen(e);
+    return e;
+  };
+  // Bis 1.1 lag das Kennwort auf jedem Computer einzeln
+  const nurHier = async () => (await auftrag('geheimLesen', 'online'))?.kennwort || '';
   // Unten im Menü steht immer, ob online schon alles aktuell ist. Während des Hochladens steht dort der Fortschritt.
   const lage = () => {
     if (stoerung) return ['fehlt', 'nicht aktualisiert', stoerung];
@@ -245,7 +291,7 @@ export const Online = (() => {
         'folgt in Kürze',
         'Änderungen gehen etwa eine Minute nach dem letzten Veröffentlichen von selbst hoch.'
       ];
-    if (!server.zeit) return ['offen', 'noch nie hochgeladen', ''];
+    if (!server.zeit) return ['offen', 'folgt nach dem Veröffentlichen', ''];
     const d = new Date(server.zeit),
       heute = d.toDateString() === new Date().toDateString();
     return [
@@ -269,11 +315,16 @@ export const Online = (() => {
     uhr = setTimeout(() => vonSelbst().catch(f => console.warn(f)), nach);
   };
   async function beginnen() {
+    stoerung = '';
     await standMerken();
+    await lesen()
+      .then(abgleichen)
+      .catch(f => console.warn(f)); // ohne Verbindung beim nächsten Hochladen
     if (server?.auto && server.offen) planen(RUHE);
   }
   function zielGeaendert() {
-    if (!server?.auto) return;
+    // Vielleicht hat es inzwischen jemand für alle eingeschaltet, das zeigt sich beim Lesen
+    if (!server?.auto) return planen(RUHE);
     versuche = 0;
     stoerung = '';
     if (!server.offen) {
@@ -284,18 +335,28 @@ export const Online = (() => {
     planen(RUHE);
   }
   async function vonSelbst() {
-    if (!server?.auto) return;
     // Zuerst fertig veröffentlichen
     if (laeuft || Huelle.nebenbei.size) return planen(RUHE);
-    const kennwort = (await auftrag('geheimLesen', 'online'))?.kennwort;
+    let e;
+    try {
+      e = await lesen();
+    } catch (f) {
+      if (f.name === 'ZugangError') {
+        stoerung = f.message;
+        lageZeigen();
+      } else planen(NOCHMALS);
+      throw f;
+    }
+    await abgleichen(e);
+    if (!server?.auto) return;
+    const kennwort = e.online?.kennwort || (await nurHier());
     if (!kennwort) {
-      stoerung = 'Das Kennwort der Online-Seite fehlt auf diesem Computer.';
+      stoerung = 'Das Kennwort der Online-Seite fehlt.';
       lageZeigen();
       if (!versuche++)
         melde('Die Online-Seite braucht das Kennwort. Bitte unter «Einstellungen», «Online» eintragen.', true);
       return;
     }
-    const e = JSON.parse((await Ablage.lies(Ablage.wurzel('arbeit', ''), 'einstellungen.json', true)) || '{}');
     // Was ab jetzt veröffentlicht wird, löst einen neuen Lauf aus
     server.offen = false;
     await standMerken({ offen: false });
@@ -312,13 +373,21 @@ export const Online = (() => {
       if (!ok) throw new Error('Es läuft schon.');
       versuche = 0;
       await standMerken({ zeit: Date.now() });
+      if (!e.online?.hochgeladen) await schonOben().catch(f => console.warn(f));
     } catch (f) {
+      if (gleichzeitig(f)) stoerung = '';
+      else versuche++;
       await standMerken({ offen: true });
-      versuche++;
-      if (f.name === 'NetworkError') planen(NOCHMALS);
+      if (gleichzeitig(f)) planen(RUHE);
+      else if (f.name === 'NetworkError') planen(NOCHMALS);
     }
   }
 
+  // Andere Computer sollen wissen, dass es die Seite gibt
+  const schonOben = () =>
+    aendern(o => {
+      o.hochgeladen = true;
+    });
   // Verbindung zum Webserver einrichten. Liefert true, wenn sie steht.
   function verbindung(z) {
     const art = el(
@@ -359,7 +428,7 @@ export const Online = (() => {
         el(
           'p',
           { className: 'klein' },
-          'Die Angaben findest du in den Zugangsdaten deines Hostings. Das Passwort bleibt verschlüsselt auf diesem Computer.'
+          'Die Angaben findest du in den Zugangsdaten deines Hostings. Sie gelten für alle und stehen im Arbeitsordner, verschlüsselt, sobald ihr unter «Einstellungen» ein Kennwort der Organisation gesetzt habt. Nimm am besten einen Benutzer, der nur in dieses Verzeichnis kommt.'
         ),
         feld('Art', art, 'SFTP, wenn das Hosting es anbietet, sonst FTPS.'),
         feld('Server', host, 'Der Name aus den Zugangsdaten, nicht die IP-Adresse.'),
@@ -392,8 +461,7 @@ export const Online = (() => {
                   if (!r.host)
                     throw new Error('Der Schlüssel des Servers wechselt ständig. Bitte beim Hosting nachfragen.');
                 }
-                server = r;
-                zu(true);
+                zu(await serverFuerAlle());
               } catch (f) {
                 status.textContent = f.message;
               }
@@ -434,13 +502,20 @@ export const Online = (() => {
 
   // «gilt» sagt, ob die Seite noch gefragt ist. Der Fortschritt steht nur einmal da: Eine überholte Anzeige nähme ihn der neuen weg.
   async function felder(e, gilt) {
-    let gemerkt = (await auftrag('geheimLesen', 'online'))?.kennwort || '';
+    e = await roh().catch(f => (console.warn(f), e));
+    if (!(await Zugang.pruefen(e, 'Abbrechen')))
+      return [el('p', {}, 'Dieser Computer kennt das Kennwort der Organisation noch nicht.')];
+    await Zugang.oeffnen(e);
+    await abgleichen(e);
+    const hier = await nurHier();
+    let gemerkt = e.online?.kennwort || hier;
     const wer = { org: e.org?.name, orte: e.orte };
     let inhalt = e.online?.inhalt || 'alles',
       weitere = !!e.online?.weitere,
       behalten = !!gemerkt || e.online?.merken !== false;
     const kw = el('input', {
-      value: gemerkt || vorschlag(wer),
+      // Gibt es die Seite schon, wäre ein neuer Vorschlag falsch: Er sperrt alle aus, die das bisherige Kennwort haben
+      value: gemerkt || (e.online?.salz ? '' : vorschlag(wer)),
       autocomplete: 'off',
       spellcheck: false,
       ariaLabel: 'Kennwort für die Online-Pläne'
@@ -464,9 +539,23 @@ export const Online = (() => {
     kw.oninput = schwachZeigen;
     schwachZeigen();
     /* Kennwort prüfen und merken, Auswahl in die Einstellungen.
-       amServer: Ob ein schwaches Kennwort dort schon gilt, zeigt sich erst beim Hochladen. Gemerkt wird es darum erst danach. */
+       amServer: Gemerkt wird das Kennwort erst nach dem Hochladen. Sonst gälte für alle eines, das auf dem Webserver nicht stimmt. */
     async function bereit({ immer, amServer } = {}) {
+      // Inzwischen kann jemand an einem anderen Computer das Kennwort oder den Zugang geändert haben
+      e = await lesen();
+      await abgleichen(e);
+      if (amServer && !server) {
+        serverZeigen();
+        throw new Error('Die Verbindung zum Webserver wurde an einem anderen Computer getrennt.');
+      }
+      const neuster = e.online?.kennwort;
+      if (neuster && neuster !== gemerkt) {
+        if (kw.value.trim() === gemerkt) kw.value = neuster;
+        gemerkt = neuster;
+        schwachZeigen();
+      }
       const kennwort = kw.value.trim();
+      if (!kennwort) throw new Error('Bitte das Kennwort der Online-Seite eintragen.');
       const fehlt = kennwort !== gemerkt && mangel(kennwort, wer),
         zuSchwach = fehlt && `${fehlt} Die Dateien liegen offen im Internet, nur das Kennwort schützt sie.`;
       if (zuSchwach && !amServer) throw new Error(zuSchwach);
@@ -475,18 +564,22 @@ export const Online = (() => {
         if (immer) merkfeld.checked = behalten = true;
         ergebnis.replaceChildren();
         const merken = async () => {
-          // LAGORIS kommt mit dem bisherigen Passwort nicht mehr an die Pläne
-          if (server && e.online?.lagoris && gemerkt && kennwort !== gemerkt) await standMerken({ lagorisNeu: true });
-          await auftrag('geheimSetzen', 'online', behalten ? { kennwort } : null);
+          if (!behalten || e.online?.kennwort !== kennwort)
+            e = await aendern(o => {
+              // LAGORIS kommt mit dem bisherigen Passwort nicht mehr an die Pläne
+              if (server && o.lagoris && gemerkt && kennwort !== gemerkt) o.lagorisNeu = true;
+              if (behalten) o.kennwort = kennwort;
+              else delete o.kennwort;
+            });
+          await auftrag('geheimSetzen', 'online', null);
           gemerkt = behalten ? kennwort : '';
           schwachZeigen();
         };
-        if (!zuSchwach) await merken();
+        const ersetzen = !!neuster && kennwort !== neuster;
+        if (!amServer) await merken();
         if (e.online?.inhalt !== inhalt || !!e.online?.weitere !== weitere || (e.online?.merken !== false) !== behalten)
-          e = await Ablage.einstellungenAendern(Ablage.wurzel('arbeit', ''), d => {
-            d.online = { ...d.online, inhalt, weitere, merken: behalten };
-          });
-        return { kennwort, inhalt, weitere, e, zuSchwach, merken };
+          e = await aendern(o => Object.assign(o, { inhalt, weitere, merken: behalten }));
+        return { kennwort, inhalt, weitere, e, zuSchwach, ersetzen, merken };
       };
     }
     async function erstellen() {
@@ -509,29 +602,37 @@ export const Online = (() => {
       await standMerken({ offen: false });
       imHintergrund({ ...was, server: true })
         .then(async ok => {
-          if (ok && was.zuSchwach) await was.merken();
           await standMerken(ok ? { zeit: Date.now() } : { offen: true });
+          if (ok) {
+            await was.merken();
+            if (!e.online?.hochgeladen) e = await schonOben();
+          }
+          uebernahmeZeigen();
           serverZeigen();
           await lagorisZeigen();
-          if (ok && server.lagorisNeu && e.online?.lagoris)
+          if (ok && e.online?.lagorisNeu && e.online.lagoris)
             melde('Das Kennwort ist neu. LAGORIS braucht jetzt das neue Passwort, es steht unter «LAGORIS».');
         })
-        .catch(f => console.warn(f));
+        .catch(f => {
+          console.warn(f);
+          melde(`Die Angaben zur Online-Seite liessen sich nicht für alle speichern. ${f.message}`, true);
+        });
     }
     const serverTeil = el('div', { className: 'stapel' }),
       lagorisTeil = el('div', { className: 'stapel' });
     // LAGORIS liest die Dateien der Online-Seite. Darum geht es erst, wenn sie auf dem Webserver liegt und die Adresse bekannt ist.
     async function lagorisZeigen() {
       const an = !!e.online?.lagoris,
-        fehlt = !server?.zeit
-          ? 'Zuerst oben den Webserver verbinden und «Jetzt hochladen».'
-          : !server.seite
-            ? 'Zuerst unter «Verbindung ändern» die Adresse der Seite eintragen.'
-            : !gemerkt
-              ? 'Zuerst das Kennwort auf diesem Computer merken und nochmals hochladen.'
-              : inhalt === 'ohne'
-                ? 'Mit «Ohne Kontakte» gibt es keine PDF, die LAGORIS holen könnte. Bitte einen anderen Inhalt wählen.'
-                : '';
+        fehlt =
+          !server || !(server.zeit || e.online?.hochgeladen || an)
+            ? 'Zuerst oben den Webserver verbinden und «Jetzt hochladen».'
+            : !server.seite
+              ? 'Zuerst unter «Verbindung ändern» die Adresse der Seite eintragen.'
+              : !gemerkt
+                ? 'Zuerst das Kennwort für alle merken und nochmals hochladen.'
+                : inhalt === 'ohne'
+                  ? 'Mit «Ohne Kontakte» gibt es keine PDF, die LAGORIS holen könnte. Bitte einen anderen Inhalt wählen.'
+                  : '';
       const schalter = el('input', {
         type: 'checkbox',
         checked: an,
@@ -543,10 +644,10 @@ export const Online = (() => {
             throw new Error('Die Online-Seite wird gerade erstellt. Bitte kurz warten.');
           }
           await salzHolen(e, Ablage.wurzel('arbeit', ''));
-          e = await Ablage.einstellungenAendern(Ablage.wurzel('arbeit', ''), d => {
-            d.online = { ...d.online, lagoris: neu };
+          e = await aendern(o => {
+            o.lagoris = neu;
+            delete o.lagorisNeu;
           });
-          await standMerken({ lagorisNeu: false });
           await lagorisZeigen();
           await jetztHochladen(); // erst danach gilt es auch auf dem Webserver
         })
@@ -569,7 +670,7 @@ export const Online = (() => {
       const angaben =
         an && !fehlt
           ? [
-              ...(server.lagorisNeu
+              ...(e.online.lagorisNeu
                 ? [
                     el(
                       'div',
@@ -580,7 +681,9 @@ export const Online = (() => {
                         'Das Kennwort ist neu, darum auch das Passwort für LAGORIS. Trage es dort ein, sonst holt LAGORIS keine Einsatzpläne mehr.'
                       ),
                       knopf('Ist eingetragen', async () => {
-                        await standMerken({ lagorisNeu: false });
+                        e = await aendern(o => {
+                          delete o.lagorisNeu;
+                        });
                         await lagorisZeigen();
                       })
                     )
@@ -605,7 +708,10 @@ export const Online = (() => {
       zipKnoepfe = el('div', { className: 'zeile' }, knopf('Paket erstellen', erstellen));
     function serverZeigen() {
       const einrichten = async () => {
-        if (await verbindung(server)) {
+        const neu = await verbindung(server);
+        if (neu) {
+          e = neu;
+          uebernahmeZeigen();
           serverZeigen();
           await lagorisZeigen();
         }
@@ -621,7 +727,19 @@ export const Online = (() => {
         knopf('Jetzt hochladen', jetztHochladen, { className: 'haupt' }),
         knopf('Verbindung ändern', einrichten),
         knopf('Trennen', async () => {
+          if (
+            e.online?.server &&
+            !(await frage(
+              'Für alle trennen?',
+              'Danach lädt kein Computer mehr hoch, bis jemand den Webserver neu verbindet. Die Online-Seite bleibt, wie sie ist.',
+              'Trennen'
+            ))
+          )
+            return;
           clearTimeout(uhr);
+          e = await aendern(o => {
+            delete o.server;
+          });
           await auftrag('serverTrennen');
           server = null;
           serverZeigen();
@@ -634,9 +752,15 @@ export const Online = (() => {
         onchange: lauf(async () => {
           const an = auto.checked;
           try {
-            if (an) await (await bereit({ immer: true }))();
+            // Ein neues Kennwort gilt erst, wenn es auf dem Webserver ist
+            const neu = an && kw.value.trim() !== gemerkt;
+            if (an && !neu) await (await bereit({ immer: true }))();
+            e = await aendern(o => {
+              o.auto = an;
+            });
             await standMerken({ auto: an });
-            if (an && server.offen) planen(RUHE);
+            if (neu) await jetztHochladen();
+            else if (an && server.offen) planen(RUHE);
           } catch (f) {
             auto.checked = !an;
             throw f;
@@ -656,9 +780,9 @@ export const Online = (() => {
           [
             server.zeit
               ? `Zuletzt aktualisiert: ${new Date(server.zeit).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })}.`
-              : 'Noch nie hochgeladen.',
+              : 'Von diesem Computer noch nie hochgeladen.',
             server.offen ? 'Es gibt noch nicht hochgeladene Änderungen.' : '',
-            'Das gilt für Pläne, die an diesem Computer veröffentlicht werden.'
+            'Verbindung und Schalter gelten für alle: Hochgeladen wird an dem Computer, an dem jemand veröffentlicht.'
           ]
             .filter(Boolean)
             .join(' ')
@@ -666,7 +790,34 @@ export const Online = (() => {
         serverKnoepfe
       );
     }
-    await standMerken();
+    // Was von früher nur hier liegt, kommt erst auf Wunsch in den Arbeitsordner
+    const uebernahme = el('div', { className: 'warnung zeile', role: 'status' });
+    function uebernahmeZeigen() {
+      const kwFehlt = !!hier && !e.online?.kennwort && e.online?.merken !== false,
+        serverFehlt = !!server && !e.online?.server;
+      uebernahme.hidden = !kwFehlt && !serverFehlt;
+      uebernahme.replaceChildren(
+        el(
+          'span',
+          {},
+          `${kwFehlt && serverFehlt ? 'Kennwort und Zugang zum Webserver liegen' : kwFehlt ? 'Das Kennwort liegt' : 'Der Zugang zum Webserver liegt'} nur auf diesem Computer. Übernimm es für alle, damit auch andere die Seite nachführen können. Mach das an dem Computer, der bisher hochgeladen hat. ${e.schutz ? 'Im Arbeitsordner liegt es verschlüsselt.' : 'Ohne Kennwort der Organisation kann es danach lesen, wer den Arbeitsordner öffnen kann.'}`
+        ),
+        knopf('Für alle übernehmen', async () => {
+          const voll = serverFehlt && (await auftrag('serverTeilen'));
+          e = await aendern(o => {
+            if (kwFehlt) o.kennwort ??= hier;
+            if (voll) o.server ??= voll;
+            if (server?.auto) o.auto ??= true;
+            if (server?.zeit) o.hochgeladen = true;
+            if (server?.lagorisNeu) o.lagorisNeu = true;
+          });
+          await auftrag('geheimSetzen', 'online', null);
+          await Einstellungen.zeige();
+          melde('Kennwort und Zugang gelten jetzt für alle.');
+        })
+      );
+    }
+    uebernahmeZeigen();
     if (!gilt()) return [];
     serverZeigen();
     await lagorisZeigen();
@@ -682,6 +833,7 @@ export const Online = (() => {
         {},
         'Alle veröffentlichten Einsatzpläne als einfache Webseite: Übersicht mit Suche und Karte, dazu eine Seite pro Plan. Die Pläne sind verschlüsselt und öffnen sich nur mit dem Kennwort. Auf der Anmeldeseite stehen Name und Logo eurer Organisation.'
       ),
+      uebernahme,
       el(
         'label',
         {},
@@ -699,12 +851,14 @@ export const Online = (() => {
           'small',
           {},
           gemerkt
-            ? 'Das ist das Kennwort vom letzten Paket. Bleibt es gleich, müssen sich die anderen nicht neu anmelden.'
-            : 'Ein Vorschlag, du kannst ihn ändern. Alle benutzen dasselbe Kennwort.'
+            ? 'Alle benutzen dasselbe Kennwort. Bleibt es gleich, müssen sich die anderen nicht neu anmelden.'
+            : e.online?.salz
+              ? 'Es gibt schon ein Kennwort, aber es ist hier nicht bekannt. Trage das bisherige ein, oder klicke an dem Computer, der bisher hochgeladen hat, auf dieser Seite auf «Für alle übernehmen».'
+              : 'Ein Vorschlag, du kannst ihn ändern. Alle benutzen dasselbe Kennwort.'
         )
       ),
       schwach,
-      el('label', { className: 'ck' }, merkfeld, 'Kennwort auf diesem Computer merken'),
+      el('label', { className: 'ck' }, merkfeld, 'Kennwort für alle merken, im Arbeitsordner'),
       el(
         'fieldset',
         { className: 'auswahl' },

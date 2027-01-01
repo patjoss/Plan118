@@ -28,6 +28,14 @@ Plan118 überschreibt nichts. Schau zuerst nach, was die andere Person geändert
 2. Unten im Menü steht, ob das Hochladen noch läuft oder nicht geklappt hat.
 3. Am Handy die Seite einmal schliessen und mit Internet neu öffnen.
 
+## Die Online-Seite nimmt das Hochladen nicht an
+
+Meldet Plan118 ein anderes Kennwort, gilt auf dem Webserver nicht das eingetragene. Trage unter «Einstellungen», «Online» das richtige ein. «Ersetzen» sperrt alle aus, die das bisherige haben.
+
+## Das Kennwort der Organisation ist vergessen
+
+Siehe [Kennwort der Organisation](kennwort.md). Die Pläne gehen nicht verloren.
+
 ## Windows warnt bei der Installation
 
 Die Datei ist noch nicht für Windows signiert. Mit «Weitere Informationen» und «Trotzdem ausführen» geht es weiter. Auf einem Geschäftscomputer entscheidet eure IT.

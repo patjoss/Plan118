@@ -12,6 +12,13 @@ module.exports = async schritt => {
   const o = h.ordner('server'),
     web = h.ordner('server-web'),
     kw = 'Tanne-Brücke-Igel-Segel-Mond-42',
+    gemeinsam = () => JSON.parse(fs.readFileSync(path.join(o, 'Arbeitsordner', 'einstellungen.json'), 'utf8')).online,
+    setze = f => {
+      const d = path.join(o, 'Arbeitsordner', 'einstellungen.json'),
+        e = JSON.parse(fs.readFileSync(d, 'utf8'));
+      f(e.online);
+      fs.writeFileSync(d, JSON.stringify(e));
+    },
     sftp = await nachbau(),
     a = await h.start({ ordner: [o] }),
     { app, s, t } = a,
@@ -97,17 +104,19 @@ module.exports = async schritt => {
       await hoch.click();
       await s.locator('#einstellungen').getByText('mindestens 16 Zeichen').waitFor({ timeout: 60000 });
       gleich.equal(zahl(), n);
-      gleich.equal((await s.evaluate(() => plan118.auftrag('geheimLesen', 'online'))).wert.kennwort, kw);
+      gleich.equal(gemeinsam().kennwort, kw);
       // Von früher gemerkt
-      await s.evaluate(() => plan118.auftrag('geheimSetzen', 'online', { kennwort: 'musterwil118' }));
+      setze(x => (x.kennwort = 'musterwil118'));
       await frisch();
       await s.getByText('Dieses Kennwort ist leicht zu erraten').waitFor();
       await h.bild(s, 'on-schwach');
       await hoch.click();
+      // Auf dem Webserver gilt ein anderes, darum die Frage
+      await s.locator('dialog').getByRole('button', { name: 'Ersetzen' }).click();
       await h.bis(() => zahl() === n + 1, 60000);
       await s.locator('#einstellungen').getByText('Die Online-Seite ist aktualisiert.').waitFor({ timeout: 60000 });
       // Nicht gemerkt, gilt aber auf dem Webserver
-      await s.evaluate(() => plan118.auftrag('geheimSetzen', 'online', null));
+      setze(x => delete x.kennwort);
       await frisch();
       await feld.fill('musterwil118');
       await hoch.click();
@@ -179,7 +188,7 @@ module.exports = async schritt => {
           await s.getByRole('button', { name: 'Ist eingetragen' }).click();
           await neu.waitFor({ state: 'detached' });
         }
-        gleich.ok(!(await s.evaluate(() => plan118.auftrag('serverStand'))).wert.lagorisNeu);
+        gleich.ok(!gemeinsam().lagorisNeu);
         // Ausschalten nimmt die Liste vom Webserver
         await schalter.uncheck();
         await h.bis(() => zahl() === n + 4, 60000);

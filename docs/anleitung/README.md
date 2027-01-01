@@ -46,6 +46,7 @@ Dieselbe Anleitung steht im Programm: Auf jeder Seite öffnet «Anleitung» link
 ## Einstellungen und Hilfe
 
 - [Einstellungen](einstellungen.md)
+- [Kennwort der Organisation](kennwort.md)
 - [Lizenz](lizenz.md)
 - [Speicherort](speicherort.md)
 - [Hydranten](hydranten.md)

@@ -277,7 +277,7 @@ module.exports = async schritt => {
       gleich.ok(!e.includes('geheim123') && !e.includes('leser'));
       gleich.equal(JSON.parse(e).org.name, 'Feuerwehr Beispiel');
       gleich.ok(!fs.readFileSync(path.join(a.daten, 'konfig.json'), 'utf8').includes('geheim123'));
-      await a.s.getByRole('button', { name: 'Organisation' }).click();
+      await a.s.getByRole('button', { name: 'Organisation', exact: true }).click();
       await a.s.getByRole('button', { name: 'Hydranten', exact: true }).click();
       gleich.equal(await a.t.getByLabel('Passwort', { exact: true }).inputValue(), 'geheim123');
       await a.t.getByLabel(/nur auf diesem Computer/).uncheck();
@@ -1122,7 +1122,7 @@ module.exports = async schritt => {
       const s = a.s;
       await s.locator('#nav').getByRole('button', { name: 'Einstellungen' }).click();
       await s.locator('#e-inhalt .einstwahl button').first().waitFor();
-      gleich.equal(await s.locator('#e-inhalt .einstwahl button').count(), 16);
+      gleich.equal(await s.locator('#e-inhalt .einstwahl button').count(), 17);
       await s.locator('#e-suche').fill('nextcloud');
       gleich.equal(await s.locator('#e-inhalt .einstwahl button').count(), 1);
       await s.locator('#e-suche').press('Enter');
