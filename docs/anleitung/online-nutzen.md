@@ -6,14 +6,15 @@ So finden die Leute im Einsatz ihren Plan.
 
 1. **Anmelden:** Adresse öffnen und das Kennwort eintragen. Mit «Auf diesem Gerät angemeldet bleiben» braucht es das nur einmal. Wer die Seite 180 Tage nicht öffnet, gibt es neu ein.
 2. **Suchen:** Adresse, Objekt oder Nummer tippen, oder auf die Karte wechseln. Ein Tipp auf eine Sperrung oder ein Piktogramm zeigt ein kleines Fenster, «Öffnen» führt weiter.
-3. **In der Nähe:** das Fadenkreuz zeigt deinen Standort und die zehn nächsten Pläne.
-4. **Plan:** ganz oben, was sofort zu tun ist. Darunter Karte, Kontakte zum Antippen und alle Dokumente. Ein Tipp auf «Schlüsselrohr» springt direkt zu den Bildern des Standorts, einer auf «PV-Anlage» öffnet das PV-Dokument.
+3. **Liste:** ein Eintrag pro Strasse. Ein Tipp klappt sie auf und zeigt ihre Adressen, der Name des Objekts steht klein darunter. Strassen mit nur einem Plan öffnen ihn direkt.
+4. **In der Nähe:** unten am Handy. Zeigt deinen Standort und die zehn nächsten Pläne.
+5. **Plan:** ganz oben, was sofort zu tun ist. Darunter Karte, Kontakte zum Antippen und alle Dokumente. Was es nicht gibt, steht in einer Zeile unter «Nicht vorhanden». Ein Tipp auf «Schlüsselrohr» springt direkt zu den Bildern des Standorts, einer auf «PV-Anlage» öffnet das PV-Dokument.
 
 ## Wo stehe ich im Wald?
 
 ![Standort in der Waldbrandkarte: gross das Planquadrat, darunter der Ausschnitt mit dem Punkt](../bilder/online-standort.webp)
 
-1. Die Waldbrandkarte öffnen und auf das Fadenkreuz tippen. Beim ersten Mal fragt das Handy, ob es den Standort benutzen darf.
+1. Die Waldbrandkarte öffnen und auf «Mein Standort» tippen. Beim ersten Mal fragt das Handy, ob es den Standort benutzen darf.
 2. Zuoberst steht gross das Planquadrat aus dem BORS-Raster, zum Durchgeben am Funk. Es ist dasselbe Feld wie auf der gedruckten Karte.
 3. Darunter siehst du deine Stelle auf der Karte. Der Punkt wandert mit, wenn du gehst.
 
@@ -23,13 +24,19 @@ Das geht auch ohne Empfang, wenn die Pläne auf dem Gerät sind. Schon veröffen
 
 ## Bei schwachem Empfang
 
-Während ein Plan lädt, bewegt sich das Logo, und ein Balken zeigt, wie weit es ist. Kommt lange nichts mehr an, hilft «Nochmals versuchen». Mit den Plänen auf dem Gerät brauchst du gar keinen Empfang, siehe «Offline einrichten» oben rechts.
+Während ein Plan lädt, bewegt sich das Logo, und ein Balken zeigt, wie weit es ist. Kommt lange nichts mehr an, hilft «Nochmals versuchen». Mit den Plänen auf dem Gerät brauchst du gar keinen Empfang, siehe «Offline einrichten» im Menü oben rechts.
+
+## Haken in Konzepten
+
+Abgehaktes bleibt zwölf Stunden auf diesem Gerät, solange das Fenster offen ist. «Zurücksetzen» beginnt von vorn. Andere Geräte sehen die Haken nicht.
 
 ## Lange Konzepte am Handy
 
 Zuoberst stehen Funk und Sofortmassnahmen. Darunter folgen die Kapitel als Liste: ein Tipp klappt eines auf, ein zweiter wieder zu. Mit dem Knopf «Kapitel» unten rechts bist du immer sofort zurück bei der Liste.
 
-## Am Computer
+## Am Computer und auf dem Tablet
+
+Liste und Karte stehen nebeneinander. Klappst du eine Strasse auf, leuchten ihre Häuser auf der Karte, die anderen treten zurück.
 
 ![Dossier am Computer: links die Dokumente, rechts die Seiten](../bilder/online-dossier.webp)
 
@@ -39,7 +46,7 @@ Einsatzkonzepte und Hochwasserpläne haben am Computer links ein Verzeichnis der
 
 ## Als App installieren
 
-Das Zeichen mit dem Pfeil nach unten öffnet «Plan118 als App». Danach hat Plan118 ein eigenes Symbol. Auf dem iPhone geht es in Safari über «Teilen», «Zum Home-Bildschirm».
+Im Menü oben rechts öffnet «Offline einrichten» das Fenster «Plan118 als App». Danach hat Plan118 ein eigenes Symbol. Auf dem iPhone geht es in Safari über «Teilen», «Zum Home-Bildschirm».
 
 ## Ohne Empfang
 
@@ -47,8 +54,8 @@ Im gleichen Fenster lädst du alle Pläne aufs Gerät. Neue holt die App von sel
 
 ## Plan weitergeben
 
-Das Zeichen zum Teilen im Plan zeigt einen QR-Code und den Link. Zum Öffnen braucht es das Kennwort.
+«Teilen» im Plan zeigt einen QR-Code und den Link. Zum Öffnen braucht es das Kennwort.
 
-Das Fragezeichen oben zeigt die wichtigsten Punkte auch auf der Seite selbst.
+«Hilfe» im Menü oben rechts zeigt die wichtigsten Punkte auch auf der Seite selbst.
 
 > Der Standort bleibt auf deinem Gerät. Nur der Kartenausschnitt wird von swisstopo geladen.

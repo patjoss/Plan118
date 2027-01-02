@@ -145,6 +145,22 @@ export async function karteSpeichern(k) {
   await schreibeBald(await wkOrdner(), kDatei(k), JSON.stringify(k));
 }
 
+// Gilt sofort und ohne neues PDF: Eine veröffentlichte Karte bleibt veröffentlicht, das Hochladen lässt sie nur aus.
+export async function onlineSetzen(id, an) {
+  const t = await lies(await wkOrdner(), kDatei({ id }));
+  if (!t) throw new Error('Diese Karte gibt es nicht mehr. Jemand hat sie gelöscht.');
+  const k = JSON.parse(t),
+    v = k.veroeffentlicht;
+  if (an) delete k.online;
+  else k.online = false;
+  if (v && v.revision === k.revision) v.revision = (k.revision || 0) + 1;
+  await karteSpeichern(k);
+  const i = zustand.karten.findIndex(o => o.id === id);
+  if (i >= 0) zustand.karten[i] = structuredClone(k);
+  if (v) parent.Huelle?.zielGeaendert();
+  return k;
+}
+
 /* ---------- Stand: rot nie veröffentlicht, gelb seither geändert, grün aktuell ---------- */
 export const letzteAenderung = k => {
   const b = ausschnitt(blattSicht(k)),
@@ -197,6 +213,24 @@ export function liste() {
         el('td', {}, FORMATE[k.format].name),
         el('td', {}, datumCH(k.t) + (k.von ? ' von ' + k.von : '')),
         el('td', {}, el('span', { className: 'marke ' + s }, STAND[s])),
+        el(
+          'td',
+          { className: 'online', onclick: e => e.stopPropagation() },
+          el('input', {
+            type: 'checkbox',
+            checked: k.online !== false,
+            title: 'Auf der Online-Seite zeigen',
+            ariaLabel: `${k.name} auf der Online-Seite zeigen`,
+            onchange: lauf(async e => {
+              e.target.disabled = true;
+              try {
+                await onlineSetzen(k.id, e.target.checked);
+              } finally {
+                liste();
+              }
+            })
+          })
+        ),
         el(
           'td',
           {},

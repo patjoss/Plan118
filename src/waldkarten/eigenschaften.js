@@ -7,6 +7,7 @@ import { bors, laenge } from './geo.js';
 import { $, datumCH, el, lauf, melde } from './grund.js';
 import { BASIS } from './grundkarten.js';
 import { katWahl } from './kategorien.js';
+import { onlineWahl } from './werkzeug.js';
 import { vorschauAn, vorschauZeigen } from './vorschau.js';
 import { ART, einteilen, nachbarn, stempel, verbinden } from './wege.js';
 import { loeschen, male } from './zeichenflaeche.js';
@@ -314,15 +315,18 @@ function kartenFelder() {
       })
     ),
     el('h3', {}, 'Online-Seite'),
-    ...markeFelder({
-      marke: zustand.k.marke,
-      von: 'In der Mitte der Karte',
-      start: () => zustand.k.mitte,
-      zeichen: 'karte',
-      geaendert(m) {
-        a('marke', m);
-        eigenschaften();
-      }
-    })
+    haken('Auf der Online-Seite zeigen', zustand.k.online !== false, lauf(onlineWahl)),
+    ...(zustand.k.online === false
+      ? []
+      : markeFelder({
+          marke: zustand.k.marke,
+          von: 'In der Mitte der Karte',
+          start: () => zustand.k.mitte,
+          zeichen: 'karte',
+          geaendert(m) {
+            a('marke', m);
+            eigenschaften();
+          }
+        }))
   ];
 }

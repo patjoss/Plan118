@@ -1,3 +1,7 @@
+/* Höhe der Leiste unten am Handy */
+:root {
+  --unten: calc(64px + env(safe-area-inset-bottom));
+}
 #tor {
   max-width: 400px;
   min-height: calc(100vh / var(--zoom, 1) - 110px);
@@ -95,18 +99,74 @@
 #heim b {
   color: var(--text);
 }
-/* Nur Symbole, der Name steht im Hinweis und für Vorleseprogramme */
-#oben :is(#hilfe-auf, #app-auf, #aus) {
+/* Was man selten braucht, liegt im Menü. Abmelden passiert so nicht aus Versehen. */
+#mehr {
   position: relative;
-  display: flex;
   flex: none;
+}
+#mehr summary {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+#mehr summary::-webkit-details-marker {
+  display: none;
+}
+#mehr[open] summary,
+#mehr summary:hover {
+  background: var(--grund);
+}
+#mehr.neu summary::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--rot);
+}
+#mehr > div {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  top: 50px;
+  width: max-content;
+  min-width: 230px;
+  padding: 6px;
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+  background: var(--karte);
+  box-shadow: 0 8px 28px #0006;
+}
+#oben #mehr button {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 44px;
-  padding: 0 10px;
-  font-size: 15px;
-  white-space: nowrap;
+  gap: 14px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+#oben #mehr button[hidden] {
+  display: none;
+}
+#oben #mehr button:hover {
+  background: var(--grund);
+}
+#mehr b {
+  flex: 1;
+  font-weight: 600;
+}
+#mehr svg {
+  flex: none;
 }
 #oben svg {
   width: 22px;
@@ -120,18 +180,8 @@
 #app-auf span:empty {
   display: none;
 }
-#app-auf.da::after {
-  content: '✓';
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #1c7c3c;
-  color: #fff;
-  font-size: 12px;
-  line-height: 18px;
+#app-auf.da svg {
+  stroke: light-dark(#1c7c3c, #6fd08c);
 }
 #heim i {
   display: none;
@@ -142,7 +192,7 @@
 .implan #heim i {
   display: block;
 }
-#innen.implan #oben :is(.zeile, #nah-text, #arten, #hilfe-auf, #app-auf, #aus, #rein) {
+#innen.implan #oben :is(.zeile, #nah-text, #arten, #mehr, #rein) {
   display: none;
 }
 .implan #oben {
@@ -325,29 +375,76 @@
   display: flex;
   gap: 10px;
 }
+/* Am Handy liegen die drei Ansichten unten, wo der Daumen hinkommt */
+#wege {
+  display: flex;
+  gap: 10px;
+}
+#innen:not(.beide) #wege {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  gap: 4px;
+  height: var(--unten);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rand);
+  background: var(--karte);
+}
 #ansicht {
   display: flex;
 }
-#ansicht button:first-child {
-  border-radius: 10px 0 0 10px;
+#innen:not(.beide) #ansicht {
+  flex: 2;
+  gap: 4px;
 }
-#ansicht button:last-child {
-  border-radius: 0 10px 10px 0;
-  margin-left: -1px;
+#innen:not(.beide) #wege button {
+  flex: 1;
+  flex-direction: column;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--leise);
+  font-size: 13px;
+  line-height: 1.2;
+}
+#innen:not(.beide) #wege button[hidden] {
+  display: none;
+}
+#innen:not(.beide) #wege button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--farbe) 18%, transparent);
+  color: var(--text);
+}
+#innen:not(.beide) #wege button[aria-pressed='true'] svg {
+  stroke: var(--rot);
+}
+#innen:not(.beide, .implan) #liste {
+  padding-bottom: 24px;
+}
+#innen:not(.beide, .implan, [hidden]) ~ .absender {
+  padding-bottom: calc(var(--unten) + 24px);
+}
+/* In der Liste rollt die Zeile mit dem Namen weg, das gibt mehr Platz für die Pläne */
+#innen.nurliste:not(.implan) #oben {
+  top: calc(var(--weg, 0px) * -1);
 }
 #oben button[aria-pressed='true'] {
   background: var(--farbe);
   color: var(--auf-farbe);
   border-color: var(--farbe);
 }
-#nah {
+#innen.beide #nah {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
   white-space: nowrap;
 }
-#nah[hidden] {
+#innen #nah[hidden] {
   display: none;
 }
 #nah-text {
@@ -394,10 +491,96 @@
   margin: 0 auto;
   padding: 12px 16px 40px;
 }
+#liste:has(.ortschaft:first-child) {
+  padding-top: 0;
+}
+#liste summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+#liste summary::-webkit-details-marker {
+  display: none;
+}
+#liste summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -5px 3px 0 1px;
+  border: solid var(--leise);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#liste [open] > summary::after {
+  margin-top: 5px;
+  transform: rotate(225deg);
+}
+/* Die Ortschaft bleibt beim Rollen stehen */
+.ortschaft {
+  margin-bottom: 18px;
+}
+.ortschaft > summary {
+  position: sticky;
+  z-index: 2;
+  top: var(--oben, 0px);
+  margin: 0 -16px;
+  padding: 13px 18px 11px 16px;
+  border-bottom: 2px solid var(--farbe);
+  background: var(--grund);
+}
+.nurliste .ortschaft > summary {
+  top: calc(var(--oben, 0px) - var(--weg, 0px));
+}
+#liste .ortschaft > summary > span {
+  white-space: nowrap;
+}
 #liste h2 {
-  font-size: 15px;
-  margin: 18px 0 6px;
-  color: var(--leise);
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.strasse {
+  margin: 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  background: var(--karte);
+}
+.strasse > summary {
+  min-height: 60px;
+  padding: 8px 14px;
+}
+.strasse > summary > div {
+  flex: 1;
+  min-width: 0;
+}
+#liste .hausnummern {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#liste .strasse[open] .hausnummern {
+  display: none;
+}
+#liste .zahl {
+  min-width: 30px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--grund);
+  color: var(--text);
+  font-weight: 700;
+  text-align: center;
+}
+#liste .strasse .eintrag {
+  margin: 0;
+  padding-left: 26px;
+  border: 0;
+  border-top: 1px solid var(--rand);
+  border-radius: 0;
 }
 #liste button {
   display: block;
@@ -413,6 +596,23 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 60px;
+  padding-block: 8px;
+}
+#liste .eintrag :is(span span, strong) {
+  display: inline;
+}
+#liste strong {
+  color: var(--text);
+  font-weight: 600;
+}
+#liste .nummer {
+  white-space: nowrap;
+}
+#liste .weit {
+  flex: none;
+  color: var(--text);
+  font-weight: 700;
 }
 .eintrag svg {
   flex: none;
@@ -460,6 +660,9 @@
 #karte {
   position: fixed;
   inset: var(--oben, 150px) 0 0;
+}
+#innen:not(.beide, .nah) #karte {
+  bottom: var(--unten);
 }
 #grund {
   position: absolute;
@@ -524,6 +727,24 @@
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.fern .punkt:not(.zeichen, .gewaehlt) {
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+}
+.fern .punkt.zeichen {
+  width: 28px;
+  height: 28px;
+  border-width: 2px;
+}
+.punkt.matt {
+  opacity: 0.35 !important; /* die Karte setzt die Deckkraft selbst */
+}
+.punkt.gewaehlt {
+  z-index: 2;
+  width: 26px;
+  height: 26px;
 }
 .maplibregl-popup {
   z-index: 1; /* wie die Piktogramme, steht aber nach ihnen im Dokument und liegt darum darüber */
@@ -634,12 +855,6 @@
   outline-offset: 2px;
 }
 /* Die Klassen setzt breite() in blatt.js nach der echten Bildschirmbreite */
-.schmal #nah span {
-  display: none;
-}
-.eng :is(#nah, #ansicht button) {
-  padding: 0 10px !important;
-}
 .eng .marke {
   gap: 8px;
 }
@@ -778,6 +993,28 @@
   background: var(--farbe);
   color: var(--auf-farbe);
 }
+/* Der Titel sagt schon, was es ist */
+.klapp .mitort h2 {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.klapp .mitort .orten {
+  flex: 1;
+}
+.klapp .leiste:has(.zurueck) > div {
+  display: none; /* steht im Kopf */
+}
+.leiste .zurueck span {
+  color: inherit;
+}
+.leiste .zurueck {
+  border: 1px solid var(--rand);
+  background: var(--karte);
+  color: inherit;
+}
 .pdfkopf .orten[aria-pressed='true'] {
   background: #1a73e8;
   color: #fff;
@@ -868,6 +1105,9 @@
 #innen.beide #ansicht {
   display: none;
 }
+#innen.beide {
+  --links: 440px;
+}
 /* Am Computer steht alles im Kopf auf einer Zeile */
 #innen.beide:not(.implan) #oben {
   display: flex;
@@ -885,7 +1125,7 @@
   flex: 0 1 620px;
   order: 1;
 }
-#innen.beide :is(#app-auf, #aus) {
+#innen.beide #mehr {
   order: 2;
 }
 #innen.beide #oben > :is(#rein, #neu, #nah-text, #arten) {
@@ -896,7 +1136,7 @@
 #innen.beide #liste:not([hidden]) {
   margin: 0;
   max-width: none;
-  width: 440px;
+  width: var(--links);
 }
 .absender b,
 .absender span {
@@ -918,7 +1158,22 @@ footer.absender svg {
   width: 440px;
 }
 #innen.beide #karte {
-  left: 440px;
+  left: var(--links);
+}
+/* Tablet im Hochformat und Handy im Querformat */
+@media (max-width: 999px) {
+  #innen.beide {
+    --links: 350px;
+  }
+  #innen.beide:not(.implan) #heim {
+    flex-basis: 190px;
+  }
+  #innen.beide .zeile {
+    flex: 1 1 320px;
+  }
+  #innen.beide:not([hidden]):has(#liste:not([hidden])) ~ .absender {
+    width: 350px;
+  }
 }
 
 button:disabled {
@@ -953,6 +1208,9 @@ body {
     margin: 0;
     padding: 16px 0 16px 28px;
     overflow-y: auto;
+  }
+  html:not(.schmal) .dokseite .leiste > div {
+    flex-basis: 100%; /* neben «Zurück» wäre der Titel zu schmal */
   }
   html:not(.schmal) .leiste nav {
     flex-basis: 100%;

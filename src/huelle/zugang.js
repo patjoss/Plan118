@@ -1,5 +1,5 @@
 /* Kennwort der Organisation. Alle, die mit Plan118 arbeiten, kennen es und geben es pro Computer einmal ein.
-   Damit sind die Zugangsdaten in einstellungen.json verschlüsselt (Kennwort der Online-Seite und Webserver). Die Pläne selbst sind es nicht:
+   Damit sind die Zugangsdaten in einstellungen.json verschlüsselt (Kennwort der Online-Seite, Webserver und LAGORIS). Die Pläne selbst sind es nicht:
    Wer sie sehen darf, regeln die Rechte am Arbeitsordner.
    In «schutz» stehen Salz, Runden und eine Probe, an der sich zeigt, ob ein Kennwort stimmt. Ein neues Kennwort hat ein neues Salz. */
 import { Ablage } from '../gemeinsam/ablage.js';
@@ -9,7 +9,7 @@ import { auftrag } from './speicherort.js';
 
 const RUNDEN = 600000,
   PROBE = 'plan118',
-  GEHEIM = ['kennwort', 'server']; // was in e.online nie lesbar stehen soll, sobald es ein Kennwort gibt
+  GEHEIM = ['kennwort', 'server', 'lagorisPasswort']; // was in e.online nie lesbar stehen soll, sobald es ein Kennwort gibt
 const text = s => new TextEncoder().encode(s),
   b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))),
   roh = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));

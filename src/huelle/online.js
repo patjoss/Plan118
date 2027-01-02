@@ -8,7 +8,7 @@ import { Einstellungen } from './einstellungen.js';
 import { Huelle } from './huelle.js';
 import { auftrag } from './speicherort.js';
 import { aufServer, bauen, insZip, RUNDEN, salzHolen, umgeschaltet, wirdUmgeschaltet } from './onlinepaket.js';
-import { lagorisPasswort } from './lagoris.js';
+import { lagorisPasswort, neuesPasswort } from './lagoris.js';
 import { mangel, vorschlag } from './kennwort.js';
 import { Zugang } from './zugang.js';
 
@@ -525,6 +525,7 @@ export const Online = (() => {
       checked: behalten,
       onchange(x) {
         behalten = x.target.checked;
+        nochNichtZeigen();
       }
     });
     // Ein Kennwort von früher gilt weiter, sonst stünden alle vor verschlossener Tür
@@ -536,7 +537,24 @@ export const Online = (() => {
           ? `Dieses Kennwort ist leicht zu erraten. ${f} Es gilt weiter, bis du es wechselst. Nach dem Wechsel melden sich alle mit dem neuen an.`
           : '';
       };
-    kw.oninput = schwachZeigen;
+    // Was man unten ändert, gilt erst nach dem Hochladen. Der Knopf dafür steht oben, darum hier nochmals.
+    const nochNicht = el('div', { className: 'warnung zeile', role: 'status', hidden: true }),
+      nochNichtKnopf = knopf('Änderung hochladen', () => jetztHochladen());
+    nochNicht.append(el('span', {}, 'Die Änderung gilt erst, wenn die Seite hochgeladen ist.'), nochNichtKnopf);
+    const nochNichtZeigen = () => {
+      const o = e.online || {};
+      nochNicht.hidden =
+        !server ||
+        !(server.zeit || o.hochgeladen) ||
+        (kw.value.trim() === gemerkt &&
+          inhalt === (o.inhalt || 'alles') &&
+          weitere === !!o.weitere &&
+          behalten === (!!gemerkt || o.merken !== false));
+    };
+    kw.oninput = () => {
+      schwachZeigen();
+      nochNichtZeigen();
+    };
     schwachZeigen();
     /* Kennwort prüfen und merken, Auswahl in die Einstellungen.
        amServer: Gemerkt wird das Kennwort erst nach dem Hochladen. Sonst gälte für alle eines, das auf dem Webserver nicht stimmt. */
@@ -566,8 +584,6 @@ export const Online = (() => {
         const merken = async () => {
           if (!behalten || e.online?.kennwort !== kennwort)
             e = await aendern(o => {
-              // LAGORIS kommt mit dem bisherigen Passwort nicht mehr an die Pläne
-              if (server && o.lagoris && gemerkt && kennwort !== gemerkt) o.lagorisNeu = true;
               if (behalten) o.kennwort = kennwort;
               else delete o.kennwort;
             });
@@ -576,6 +592,15 @@ export const Online = (() => {
           schwachZeigen();
         };
         const ersetzen = !!neuster && kennwort !== neuster;
+        // Das Passwort für LAGORIS von früher hängt am bisherigen Kennwort. Festhalten, damit LAGORIS nach dem Wechsel weiterläuft.
+        if (e.online?.lagoris && e.online.lagorisSeit === undefined && gemerkt && kennwort !== gemerkt) {
+          const bisher = await lagorisPasswort(gemerkt, e.online.salz, RUNDEN);
+          e = await aendern(o => {
+            if (!o.lagoris || o.lagorisSeit !== undefined) return;
+            o.lagorisPasswort = bisher;
+            o.lagorisSeit = '';
+          });
+        }
         if (!amServer) await merken();
         if (e.online?.inhalt !== inhalt || !!e.online?.weitere !== weitere || (e.online?.merken !== false) !== behalten)
           e = await aendern(o => Object.assign(o, { inhalt, weitere, merken: behalten }));
@@ -610,21 +635,22 @@ export const Online = (() => {
           uebernahmeZeigen();
           serverZeigen();
           await lagorisZeigen();
-          if (ok && e.online?.lagorisNeu && e.online.lagoris)
-            melde('Das Kennwort ist neu. LAGORIS braucht jetzt das neue Passwort, es steht unter «LAGORIS».');
         })
         .catch(f => {
           console.warn(f);
           melde(`Die Angaben zur Online-Seite liessen sich nicht für alle speichern. ${f.message}`, true);
         });
     }
-    const serverTeil = el('div', { className: 'stapel' }),
+    const oben = el('div', { className: 'stapel online-stand' }), // zuoberst, sobald der Webserver verbunden ist
+      hochKnoepfe = el('div', { className: 'zeile' }, knopf('Jetzt hochladen', jetztHochladen, { className: 'haupt' })),
+      serverTeil = el('div', { className: 'stapel' }),
       lagorisTeil = el('div', { className: 'stapel' });
     // LAGORIS liest die Dateien der Online-Seite. Darum geht es erst, wenn sie auf dem Webserver liegt und die Adresse bekannt ist.
     async function lagorisZeigen() {
-      const an = !!e.online?.lagoris,
+      const o = e.online || {},
+        an = !!o.lagoris,
         fehlt =
-          !server || !(server.zeit || e.online?.hochgeladen || an)
+          !server || !(server.zeit || o.hochgeladen || an)
             ? 'Zuerst oben den Webserver verbinden und «Jetzt hochladen».'
             : !server.seite
               ? 'Zuerst unter «Verbindung ändern» die Adresse der Seite eintragen.'
@@ -632,90 +658,159 @@ export const Online = (() => {
                 ? 'Zuerst das Kennwort für alle merken und nochmals hochladen.'
                 : inhalt === 'ohne'
                   ? 'Mit «Ohne Kontakte» gibt es keine PDF, die LAGORIS holen könnte. Bitte einen anderen Inhalt wählen.'
-                  : '';
-      const schalter = el('input', {
-        type: 'checkbox',
-        checked: an,
-        disabled: !!fehlt && !an,
-        onchange: lauf(async () => {
-          const neu = schalter.checked;
-          if (laeuft) {
-            schalter.checked = !neu;
-            throw new Error('Die Online-Seite wird gerade erstellt. Bitte kurz warten.');
-          }
-          await salzHolen(e, Ablage.wurzel('arbeit', ''));
-          e = await aendern(o => {
-            o.lagoris = neu;
-            delete o.lagorisNeu;
-          });
-          await lagorisZeigen();
-          await jetztHochladen(); // erst danach gilt es auch auf dem Webserver
-        })
+                  : '',
+        // Nach dem Zurücksetzen der Organisation ist es weg. lagorisNeu stammt aus 1.2: Das Kennwort wechselte und das Passwort damit auch
+        verloren = an && ((o.lagorisSeit !== undefined && !o.lagorisPasswort) || o.lagorisNeu),
+        seit = o.lagorisSeit && new Date(o.lagorisSeit).toLocaleDateString('de-CH', { dateStyle: 'long' });
+      const erstellen = knopf(an ? 'Neues Passwort erstellen …' : 'LAGORIS einrichten …', lagorisFenster);
+      erstellen.disabled = !!fehlt;
+      lagorisTeil.replaceChildren(
+        ...(an && !verloren
+          ? [
+              el('p', { className: 'gut' }, `LAGORIS ist eingerichtet${seit ? `, Passwort vom ${seit}` : ''}.`),
+              el(
+                'p',
+                { className: 'klein' },
+                `Das Passwort gilt für alle, die hochladen, und wird nicht mehr angezeigt. Braucht ihr es nochmals, erstellt ein neues. ${e.schutz ? 'Im Arbeitsordner liegt es verschlüsselt.' : 'Ohne Kennwort der Organisation steht es im Arbeitsordner lesbar.'}`
+              )
+            ]
+          : []),
+        ...(verloren
+          ? [
+              el(
+                'p',
+                { className: 'warnung', role: 'status' },
+                'LAGORIS kommt nicht mehr an die Einsatzpläne. Erstelle ein neues Passwort und trage es dort ein.'
+              )
+            ]
+          : []),
+        ...(fehlt ? [el('p', { className: 'klein' }, fehlt)] : []),
+        el('div', { className: 'zeile' }, erstellen, ...(an ? [knopf('Ausschalten', lagorisAus)] : []))
+      );
+    }
+    const nichtJetzt = () => {
+      if (laeuft) throw new Error('Die Online-Seite wird gerade erstellt. Bitte kurz warten.');
+    };
+    // Erst mit dem Hochladen gilt es auch auf dem Webserver
+    const lagorisHochladen = () =>
+      jetztHochladen().catch(async f => {
+        console.warn(f);
+        await standMerken({ offen: true });
+        serverZeigen();
+        melde(`Für LAGORIS gilt es erst nach dem nächsten Hochladen. ${f.message}`, true);
       });
+    async function lagorisAus() {
+      nichtJetzt();
+      if (
+        !(await frage(
+          'Schnittstelle für LAGORIS ausschalten?',
+          'LAGORIS holt danach keine Einsatzpläne mehr, und das Passwort gilt nicht mehr. Die Online-Seite bleibt, wie sie ist.',
+          'Ausschalten'
+        ))
+      )
+        return;
+      nichtJetzt();
+      e = await aendern(o => {
+        for (const n of ['lagoris', 'lagorisPasswort', 'lagorisSeit', 'lagorisNeu']) delete o[n];
+      });
+      await lagorisZeigen();
+      await lagorisHochladen();
+    }
+    // Zuerst erstellen, dann ein einziges Mal zeigen
+    const lagorisFenster = () => {
+      const teil = el('div', { className: 'stapel' }),
+        ersatz = !!e.online?.lagoris;
       const zeile = (titel, wert) =>
-        el(
-          'label',
-          {},
+        feld(
           titel,
           el(
             'div',
             { className: 'zeile' },
-            el('input', { value: wert, readOnly: true, onfocus: x => x.target.select() }),
-            knopf('Kopieren', async () => {
+            el('input', { value: wert, readOnly: true, ariaLabel: titel, onfocus: x => x.target.select() }),
+            knopf('Kopieren', async b => {
               await navigator.clipboard.writeText(wert);
-              melde(`${titel} kopiert.`);
+              b.textContent = 'Kopiert';
             })
           )
         );
-      const angaben =
-        an && !fehlt
-          ? [
-              ...(e.online.lagorisNeu
-                ? [
-                    el(
-                      'div',
-                      { className: 'warnung zeile', role: 'status' },
-                      el(
-                        'span',
-                        {},
-                        'Das Kennwort ist neu, darum auch das Passwort für LAGORIS. Trage es dort ein, sonst holt LAGORIS keine Einsatzpläne mehr.'
-                      ),
-                      knopf('Ist eingetragen', async () => {
-                        e = await aendern(o => {
-                          delete o.lagorisNeu;
-                        });
-                        await lagorisZeigen();
-                      })
-                    )
-                  ]
-                : []),
-              zeile('Adresse für LAGORIS', server.seite),
-              zeile('Passwort für LAGORIS', await lagorisPasswort(gemerkt, e.online.salz, RUNDEN)),
-              el(
-                'p',
-                { className: 'klein' },
-                'Beides in LAGORIS unter «Admin», «Module», «Plan118» eintragen. Das Passwort öffnet alle Pläne samt Kontakten. Es wechselt mit dem Kennwort der Online-Seite.'
-              )
-            ]
-          : [];
-      lagorisTeil.replaceChildren(
-        el('label', { className: 'ck' }, schalter, 'Schnittstelle für LAGORIS'),
-        ...(fehlt ? [el('p', { className: 'klein' }, fehlt)] : []),
-        ...angaben
-      );
-    }
+      const zeigen = (pw, zu) => {
+        // Mit Esc wäre es sonst aus Versehen weg
+        teil.closest('dialog').oncancel = x => x.preventDefault();
+        teil.replaceChildren(
+          el('h2', {}, 'Passwort für LAGORIS'),
+          el(
+            'p',
+            { className: 'warnung' },
+            'Das Passwort steht nur jetzt da. Trage es gleich in LAGORIS ein, unter «Admin», «Module», «Plan118».'
+          ),
+          zeile('Adresse für LAGORIS', server.seite),
+          zeile('Passwort für LAGORIS', pw),
+          el(
+            'p',
+            { className: 'klein' },
+            'Plan118 lädt die Seite jetzt nochmals hoch. Danach gilt das Passwort. Es öffnet alle Pläne samt Kontakten, gib es nur LAGORIS.'
+          ),
+          el(
+            'div',
+            { className: 'zeile' },
+            el('div', { className: 'sp' }),
+            el('button', { type: 'button', className: 'haupt', onclick: () => zu(true) }, 'Ist eingetragen')
+          )
+        );
+      };
+      return dialog(zu => {
+        teil.append(
+          el('h2', {}, ersatz ? 'Neues Passwort für LAGORIS?' : 'LAGORIS einrichten'),
+          el(
+            'p',
+            {},
+            ersatz
+              ? 'Das bisherige gilt nach dem Hochladen nicht mehr. LAGORIS holt erst wieder Einsatzpläne, wenn dort das neue eingetragen ist.'
+              : 'Plan118 erstellt ein Passwort nur für LAGORIS. Es gilt für alle, die hochladen.'
+          ),
+          el('p', {}, 'Du siehst es danach ein einziges Mal. Öffne LAGORIS am besten schon jetzt.'),
+          el(
+            'div',
+            { className: 'zeile' },
+            el('div', { className: 'sp' }),
+            el('button', { type: 'button', onclick: () => zu(false) }, 'Abbrechen'),
+            knopf(
+              'Passwort erstellen',
+              async () => {
+                nichtJetzt();
+                await salzHolen(e, wurzel());
+                const pw = neuesPasswort();
+                e = await aendern(o => {
+                  Object.assign(o, { lagoris: true, lagorisPasswort: pw, lagorisSeit: new Date().toISOString() });
+                  delete o.lagorisNeu;
+                });
+                zeigen(pw, zu);
+                await lagorisZeigen();
+                lagorisHochladen();
+              },
+              { className: 'haupt' }
+            )
+          )
+        );
+        return teil;
+      });
+    };
     const serverKnoepfe = el('div', { className: 'zeile' }),
       zipKnoepfe = el('div', { className: 'zeile' }, knopf('Paket erstellen', erstellen));
     function serverZeigen() {
       const einrichten = async () => {
-        const neu = await verbindung(server);
+        const erst = !server,
+          neu = await verbindung(server);
         if (neu) {
           e = neu;
           uebernahmeZeigen();
           serverZeigen();
           await lagorisZeigen();
+          if (erst) oben.closest('section')?.scrollIntoView({ block: 'nearest' });
         }
       };
+      oben.hidden = !server;
+      nochNichtZeigen();
       if (!server) {
         zipKnoepfe.firstChild.className = 'haupt';
         serverKnoepfe.replaceChildren(knopf('Webserver verbinden', einrichten));
@@ -724,7 +819,6 @@ export const Online = (() => {
       }
       zipKnoepfe.firstChild.className = '';
       serverKnoepfe.replaceChildren(
-        knopf('Jetzt hochladen', jetztHochladen, { className: 'haupt' }),
         knopf('Verbindung ändern', einrichten),
         knopf('Trennen', async () => {
           if (
@@ -767,6 +861,21 @@ export const Online = (() => {
           }
         })
       });
+      oben.replaceChildren(
+        el(
+          'p',
+          {},
+          [
+            server.zeit
+              ? `Zuletzt aktualisiert: ${new Date(server.zeit).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })}.`
+              : 'Von diesem Computer noch nie hochgeladen.',
+            server.offen ? 'Es gibt noch nicht hochgeladene Änderungen.' : ''
+          ]
+            .filter(Boolean)
+            .join(' ')
+        ),
+        hochKnoepfe
+      );
       serverTeil.replaceChildren(
         el(
           'p',
@@ -777,15 +886,7 @@ export const Online = (() => {
         el(
           'p',
           { className: 'klein' },
-          [
-            server.zeit
-              ? `Zuletzt aktualisiert: ${new Date(server.zeit).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })}.`
-              : 'Von diesem Computer noch nie hochgeladen.',
-            server.offen ? 'Es gibt noch nicht hochgeladene Änderungen.' : '',
-            'Verbindung und Schalter gelten für alle: Hochgeladen wird an dem Computer, an dem jemand veröffentlicht.'
-          ]
-            .filter(Boolean)
-            .join(' ')
+          'Verbindung und Schalter gelten für alle: Hochgeladen wird an dem Computer, an dem jemand veröffentlicht.'
         ),
         serverKnoepfe
       );
@@ -822,11 +923,14 @@ export const Online = (() => {
     serverZeigen();
     await lagorisZeigen();
     if (!gilt()) return [];
-    starten = [serverKnoepfe, zipKnoepfe];
+    starten = [hochKnoepfe, nochNichtKnopf, serverKnoepfe, zipKnoepfe];
     zeigen(!laeuft);
     plaetze = { server: el('div', { className: 'platz' }), zip: el('div', { className: 'platz' }) };
     einordnen();
     return [
+      el('h3', {}, 'Stand'),
+      oben,
+      plaetze.server,
       el('h3', {}, 'Online-Seite'),
       el(
         'p',
@@ -844,7 +948,7 @@ export const Online = (() => {
           kw,
           knopf('Anderes vorschlagen', () => {
             kw.value = vorschlag(wer);
-            schwachZeigen();
+            kw.oninput();
           })
         ),
         el(
@@ -874,6 +978,7 @@ export const Online = (() => {
               checked: inhalt === k,
               onchange() {
                 inhalt = k;
+                nochNichtZeigen();
                 lagorisZeigen().catch(f => console.warn(f));
               }
             }),
@@ -889,10 +994,12 @@ export const Online = (() => {
           checked: weitere,
           onchange(x) {
             weitere = x.target.checked;
+            nochNichtZeigen();
           }
         }),
         'Einsatzkonzepte und Waldbrandkarten ebenfalls in die Übersicht aufnehmen'
       ),
+      nochNicht,
       el('h3', {}, 'Direkt auf den Webserver'),
       el(
         'p',
@@ -900,7 +1007,6 @@ export const Online = (() => {
         'Plan118 lädt die Seite über SFTP oder FTPS hoch, danach immer nur, was sich geändert hat.'
       ),
       serverTeil,
-      plaetze.server,
       el('h3', {}, 'LAGORIS'),
       el(
         'p',

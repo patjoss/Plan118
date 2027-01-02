@@ -1,5 +1,58 @@
 # Änderungen
 
+## 1.3.0
+
+Die Online-Seite ist übersichtlicher, vor allem auf Handy und Tablet.
+
+Nach dem Update
+
+- Alle Computer aktualisieren, die hochladen. Ältere Versionen zeigen weggelassene Waldbrandkarten wieder und kennen das neue Passwort für LAGORIS nicht.
+- Einmal unter «Einstellungen», «Online» auf «Jetzt hochladen» klicken. Erst dann sehen alle die neue Seite.
+
+Liste
+
+- Ein Eintrag pro Strasse, ein Tipp zeigt ihre Adressen. Strassen mit nur einem Plan öffnen ihn direkt.
+- Die Adresse steht gross, der Name des Objekts klein darunter. Besondere Objekte sind hervorgehoben.
+- Die Ortschaft steht gross und bleibt beim Rollen stehen.
+- Wer aus einem Plan zurückkommt, findet die Liste wieder an derselben Stelle.
+
+Handy und Tablet
+
+- Liste, Karte und In der Nähe liegen am Handy unten, wo der Daumen hinkommt, und sind angeschrieben.
+- Hilfe, Offline einrichten und Abmelden stehen im Menü oben rechts. So meldet sich niemand aus Versehen ab.
+- Auf dem Tablet stehen Liste und Karte auch im Hochformat nebeneinander. Die Häuser einer aufgeklappten Strasse leuchten auf der Karte.
+- Von weitem sind die Punkte auf der Karte kleiner.
+
+Einsatzplan
+
+- «Route» und «Teilen» sind angeschrieben.
+- Was es gibt (BMA, PV-Anlage, Schlüsselrohr), fällt auf. Der Rest steht in einer Zeile unter «Nicht vorhanden».
+- Oben steht beim Lesen immer, welcher Plan offen ist.
+- Bei langen Plänen führt am Handy und auf dem Tablet eine Leiste direkt zu Karte, Kontakten oder Dokumenten.
+- Heissen mehrere Dokumente gleich, steht gross, was sie unterscheidet.
+- Behoben: «Route» fehlte, wenn auf der Karte das Zeichen «Objekt» fehlt. Jetzt führt sie zur Adresse.
+
+Einsatzkonzept
+
+- Haken bleiben, wenn man ein Dokument öffnet oder neu lädt. Oben steht, wie viel erledigt ist. Nach zwölf Stunden oder mit «Zurücksetzen» beginnt die Liste leer.
+
+Waldbrandkarte
+
+- Pro Karte wählbar, ob sie auf der Online-Seite erscheint: Haken «Online» in der Liste oder in der offenen Karte. Neu veröffentlichen ist nicht nötig.
+- «Mein Standort» ist angeschrieben und am Handy gross. Die Karte beginnt weiter oben.
+- Ein Tipp vergrössert Karten und Bilder dort, wo der Finger ist.
+
+Einstellungen, «Online»
+
+- Ist der Webserver verbunden, stehen «Jetzt hochladen» und der letzte Stand zuoberst.
+- Wer Kennwort oder Inhalt ändert, sieht gleich darunter, dass es erst nach dem Hochladen gilt.
+
+LAGORIS
+
+- Das Passwort für LAGORIS steht nicht mehr offen da. Plan118 erstellt es auf Knopfdruck und zeigt es ein einziges Mal. Danach gibt es nur ein neues.
+- Es gilt für alle, die hochladen, und liegt verschlüsselt im Arbeitsordner, sobald es ein Kennwort der Organisation gibt.
+- Ein neues Kennwort der Online-Seite ändert es nicht mehr. Ein bisheriges Passwort gilt weiter.
+
 ## 1.2.0
 
 Die Online-Seite gehört jetzt der ganzen Feuerwehr statt einem einzelnen Computer.

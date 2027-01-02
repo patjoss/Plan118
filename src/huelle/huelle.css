@@ -465,6 +465,13 @@ iframe.werkzeug[hidden] {
 #e-inhalt > section:not(.einstkarte) + section {
   margin-top: 28px;
 }
+/* Ohne Webserver gibt es keinen Stand */
+.einstkarte:has(> .online-stand[hidden]) {
+  display: none;
+}
+.einstkarte:has(> .online-stand[hidden]) + .einstkarte {
+  margin-top: 0;
+}
 .platz:empty {
   display: none;
 }
@@ -1442,6 +1449,10 @@ label.ck input {
   width: 20px;
   height: 20px;
   flex: none;
+}
+fieldset.auswahl {
+  height: auto;
+  overflow: visible;
 }
 .auswahl {
   border: 0;

@@ -232,8 +232,6 @@
     $('tor').hidden = true;
     $('innen').hidden = false;
     document.title = V.org;
-    $('org').textContent = V.org;
-    $('stand').textContent = 'Stand ' + V.stand + (lokal ? ', offline' : '');
     $('neu').hidden = true;
     $('logo').hidden = !V.logo;
     if (V.logo) $('logo').src = V.logo;
@@ -276,9 +274,25 @@
     }
     return adressen.l[i];
   }
-  // Im Plan bleibt vom Kopf nur, was zurück zur Übersicht führt
-  function kopf(imPlan) {
+  const standText = () => 'Stand ' + V.stand + (lokal ? ', offline' : '');
+  /* ---------- Strassen ----------
+     Die Adresse sagt mehr als zwanzigmal «Einfamilienhaus». Darum steht sie bei Einsatzplänen gross und der Name klein. */
+  const mitAdresse = x => x.gruppe === 'Einsatzpläne' && !!x.adresse,
+    titelVon = x => (mitAdresse(x) ? x.adresse : x.name),
+    strasse = x => (mitAdresse(x) ? x.adresse.match(/^(\p{L}.*?)\s+\d/u)?.[1] || x.adresse : ''),
+    // Namen, die nur die Art des Hauses nennen, treten zurück
+    alltag = n => /^(efh|mfh|((ein|zwei|drei|mehr)familien|wohn)h(aus|äuser))$/i.test((n || '').trim());
+  const anrede = x =>
+    mitAdresse(x)
+      ? { titel: x.adresse, unter: [x.name === x.adresse ? '' : x.name, x.ort].filter(Boolean).join(', ') }
+      : // Der Name des Abschnitts sagt hier nichts Neues
+        { titel: x.name, unter: x.ort === x.gruppe ? x.adresse || '' : [x.adresse, x.ort].filter(Boolean).join(', ') };
+  // Im Plan bleibt vom Kopf nur, was zurück zur Übersicht führt, und welcher Plan offen ist
+  function kopf(x) {
+    const imPlan = !!x;
     $('innen').classList.toggle('implan', imPlan);
+    $('org').textContent = imPlan ? titelVon(x) : V.org;
+    $('stand').textContent = imPlan ? x.nr : standText();
     $('heim').title = $('heim').ariaLabel = imPlan ? 'Zur Übersicht' : 'Nach oben';
     hoehe();
   }
@@ -286,7 +300,13 @@
     if (location.hash) location.hash = '';
     else scrollTo(0, 0);
   };
-  const hoehe = () => document.documentElement.style.setProperty('--oben', $('oben').offsetHeight + 'px');
+  const hoehe = () => {
+    const w = document.documentElement.style,
+      marke = $('oben').querySelector('.marke');
+    w.setProperty('--oben', $('oben').offsetHeight + 'px');
+    // Am Handy rollt die Zeile mit dem Namen weg, Suche und Auswahl bleiben stehen
+    w.setProperty('--weg', marke.offsetHeight + (parseFloat(getComputedStyle(marke).marginBottom) || 0) + 'px');
+  };
   addEventListener('resize', hoehe);
   const treffer = () => {
     const w = falte($('suche').value).split(/\s+/).filter(Boolean);
@@ -421,8 +441,8 @@
     sperrenMalen();
   }, 30000);
 
-  // Am Computer stehen Liste und Karte nebeneinander
-  const istBreit = () => Blatt.breite() >= 1000;
+  // Am Computer und auf dem Tablet stehen Liste und Karte nebeneinander
+  const istBreit = () => Blatt.breite() > 700;
   let breit = istBreit();
   addEventListener('resize', () => {
     if (breit === istBreit()) return;
@@ -433,8 +453,9 @@
     const l = treffer();
     const beide = breit,
       geteilt = !beide && ansicht === 'nah';
-    kopf(false);
+    kopf();
     $('innen').classList.toggle('nah', geteilt);
+    $('innen').classList.toggle('nurliste', !beide && ansicht === 'liste');
     $('innen').classList.toggle('beide', beide);
     $('liste').hidden = !beide && !geteilt && ansicht !== 'liste';
     $('karte').hidden = !beide && !geteilt && ansicht !== 'karte';
@@ -452,8 +473,11 @@
     s.innerHTML = V.symbole[gruppe] || ''; // feste Zeichnungen aus dem Programm, kein eingegebener Text
     return s;
   }
-  const zeile = (x, i, dazu, zusatz) =>
-    el(
+  // Einsatzpläne sind an der Adresse zu erkennen, alles andere trägt sein Zeichen
+  const zeile = (x, i, dazu, weit) => {
+    const titel = titelVon(x),
+      name = titel === x.name ? '' : x.name;
+    return el(
       'button',
       {
         type: 'button',
@@ -462,22 +486,107 @@
           location.hash = adr(i);
         }
       },
-      symbol(x.gruppe),
+      mitAdresse(x) ? null : symbol(x.gruppe),
       el(
         'div',
         {},
-        el('b', {}, x.name, dazu.has(x.nr) ? el('em', { className: 'marker' }, 'Hinweis') : null),
-        el('span', {}, [zusatz, x.adresse, x.nr].filter(Boolean).join(' · '))
-      )
+        el('b', {}, titel, dazu.has(x.nr) ? el('em', { className: 'marker' }, 'Hinweis') : null),
+        el(
+          'span',
+          {},
+          name ? el(alltag(name) ? 'span' : 'strong', {}, name) : mitAdresse(x) ? '' : x.adresse || '',
+          (name || (!mitAdresse(x) && x.adresse)) && x.nr ? ' · ' : '',
+          el('span', { className: 'nummer' }, x.nr)
+        )
+      ),
+      weit ? el('span', { className: 'weit' }, weit) : null
     );
+  };
+  /* Ein Eintrag pro Strasse, aufklappen zeigt ihre Adressen. Wenige Treffer stehen offen da. Was jemand selbst
+     auf- oder zuklappt, bleibt so, auch nach dem Blick in einen Plan. */
+  const WENIGE = 12,
+    geklappt = new Map(),
+    klapper = name => $('suche').value.trim() + '|' + name,
+    klappteil = (klasse, name, offen, kopf, ...k) => {
+      const d = el(
+        'details',
+        { className: klasse, open: geklappt.get(klapper(name)) ?? offen },
+        el(
+          'summary',
+          {
+            onclick() {
+              geklappt.set(klapper(name), !d.open);
+              hervorheben();
+            }
+          },
+          ...kopf
+        ),
+        ...k
+      );
+      return d;
+    },
+    strassenname = (ort, s) => ort + '|' + s;
+  function strassen(l, betroffen, offen) {
+    const m = new Map(); // ohne Map.groupBy, das ältere iPhones nicht kennen
+    for (const z of l) {
+      const s = strasse(z[0]) || '#' + z[1];
+      m.set(s, [...(m.get(s) || []), z]);
+    }
+    return [...m].map(([s, h]) =>
+      h.length === 1
+        ? zeile(...h[0], betroffen)
+        : klappteil(
+            'strasse',
+            strassenname(h[0][0].ort, s),
+            offen,
+            [
+              el(
+                'div',
+                {},
+                el(
+                  'b',
+                  {},
+                  s,
+                  h.some(([x]) => betroffen.has(x.nr)) ? el('em', { className: 'marker' }, 'Hinweis') : null
+                ),
+                el(
+                  'span',
+                  { className: 'hausnummern' },
+                  'Nr. ' +
+                    h
+                      .map(([x]) => x.adresse.slice(s.length).trim())
+                      .filter(Boolean)
+                      .join(' · ')
+                )
+              ),
+              el('span', { className: 'zahl', ariaLabel: `${h.length} Pläne` }, String(h.length))
+            ],
+            ...h.map(([x, i]) => zeile(x, i, betroffen))
+          )
+    );
+  }
+  // Neben der Karte leuchten die Häuser der aufgeklappten Strassen, die anderen treten zurück
+  function hervorheben() {
+    const gewaehlt = ([x]) => geklappt.get(klapper(strassenname(x.ort, strasse(x)))) && mitAdresse(x),
+      an = breit && !hier && lagen.some(m => gewaehlt([V.l[m.plan]]));
+    for (const m of lagen) {
+      const ja = an && gewaehlt([V.l[m.plan]]);
+      m.getElement().classList.toggle('gewaehlt', !!ja);
+      m.getElement().classList.toggle('matt', an && !ja);
+    }
+  }
   // Neben der Karte zeigt die Liste nur, was im Ausschnitt liegt. Einträge ohne Lage stehen da, solange alles zu sehen ist.
   function listeMalen(alle) {
     if (hier) return naheListe(alle);
     const b = breit && karte?.getBounds(),
       mitLage = alle.filter(([x]) => x.pos),
       sichtbar = b ? mitLage.filter(([x]) => b.contains(x.pos)) : mitLage,
-      l = sichtbar.length === mitLage.length ? alle : sichtbar;
-    let g = '';
+      l = sichtbar.length === mitLage.length ? alle : sichtbar,
+      orte = [],
+      anzahl = n => `${n} ${n === 1 ? 'Plan' : 'Pläne'}`;
+    for (const z of l)
+      if (orte.at(-1)?.[0] === z[0].ort) orte.at(-1)[1].push(z);
+      else orte.push([z[0].ort, [z]]);
     merkeHinweise();
     const betroffen = new Set(geltende().flatMap(([x]) => x.plaene));
     $('liste').replaceChildren(
@@ -492,14 +601,18 @@
               el('button', { type: 'button', onclick: () => alleZeigen(mitLage) }, 'Alle zeigen')
             )
           ]),
-      ...l.flatMap(([x, i]) => {
-        const r = [];
-        if (x.ort !== g) {
-          g = x.ort;
-          r.push(el('h2', {}, g));
-        }
-        r.push(zeile(x, i, betroffen));
-        return r;
+      ...orte.map(([ort, o]) => {
+        const plz = ort.match(/^(\d{4}) (.+)$/);
+        return klappteil(
+          'ortschaft',
+          ort,
+          true,
+          [
+            el('h2', {}, plz ? plz[2] : ort),
+            el('span', {}, plz ? `${plz[1]} · ${anzahl(o.length)}` : String(o.length))
+          ],
+          ...strassen(o, betroffen, l.length <= WENIGE || !!$('suche').value.trim())
+        );
       }),
       ...(alle.length ? [] : [el('p', {}, 'Nichts gefunden.')])
     );
@@ -692,7 +805,7 @@
     };
   // Einsatzpläne sind Punkte, Konzepte und Karten tragen ein Zeichen
   function marke(x) {
-    const b = el('button', { type: 'button', className: 'punkt', ariaLabel: x.name });
+    const b = el('button', { type: 'button', className: 'punkt', ariaLabel: titelVon(x) });
     if (x.farbe) {
       b.style.background = x.farbe;
       b.style.setProperty('--auf-farbe', x.auf);
@@ -711,7 +824,7 @@
   function alleZeigen(da) {
     const b = new maplibregl.LngLatBounds();
     for (const [x] of da) b.extend(x.pos);
-    karte.fitBounds(b, { padding: 60, maxZoom: 16, duration: 0 });
+    karte.fitBounds(b, { padding: breit ? 60 : 28, maxZoom: 16, duration: 0 });
   }
   let gezeigt = null; // Suche und Auswahl, für die der Ausschnitt gilt
   function karteMalen(l) {
@@ -735,6 +848,10 @@
         karte.on(n, e => {
           if (e.originalEvent) folgen = false;
         });
+      // Von weitem lägen die Punkte sonst alle aufeinander
+      const weite = () => $('karte').classList.toggle('fern', karte.getZoom() < 13.5);
+      karte.on('zoom', weite);
+      weite();
       karte.touchZoomRotate.disableRotation();
       karte.on('click', formAntippen);
       karte.on('mousemove', e => {
@@ -796,28 +913,31 @@
     sperrenMalen();
     formenMalen(da);
     for (const m of lagen) m.remove();
-    lagen = da.map(([x, i]) =>
-      new maplibregl.Marker({ element: marke(x) })
+    lagen = da.map(([x, i]) => {
+      const m = new maplibregl.Marker({ element: marke(x) })
         .setLngLat(x.pos)
         .setPopup(
           new maplibregl.Popup({ offset: 14 }).setDOMContent(
             el(
               'div',
               {},
-              el('b', {}, x.name),
-              x.adresse && el('div', {}, x.adresse),
+              el('b', {}, titelVon(x)),
+              mitAdresse(x) ? el('div', {}, x.name) : x.adresse && el('div', {}, x.adresse),
               oeffnenKnopf(i),
               Blatt.symbolknopf('a', 'Route', {
                 className: 'knopf symbol route',
-                href: `https://www.google.com/maps/dir/?api=1&destination=${x.pos[1].toFixed(6)},${x.pos[0].toFixed(6)}`,
+                href: routeNach(x.pos),
                 target: '_blank',
                 rel: 'noopener noreferrer'
               })
             )
           )
         )
-        .addTo(karte)
-    );
+        .addTo(karte);
+      m.plan = i;
+      return m;
+    });
+    hervorheben();
     // Wer von einem Plan zurückkommt, findet denselben Ausschnitt wieder
     const wahl = JSON.stringify([art, $('suche').value]);
     ichMalen();
@@ -924,11 +1044,16 @@
         el('div', {}, el('span', {}, 'Planquadrat'), feld, neben, text, stand),
         ausschnitt
       ),
-      knopf = Blatt.symbolknopf(
+      knopf = Blatt.wortknopf(
         'button',
-        'Mein Standort und Planquadrat',
-        { type: 'button', className: 'knopf symbol orten', ariaPressed: 'false' },
-        'Standort'
+        'Standort',
+        {
+          type: 'button',
+          className: 'knopf wort orten',
+          ariaPressed: 'false',
+          ariaLabel: 'Mein Standort und Planquadrat'
+        },
+        'Mein Standort'
       );
     let warte = null,
       takt = 0,
@@ -1128,7 +1253,7 @@
       teil = el(
         'section',
         { className: 'pdf' },
-        el('div', { className: 'pdfkopf' }, el('h2', {}, name), ort?.knopf, knopf),
+        el('div', { className: 'pdfkopf' + (ort ? ' mitort' : '') }, el('h2', {}, name), ort?.knopf, knopf),
         ort?.e,
         status,
         laedt.e,
@@ -1243,14 +1368,19 @@
   let nr = 0;
   const gescrollt = {},
     zurueck = ziel =>
-      Blatt.symbolknopf('button', 'Zurück', {
+      Blatt.wortknopf('button', 'Zurück', {
         type: 'button',
+        className: 'knopf wort zurueck',
         onclick() {
           location.hash = ziel;
         }
       }),
     // Adresse eines Dokuments: Plan, PDF und darin die Stelle im Inhalt
     dokWeg = (i, p, d) => `#${adr(i)}/${p}${d == null ? '' : '.' + d}`;
+  // Ohne das Zeichen «Objekt» auf der Karte führt die Route zur Adresse
+  const routeNach = ([lon, lat]) =>
+      `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}`,
+    mitRoute = (b, x) => (!b.weg && mitAdresse(x) && x.pos ? { ...b, weg: routeNach(x.pos) } : b);
   function dokumente(x, i, zeilen) {
     const l = [],
       ds = x.pdf.findIndex(p => p.art === 'dossier');
@@ -1282,8 +1412,10 @@
       );
     return { ...b, teile };
   }
-  function einzelnZeigen(...k) {
-    kopf(true);
+  let listenstelle = null; // wo die Liste stand, bevor ein Plan aufging
+  function einzelnZeigen(x, ...k) {
+    if ($('einzeln').hidden) listenstelle = scrollY;
+    kopf(x);
     $('liste').hidden = $('karte').hidden = true;
     $('einzeln').hidden = false;
     $('einzeln').replaceChildren(...k);
@@ -1300,6 +1432,7 @@
     const hier = dokWeg(i, k, d),
       andere = dokumente(x, i, []).filter(z => z.href);
     einzelnZeigen(
+      x,
       el(
         'div',
         { className: 'dokseite' },
@@ -1307,7 +1440,12 @@
           'aside',
           { className: 'leiste' },
           zurueck(adr(i)),
-          el('div', {}, el('b', {}, x.name), el('span', {}, [x.nr, x.adresse].filter(Boolean).join(' · '))),
+          el(
+            'div',
+            {},
+            el('b', {}, titelVon(x)),
+            el('span', {}, [x.nr, mitAdresse(x) ? x.name : x.adresse].filter(Boolean).join(' · '))
+          ),
           x.hinweis ? el('p', {}, x.hinweis) : null,
           andere.length > 1
             ? el(
@@ -1381,9 +1519,60 @@
   const mitTeilen = (blatt, i) => {
     blatt
       .querySelector('header')
-      .append(Blatt.symbolknopf('button', 'Teilen', { type: 'button', onclick: () => teilen(i) }));
+      .append(Blatt.wortknopf('button', 'Teilen', { type: 'button', onclick: () => teilen(i) }));
     return blatt;
   };
+  /* Abgehaktes bleibt beim Wechsel in ein Dokument und beim Neuladen, auf diesem Gerät und in diesem Fenster. Nach zwölf Stunden
+     oder mit einer neuen Fassung beginnt die Liste leer, damit beim nächsten Einsatz nichts schon erledigt aussieht. */
+  const HAKEN_STUNDEN = 12;
+  function haken(seite, x) {
+    const l = [...seite.querySelectorAll('.haken input')],
+      name = `${SCHLUESSEL}-haken-${x.blatt}`;
+    if (!l.length) return;
+    try {
+      const alt = JSON.parse(sessionStorage.getItem(name) || 'null');
+      if (alt && Date.now() - alt.zeit < HAKEN_STUNDEN * 36e5) for (const k of alt.l) if (l[k]) l[k].checked = true;
+    } catch {
+      /* privater Modus */
+    }
+    const text = el('span'),
+      stand = el(
+        'div',
+        { className: 'erledigt', role: 'status' },
+        text,
+        el(
+          'button',
+          {
+            type: 'button',
+            onclick() {
+              for (const k of l) k.checked = false;
+              merken();
+            }
+          },
+          'Zurücksetzen'
+        )
+      ),
+      // Die Zeile steht immer da, sonst spränge die Seite beim ersten Haken
+      zaehlen = () => {
+        const n = l.filter(k => k.checked).length;
+        text.textContent = `${n} von ${l.length} erledigt`;
+        stand.lastElementChild.style.visibility = n ? '' : 'hidden';
+      },
+      merken = () => {
+        zaehlen();
+        try {
+          sessionStorage.setItem(
+            name,
+            JSON.stringify({ zeit: Date.now(), l: l.flatMap((k, i) => (k.checked ? [i] : [])) })
+          );
+        } catch {
+          /* privater Modus */
+        }
+      };
+    for (const k of l) k.addEventListener('change', merken);
+    zaehlen();
+    seite.querySelector('header').after(stand);
+  }
   async function einzeln(i) {
     const x = V.l[i],
       n = nr;
@@ -1399,8 +1588,7 @@
         mitTeilen(
           Blatt.zeigen({
             nr: x.nr,
-            titel: x.name,
-            unter: [x.adresse, x.ort].filter(Boolean).join(', '),
+            ...anrede(x),
             stand: '',
             teile: []
           }),
@@ -1410,17 +1598,26 @@
       );
     const hinweise = el('div', { className: 'hinweise' }, ...(x.bis ? [] : achtung(x)));
     if (!x.bis) hinweise.dataset.hinweise = x.nr;
-    einzelnZeigen(hinweise, ...(x.hinweis ? [el('div', { className: 'leiste' }, el('p', {}, x.hinweis))] : []), blatt);
+    einzelnZeigen(
+      x,
+      hinweise,
+      ...(x.hinweis ? [el('div', { className: 'leiste' }, el('p', {}, x.hinweis))] : []),
+      blatt
+    );
     if (!laedt) return;
     const abbruch = new AbortController();
     offen.push(() => abbruch.abort(), laedt.weg);
     try {
       const b = await json(x.blatt, { melden: laedt.melden, signal: abbruch.signal });
       if (n !== nr) return;
-      const seite = mitTeilen(Blatt.zeigen(mitDokumenten(b, x, i)), i);
+      const seite = mitTeilen(
+        Blatt.zeigen(mitDokumenten(mitRoute({ ...b, ...(mitAdresse(x) ? anrede(x) : {}) }, x), x, i)),
+        i
+      );
       seite.addEventListener('click', e => {
         if (e.target.closest('.dokumente a, .fuehrt a')) gescrollt[i] = scrollY;
       });
+      haken(seite, x);
       laedt.weg();
       blatt.replaceChildren(seite);
       // Wer aus einem Dokument zurückkommt, steht wieder an derselben Stelle
@@ -1437,8 +1634,11 @@
     const h = location.hash.slice(1);
     const m = h.match(/^([^/]+)(?:\/(\d+)(?:\.(\d+))?)?$/),
       i = m ? V.l.findIndex((_, i) => adr(i) === m[1]) : -1;
-    if (!m) malen();
-    else if (m[2]) dokument(i, +m[2], m[3] && +m[3]);
+    if (!m) {
+      malen();
+      if (listenstelle !== null) scrollTo(0, listenstelle);
+      listenstelle = null;
+    } else if (m[2]) dokument(i, +m[2], m[3] && +m[3]);
     else einzeln(i);
   }
   addEventListener('hashchange', weg);
@@ -1449,6 +1649,7 @@
   for (const b of $('ansicht').children)
     b.onclick = () => {
       ansicht = b.dataset.a;
+      if (ansicht === 'liste' && wache !== null) return nahAus(); // zurück zu allen Plänen
       if (location.hash) location.hash = '';
       else malen();
     };
@@ -1515,8 +1716,14 @@
       text = lauf ? `${Math.floor(anteil * 100)} %` : offenNeu ? 'Neu' : '';
     k.classList.toggle('da', da && !text);
     k.lastElementChild.textContent = text;
-    k.title = lauf ? `Lädt ${text}` : offenNeu ? 'Neue Daten' : da ? 'Offline bereit' : 'Offline einrichten';
-    k.setAttribute('aria-label', k.title);
+    k.querySelector('b').textContent = lauf
+      ? 'Wird geladen'
+      : offenNeu
+        ? 'Neue Daten laden'
+        : da
+          ? 'Offline bereit'
+          : 'Offline einrichten';
+    $('mehr').classList.toggle('neu', !!text);
     hoehe();
   }
   async function offlineLaden(umfang) {
@@ -1631,6 +1838,15 @@
         : [])
     );
   }
+  // Das Menü schliesst nach der Wahl und bei einem Tipp daneben
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#mehr summary')) $('mehr').open = false;
+  });
+  $('mehr').onkeydown = e => {
+    if (e.key !== 'Escape') return;
+    $('mehr').open = false;
+    $('mehr').firstElementChild.focus();
+  };
   $('app-auf').onclick = () => {
     $('app').showModal();
     appMalen();

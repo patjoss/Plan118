@@ -17,6 +17,7 @@ module.exports = async schritt => {
     { app, s, t, k } = a;
   let server,
     nr,
+    strassen = false, // die Liste zeigt mehrere erfundene Adressen
     lange = false; // der Browser behält Dateien eine Stunde
   await app.evaluate(
     ({ session }, d) => session.defaultSession.on('will-download', (e, x) => x.setSavePath(d + '/' + x.getFilename())),
@@ -323,10 +324,40 @@ module.exports = async schritt => {
         if (netz === 'reisst') return q.socket.destroy();
         return r.end(inhalt.subarray(inhalt.length / 2));
       }
+      if (strassen && q.url.startsWith('/seite.js')) {
+        const alt = String(inhalt),
+          neu = alt.replace('    zeigen();\n    pflegen();', m => `    (${haeuser})(V);\n${m}`);
+        gleich.notEqual(neu, alt);
+        // Dazu ein Plan ohne Lage auf der Karte, mit Haken und vielen Abschnitten
+        const ganz = neu.replace(/const b = await json\(x\.blatt,[^;]+;/, m => `${m} (${anders})(b);`);
+        gleich.notEqual(ganz, neu);
+        return r.end(ganz);
+      }
       r.end(inhalt);
     });
     await new Promise(r => server.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${server.address().port}/`;
+    const anders = b => {
+      b.weg = '';
+      b.teile = [
+        { a: 'titel', t: 'Sofortmassnahmen', rot: true },
+        { a: 'liste', haken: true, l: ['Eins', 'Zwei', 'Drei'].map(t => ({ t })) },
+        ...b.teile,
+        ...['Schlüssel', 'Keller', 'Dach'].flatMap(t => [
+          { a: 'titel', t },
+          { a: 'liste', l: Array.from({ length: 12 }, (_, i) => ({ t: `${t} ${i}` })) }
+        ])
+      ];
+    };
+    const haeuser = V => {
+      const plan = V.l.find(x => x.gruppe === 'Einsatzpläne'),
+        haus = (nr, adresse, name) => ({ ...plan, nr: 'EP-' + nr, adresse, name });
+      V.l = [
+        haus(1, 'Alte Landstrasse 3', 'Werkhof'),
+        ...Array.from({ length: 12 }, (_, i) => haus(10 + i, `Bergweg ${i + 1}a`, i ? 'Einfamilienhaus' : 'Kirche')),
+        ...Array.from({ length: 30 }, (_, i) => haus(50 + i, `Gasse${i} 1`, 'Mehrfamilienhaus'))
+      ];
+    };
     await schritt('ein falsches Kennwort öffnet nichts, das richtige zeigt Liste, Plan und PDF', async () => {
       const w = await fenster(url);
       await w.getByLabel('Kennwort').fill('falsch-falsch-falsch');
@@ -348,7 +379,10 @@ module.exports = async schritt => {
       await w.getByRole('button', { name: 'Später' }).click();
       await anbieten();
       gleich.ok(await w.locator('#rein').isHidden());
+      await w.getByLabel('Menü').click();
+      await h.bild(w, 'on-menue');
       await w.locator('#hilfe-auf').click();
+      gleich.ok(await w.locator('#hilfe-auf').isHidden()); // das Menü schliesst nach der Wahl
       await w.locator('#hilfe').getByText('So geht es').waitFor();
       await h.bild(w, 'on-hilfe');
       await w.locator('#hilfe').getByRole('button').last().click();
@@ -359,9 +393,11 @@ module.exports = async schritt => {
       await h.bild(w, 'on-liste');
       await w.locator('#liste button').click();
       await w.getByText('Lift ausser Betrieb setzen').waitFor();
-      await w.getByRole('heading', { name: 'Schulhaus <b>Muster</b>' }).waitFor();
+      await w.getByRole('heading', { name: /^Schulstrasse 13/ }).waitFor();
+      await w.locator('.blatt header').getByText('Schulhaus <b>Muster</b>').waitFor();
+      gleich.match(await w.locator('#org').textContent(), /^Schulstrasse 13/);
       gleich.equal(await w.locator('.kontakte a').getAttribute('href'), 'tel:+41440001122');
-      // Im Plan bleibt vom Kopf nur das Logo mit dem Namen
+      // Im Plan bleibt vom Kopf nur, welcher Plan offen ist
       for (const x of ['#suche', '#ansicht', '#aus', '#app-auf', '#hilfe-auf'])
         gleich.ok(await w.locator(x).isHidden(), x);
       await h.bild(w, 'on-plan');
@@ -371,8 +407,9 @@ module.exports = async schritt => {
         'Dossier',
         'Feuerwehrplan',
         'Leitungskataster Wasser',
-        'Grundriss',
-        'Grundriss'
+        // Zwei Grundrisse: gross steht, was sie unterscheidet
+        'EG',
+        '1. OG'
       ]);
       await w.locator('.dokumente').getByText('Schlüsselliste beim Hauswart').waitFor();
       await w.locator('.dokumente').scrollIntoViewIfNeeded();
@@ -669,6 +706,97 @@ module.exports = async schritt => {
       gleich.deepEqual(w.fehler, []);
       await w.close();
     });
+    await schritt(
+      'ein Eintrag pro Strasse, Auf und Zu und die Stelle in der Liste bleiben nach einem Plan',
+      async () => {
+        strassen = true;
+        const w = await fenster(url),
+          berg = w.locator('.strasse', { hasText: 'Bergweg' }),
+          innen = berg.locator('.eintrag');
+        await berg.waitFor();
+        gleich.equal(await w.locator('.strasse').count(), 1); // eine Strasse mit einem Plan öffnet ihn direkt
+        gleich.equal(await berg.locator('.zahl').textContent(), '12');
+        gleich.match(await berg.locator('.hausnummern').textContent(), /^Nr\. 1a · 2a · 3a/);
+        gleich.ok(await innen.first().isHidden());
+        await berg.locator('summary').click();
+        gleich.equal(await innen.nth(1).locator('b').textContent(), 'Bergweg 2a');
+        gleich.match(await innen.nth(1).textContent(), /Einfamilienhaus · EP-11$/);
+        await h.bild(w, 'on-strassen');
+        // Zurück aus dem Plan steht die Liste, wo sie war. Die Ortschaft und die Leiste unten bleiben stehen.
+        await w.evaluate(() => scrollTo(0, 500));
+        await w.waitForTimeout(200);
+        await innen.nth(8).click();
+        await w.getByRole('heading', { name: 'Bergweg 9a' }).waitFor();
+        gleich.ok(await w.locator('#wege').isHidden());
+        // Ohne Objekt auf der Karte führt die Route zur Adresse
+        gleich.match(
+          await w.getByRole('link', { name: 'Route' }).getAttribute('href'),
+          /destination=\d+\.\d+,\d+\.\d+$/
+        );
+        await w.getByText('0 von 3 erledigt').waitFor();
+        await w.locator('.haken label').nth(1).click();
+        await w.getByText('1 von 3 erledigt').waitFor();
+        // Kopf und Leiste mit den Abschnitten bleiben beim Rollen stehen, das Ziel steht darunter
+        await w.locator('.spruenge').getByRole('button', { name: 'Keller' }).click();
+        await h.bis(() =>
+          w.evaluate(() => {
+            const lage = e => e.getBoundingClientRect(),
+              k = lage(document.querySelector('#oben')),
+              l = lage(document.querySelector('.spruenge')),
+              z = lage([...document.querySelectorAll('h2')].find(e => e.textContent === 'Keller'));
+            return (
+              scrollY > 300 &&
+              k.top === 0 &&
+              Math.abs(l.top - k.bottom) < 2 &&
+              z.top >= l.bottom - 1 &&
+              z.top < l.bottom + 40
+            );
+          })
+        );
+        await h.bild(w, 'on-abschnitte');
+        await w.reload();
+        await w.getByText('1 von 3 erledigt').waitFor();
+        gleich.ok(await w.locator('.haken input').nth(1).isChecked());
+        await w.getByRole('button', { name: 'Zurücksetzen' }).click();
+        await w.getByText('0 von 3 erledigt').waitFor();
+        gleich.equal(await w.locator('.haken :checked').count(), 0);
+        await w.getByRole('button', { name: 'Zur Übersicht' }).click();
+        // Neu geladen ist die Strasse wieder zu. Ab hier zählt die Stelle in der Liste.
+        await berg.locator('summary').click();
+        await w.evaluate(() => scrollTo(0, 500));
+        await w.waitForTimeout(200);
+        await innen.nth(8).click();
+        await w.getByRole('heading', { name: 'Bergweg 9a' }).waitFor();
+        await w.getByRole('button', { name: 'Zur Übersicht' }).click();
+        await innen.nth(8).waitFor();
+        gleich.equal(await w.evaluate(() => scrollY), 500);
+        const lage = await w.evaluate(() =>
+          ['#suche', '.ortschaft > summary', '#wege'].map(s => {
+            const r = document.querySelector(s).getBoundingClientRect();
+            return [r.top, r.bottom];
+          })
+        );
+        gleich.ok(lage[0][0] >= 0 && lage[1][0] >= lage[0][1] && lage[2][1] === 900, JSON.stringify(lage));
+        // Die Suche zeigt ihre Treffer offen
+        await w.locator('#suche').fill('kirche');
+        await w.locator('#liste .eintrag', { hasText: 'Bergweg 1a' }).waitFor();
+        gleich.equal(await w.locator('#liste .eintrag').count(), 1);
+        await w.locator('#suche').fill('einfamilien');
+        await innen.first().waitFor();
+        gleich.equal(await innen.count(), 11);
+        await w.locator('#suche').fill('');
+        // Auf dem Tablet stehen Liste und Karte nebeneinander, die offene Strasse leuchtet
+        await w.setViewportSize({ width: 820, height: 1100 });
+        await w.locator('.punkt.gewaehlt').first().waitFor();
+        gleich.equal(await w.locator('.punkt.gewaehlt').count(), 12);
+        gleich.equal(await w.locator('.punkt.matt').count(), 31);
+        gleich.ok(await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await h.bild(w, 'on-tablet');
+        gleich.deepEqual(w.fehler, []);
+        strassen = false;
+        await w.close();
+      }
+    );
     await schritt('bei schwacher Verbindung ist zu sehen, dass geladen wird', async () => {
       const w = await fenster(url),
         lader = w.locator('.ladebild:visible'),
@@ -687,7 +815,7 @@ module.exports = async schritt => {
       await w.locator('#liste button', { hasText: 'Schulhaus' }).click();
       // Der Titel steht gleich da, darunter der Fortschritt
       await lader.getByText('Plan wird geladen').waitFor();
-      gleich.ok(await w.getByRole('heading', { level: 1, name: /Schulhaus/ }).isVisible());
+      gleich.ok(await w.getByRole('heading', { level: 1, name: /Schulstrasse/ }).isVisible());
       await h.bis(async () => /^(49|50)/.test(await balken()));
       await w.waitForTimeout(500);
       await h.bild(w, 'on-laedt-plan');
@@ -814,6 +942,7 @@ module.exports = async schritt => {
       await w.getByText('Lift ausser Betrieb setzen').waitFor();
       gleich.equal(await w.locator('.kontakte').count(), 0);
       await w.getByRole('button', { name: 'Zur Übersicht' }).click();
+      await w.getByLabel('Menü').click();
       await w.getByRole('button', { name: 'Abmelden' }).click();
       await w.getByLabel('Kennwort').waitFor();
       await w.close();
@@ -1123,7 +1252,7 @@ module.exports = async schritt => {
       await w.getByText('Standort wird gesucht').waitFor();
       await stelle(0.0001);
       await w.getByText('In der Nähe, Standort auf 10 m genau').waitFor();
-      gleich.match(await w.locator('#liste > button:not(.achtung) span').first().textContent(), /^10 m · /);
+      gleich.equal(await w.locator('#liste .weit').first().textContent(), '10 m');
       gleich.ok(await w.locator('.ich').isVisible());
       gleich.ok(await w.locator('#karte').isVisible());
       await w.waitForTimeout(2500);
@@ -1132,7 +1261,7 @@ module.exports = async schritt => {
       await stelle(0.002);
       await w
         .locator('#liste')
-        .getByText(/^2[12]\d m · /)
+        .getByText(/^2[12]\d m$/)
         .first()
         .waitFor();
       gleich.ok(
@@ -1144,10 +1273,10 @@ module.exports = async schritt => {
           });
         })
       );
-      // Eine Liste ganz ohne Karte geht weiterhin, und «Alle zeigen» beendet die Ortung
+      // «Liste» führt zurück zu allen Plänen und beendet die Ortung
       await w.locator('#ansicht').getByRole('button', { name: 'Liste' }).click();
       gleich.equal(await w.locator('#karte').isVisible(), false);
-      await w.getByRole('button', { name: 'Alle zeigen' }).click();
+      gleich.equal(await w.getByText('In der Nähe, Standort').count(), 0);
       gleich.equal(await w.evaluate(() => window.gps.aus), 7);
       gleich.equal(await nah.getAttribute('aria-pressed'), 'false');
       await nah.click();
@@ -1313,6 +1442,7 @@ module.exports = async schritt => {
       await w.getByLabel('Kennwort').fill(kw);
       await w.getByLabel('angemeldet bleiben').check();
       await w.getByRole('button', { name: 'Öffnen' }).click();
+      await w.getByLabel('Menü').click();
       await w.getByRole('button', { name: 'Offline einrichten' }).click();
       await h.bild(w, 'on-app');
       await w.getByRole('button', { name: /^Alles mit PDF laden/ }).click();
@@ -1383,6 +1513,7 @@ module.exports = async schritt => {
       await w.locator('#neu').waitFor({ state: 'hidden' });
       await w.getByText('Lift ausser Betrieb setzen').waitFor();
       await w.getByRole('button', { name: 'Zur Übersicht' }).click();
+      await w.getByLabel('Menü').click();
       await w.getByRole('button', { name: 'Offline bereit' }).click();
       await w.getByRole('button', { name: 'Daten vom Gerät löschen' }).click();
       await w.getByRole('button', { name: /^Alles (mit PDF )?laden/ }).waitFor();

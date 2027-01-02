@@ -1,10 +1,26 @@
 /* Schnittstelle für LAGORIS (Einsatzführung, lagoris.ch). LAGORIS liest dieselben Dateien wie die Online-Seite, hat aber ein eigenes Passwort.
-   Es entsteht aus dem Kennwort der Online-Seite. Alle Computer mit diesem Kennwort zeigen darum dasselbe an, und ein neues Kennwort sperrt auch LAGORIS aus.
+   Plan118 würfelt es, zeigt es einmal und legt es zu den Zugangsdaten in einstellungen.json. So kann jeder Computer hochladen, ohne dass es jemand sieht.
+   Ein neues Kennwort der Online-Seite ändert daran nichts.
    Auf dem Webserver liegt dafür eine zusätzliche Datei: die Liste der Einsatzpläne und der Schlüssel der Dateien, verschlüsselt mit diesem Passwort. */
 const ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', // 32 Zeichen ohne I, O, 0 und 1
-  text = s => new TextEncoder().encode(s);
+  text = s => new TextEncoder().encode(s),
+  // 30 Zeichen zu 5 Bit, das errät niemand
+  inGruppen = b =>
+    [...b]
+      .map(x => ZEICHEN[x % 32])
+      .join('')
+      .replace(/(.{5})(?=.)/g, '$1-');
 
-// 30 Zeichen zu 5 Bit, das errät niemand. Aus dem Passwort lässt sich das Kennwort nicht zurückrechnen.
+export const neuesPasswort = () => inGruppen(crypto.getRandomValues(new Uint8Array(30)));
+
+/* Welches Passwort gilt? Leer heisst: keines.
+   lagorisSeit steht da, sobald es ein eigenes gibt. Fehlt das Passwort trotzdem, ging es mit dem Kennwort der Organisation verloren. */
+export const geltendes = async (o, kennwort, runden) =>
+  !o?.lagoris
+    ? ''
+    : o.lagorisPasswort || (o.lagorisSeit === undefined ? lagorisPasswort(kennwort, o.salz, runden) : '');
+
+// Bis 1.3.0-dev.3 entstand es aus dem Kennwort der Online-Seite. Das gilt weiter, bis jemand ein neues erstellt.
 export async function lagorisPasswort(kennwort, salz, runden) {
   const roh = await crypto.subtle.importKey('raw', text(kennwort.normalize('NFC')), 'PBKDF2', false, ['deriveBits']),
     s = Uint8Array.from(atob(salz), c => c.charCodeAt(0)),
@@ -15,10 +31,7 @@ export async function lagorisPasswort(kennwort, salz, runden) {
         256
       )
     );
-  return [...b.slice(0, 30)]
-    .map(x => ZEICHEN[x % 32])
-    .join('')
-    .replace(/(.{5})(?=.)/g, '$1-');
+  return inGruppen(b.slice(0, 30));
 }
 
 /* Was LAGORIS über die Einsatzpläne wissen muss. V: Einträge der Online-Seite mit ihren Dateien.

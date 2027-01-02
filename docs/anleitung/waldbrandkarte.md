@@ -22,7 +22,11 @@ Raster mit 1 km, 100 m oder 20 m. Die Suche oben findet auch Rasterfelder, zum B
 
 ## Druck
 
-Von A4 bis A0, auf Wunsch zum Falten eingeteilt: Titelseite, Legende und Schadenplatz füllen dann je ein Faltfeld, der Titel liegt aussen. Drucke mit 100 %, sonst stimmen Massstab und Faltmarken nicht. Das PDF trägt Lageangaben, eine Karten-App auf dem Tablet kann darauf deinen Standort zeigen. Auf der Online-Seite geht das direkt: Ein Tipp auf das Fadenkreuz zeigt, wo du stehst und in welchem Planquadrat.
+Von A4 bis A0, auf Wunsch zum Falten eingeteilt: Titelseite, Legende und Schadenplatz füllen dann je ein Faltfeld, der Titel liegt aussen. Drucke mit 100 %, sonst stimmen Massstab und Faltmarken nicht. Das PDF trägt Lageangaben, eine Karten-App auf dem Tablet kann darauf deinen Standort zeigen. Auf der Online-Seite geht das direkt: Ein Tipp auf «Mein Standort» zeigt, wo du stehst und in welchem Planquadrat.
+
+## Eine Karte online weglassen
+
+In der Liste in der Spalte «Online» den Haken entfernen, oder in der offenen Karte rechts unter «Online-Seite». Die Karte und ihr PDF bleiben, sie fehlt nur auf der Online-Seite. Neu veröffentlichen musst du nicht, es gilt ab dem nächsten Hochladen.
 
 ## Kategorien anpassen
 

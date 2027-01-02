@@ -36,11 +36,18 @@ const Blatt = (() => {
     const d = el('dialog', { className: 'gross' }),
       b = el('img', { src, alt });
     let weit = false;
-    b.onclick = () => {
+    const rahmen = el('div', {}, b);
+    // Vergrössert wird dort, wo der Finger ist
+    b.onclick = e => {
+      const r = b.getBoundingClientRect(),
+        x = (e.clientX - r.left) / r.width,
+        y = (e.clientY - r.top) / r.height;
       weit = !weit;
       d.classList.toggle('weit', weit);
+      if (!weit) return;
+      rahmen.scrollTo(b.offsetWidth * x - rahmen.clientWidth / 2, b.offsetHeight * y - rahmen.clientHeight / 2);
     };
-    d.append(el('button', { type: 'button', onclick: () => d.close() }, 'Schliessen'), el('div', {}, b));
+    d.append(el('button', { type: 'button', onclick: () => d.close() }, 'Schliessen'), rahmen);
     d.onclose = () => d.remove();
     document.body.append(d);
     d.showModal();
@@ -68,6 +75,9 @@ const Blatt = (() => {
   }
   const symbolknopf = (tag, name, a, zeichen = name) =>
     el(tag, { className: 'knopf symbol', title: name, ariaLabel: name, ...a }, symbol(zeichen));
+  // Mit Wort daneben, wo Platz ist
+  const wortknopf = (tag, zeichen, a, wort = zeichen) =>
+    el(tag, { className: 'knopf wort', ...a }, symbol(zeichen), el('span', {}, wort));
   const voll = t => (Array.isArray(t) ? t.some(s => s.t.trim()) : !!t?.trim());
   const ART = {
     titel: x => el('h2', { className: x.rot ? 'rot' : '' }, x.t),
@@ -93,22 +103,39 @@ const Blatt = (() => {
           )
         )
       ),
-    werte: x =>
-      el(
-        'dl',
-        {},
-        x.l.map(([k, v, wichtig]) =>
-          el('div', { className: wichtig ? 'wichtig' : '' }, el('dt', {}, k), el('dd', {}, v))
-        )
-      ),
+    // Was es nicht gibt, steht ab zwei Angaben in einer Zeile. So fällt auf, was es gibt.
+    werte: x => {
+      const fehlt = x.l.filter(([, v, wichtig]) => !wichtig && /^(nein|keine?)$/i.test((v || '').trim())),
+        kurz = fehlt.length > 1 ? fehlt : [];
+      return [
+        kurz.length < x.l.length
+          ? el(
+              'dl',
+              {},
+              x.l
+                .filter(z => !kurz.includes(z))
+                .map(([k, v, wichtig]) =>
+                  el('div', { className: wichtig ? 'wichtig' : '' }, el('dt', {}, k), el('dd', {}, v))
+                )
+            )
+          : null,
+        kurz.length
+          ? el('p', { className: 'fehlt' }, 'Nicht vorhanden: ', el('b', {}, kurz.map(z => z[0]).join(', ')))
+          : null
+      ];
+    },
     // Zum Antippen, was ein Ziel hat, der Rest als Hinweis
     dokumente: x =>
       el(
         'ul',
         { className: 'dokumente' },
-        x.l.map(({ t, u, href }) => {
-          const innen = [el('b', {}, t), u ? el('small', {}, u) : null];
-          return el('li', {}, href ? el('a', { href }, innen) : el('div', {}, innen));
+        x.l.map(({ t, u, href }, _, l) => {
+          // Heissen mehrere gleich, steht gross, was sie unterscheidet
+          const gleiche = u && l.filter(z => z.t === t).length > 1,
+            innen = [el('b', {}, gleiche ? u : t), u ? el('small', {}, gleiche ? t : u) : null],
+            e = href ? el('a', { href }, innen) : el('div', {}, innen);
+          e.dataset.titel = t;
+          return el('li', {}, e);
         })
       ),
     kontakte: x =>
@@ -199,7 +226,7 @@ const Blatt = (() => {
     if (i < 0 || !/plan|karte/i.test(t[i].alt || '')) return null;
     return [t[i - 1]?.a === 'titel' ? i - 1 : i, t[i + 1]?.a === 'legende' ? i + 2 : i + 1];
   }
-  const zeichne = t => t.map(x => ART[x.a](x)),
+  const zeichne = t => t.flatMap(x => ART[x.a](x)).filter(Boolean),
     istTitel = x => x.a === 'titel' || x.a === 'zwischentitel',
     istBild = x => x.a === 'bild' || x.a === 'legende',
     istBreit = x => x.a === 'tabelle' && x.kopf.length > 2;
@@ -323,7 +350,7 @@ const Blatt = (() => {
       const name = dt.textContent,
         dd = dt.nextElementSibling,
         bilder = titel.find(h => h.textContent.startsWith(name) && h.nextElementSibling?.matches('figure')),
-        dok = dokumente.filter(a => a.querySelector('b').textContent === DOKUMENT[name]),
+        dok = dokumente.filter(a => a.dataset.titel === DOKUMENT[name]),
         ziele = bilder ? [bilder.nextElementSibling] : dok;
       if (!ziele.length) continue;
       const zeige = () => {
@@ -351,7 +378,34 @@ const Blatt = (() => {
     }
     return blatt;
   }
-  const zeigen = b => mitZielen(aufbauen(b));
+  /* Am Handy und Tablet führt eine Leiste zu den Abschnitten eines langen Plans. Konzepte haben dafür ihre Kapitel. */
+  const KURZ = {
+      Sofortmassnahmen: 'Sofort',
+      Situationsplan: 'Karte',
+      'Zufahrt und Löschwasser': 'Löschwasser',
+      'Wichtige Dokumente': 'Dokumente'
+    },
+    AB_ABSCHNITTEN = 5;
+  function mitSpruengen(blatt) {
+    const titel = blatt.classList.contains('buch') ? [] : [...blatt.querySelectorAll('h2')];
+    if (titel.length >= AB_ABSCHNITTEN)
+      blatt.querySelector('header').after(
+        el(
+          'nav',
+          { className: 'spruenge', ariaLabel: 'Abschnitte' },
+          // In der Reihenfolge, in der sie am Handy stehen
+          titel.map(h =>
+            el(
+              'button',
+              { type: 'button', onclick: () => h.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+              KURZ[h.textContent] || h.textContent
+            )
+          )
+        )
+      );
+    return blatt;
+  }
+  const zeigen = b => mitSpruengen(mitZielen(aufbauen(b)));
   function aufbauen(b) {
     const wo = b.teile.flatMap((x, i) => (x.kapitel ? [i] : [])),
       buch = wo.length > 1,
@@ -363,7 +417,7 @@ const Blatt = (() => {
         el('small', {}, b.nr),
         el('h1', {}, b.titel),
         b.unter ? el('p', {}, b.unter) : null,
-        b.weg ? symbolknopf('a', 'Route', { href: b.weg, target: '_blank', rel: 'noopener noreferrer' }) : null
+        b.weg ? wortknopf('a', 'Route', { href: b.weg, target: '_blank', rel: 'noopener noreferrer' }) : null
       ),
       fuss = el('footer', {}, b.stand),
       blatt = k
@@ -404,5 +458,5 @@ const Blatt = (() => {
       sprung
     );
   }
-  return { zeigen, el, text, gross, breite, symbolknopf };
+  return { zeigen, el, text, gross, breite, symbolknopf, wortknopf };
 })();

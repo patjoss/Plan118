@@ -162,6 +162,39 @@ module.exports = async schritt => {
       await h.meldung(w, /Waldbrandkarte_Dorfwald/);
       gleich.deepEqual(fs.readdirSync(ziel), ['Waldbrandkarte_Dorfwald.pdf']);
     });
+    await schritt('eine Karte lässt sich online weglassen und bleibt veröffentlicht', async () => {
+      const paket = () =>
+          w.locator('body').evaluate(async () => {
+            const { l, weg } = await window.Werkzeug.paket();
+            return [l.map(x => x.name), weg.length];
+          }),
+        feld = w.locator('#eigen').getByLabel('Auf der Online-Seite zeigen');
+      gleich.deepEqual(await paket(), [['Dorfwald'], 0]);
+      await feld.click();
+      await h.bis(() => karte().online === false);
+      await w.locator('#eigen').getByLabel('Auf der Online-Karte').waitFor({ state: 'detached' });
+      await w.locator('#stand').getByText('Veröffentlicht am').waitFor();
+      gleich.deepEqual(await paket(), [[], 0]);
+      // Rückgängig nimmt nur die Zeichnung zurück
+      await w.locator('#eigen').getByLabel('Notiz auf der Karte').fill('Probe');
+      await w.locator('#b-undo').click();
+      gleich.equal(await feld.isChecked(), false);
+      await w.locator('#b-verwerfen').click();
+      await w.locator('#f-ja').click();
+      await h.meldung(w, 'verworfen');
+      await w.locator('#stand').getByText('Veröffentlicht am').waitFor();
+      await w.locator('#eigen h3', { hasText: 'Online-Seite' }).scrollIntoViewIfNeeded();
+      await h.bild(s, 'wk-online');
+      // In der Liste geht es ohne Öffnen
+      await w.locator('#b-zurueck').click();
+      const inListe = w.getByLabel('Dorfwald auf der Online-Seite zeigen');
+      gleich.equal(await inListe.isChecked(), false);
+      await h.bild(s, 'wk-liste');
+      await inListe.click();
+      await h.bis(() => !('online' in karte()));
+      await w.locator('#tab .marke.gruen').waitFor();
+      gleich.deepEqual(await paket(), [['Dorfwald'], 0]);
+    });
     await schritt('Startseite, Suche und Einstellungen kennen die Karte', async () => {
       await s.getByRole('button', { name: 'Startseite' }).click();
       await s

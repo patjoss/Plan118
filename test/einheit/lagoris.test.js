@@ -1,11 +1,23 @@
 'use strict';
-// Schnittstelle für LAGORIS: eigenes Passwort aus dem Kennwort, Liste nur mit Einsatzplänen
+// Schnittstelle für LAGORIS: eigenes Passwort, das von früher gilt weiter, Liste nur mit Einsatzplänen
 const test = require('node:test'),
   gleich = require('node:assert/strict');
 const lade = import('../../src/huelle/lagoris.js'),
   salz = Buffer.from('0123456789abcdef').toString('base64');
 
-test('LAGORIS: Das Passwort ist auf jedem Computer gleich und wechselt mit dem Kennwort', async () => {
+test('LAGORIS: Ein eigenes Passwort geht vor, das aus dem Kennwort gilt nur, solange es keines gab', async () => {
+  const { geltendes, lagorisPasswort, neuesPasswort } = await lade,
+    kw = 'Tanne-Brücke-Igel-42',
+    pw = neuesPasswort();
+  gleich.match(pw, /^([A-HJ-NP-Z2-9]{5}-){5}[A-HJ-NP-Z2-9]{5}$/);
+  gleich.notEqual(neuesPasswort(), pw);
+  gleich.equal(await geltendes({ salz }, kw, 1000), '');
+  gleich.equal(await geltendes({ salz, lagoris: true }, kw, 1000), await lagorisPasswort(kw, salz, 1000));
+  gleich.equal(await geltendes({ salz, lagoris: true, lagorisPasswort: pw, lagorisSeit: '' }, kw, 1000), pw);
+  // Nach dem Zurücksetzen verloren: lieber keines als ein anderes
+  gleich.equal(await geltendes({ salz, lagoris: true, lagorisSeit: '' }, kw, 1000), '');
+});
+test('LAGORIS: Das Passwort von früher ist auf jedem Computer gleich und wechselt mit dem Kennwort', async () => {
   const { lagorisPasswort } = await lade,
     a = await lagorisPasswort('Tanne-Brücke-Igel-42', salz, 1000);
   gleich.match(a, /^([A-HJ-NP-Z2-9]{5}-){5}[A-HJ-NP-Z2-9]{5}$/);

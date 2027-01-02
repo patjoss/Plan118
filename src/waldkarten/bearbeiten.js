@@ -52,7 +52,9 @@ export function standSetzen(text) {
     abschnitte: frisch(s.gel.abschnitte, zustand.gel.abschnitte),
     zeichen: frisch(s.gel.zeichen, zustand.gel.zeichen)
   };
-  zustand.k = { ...s.k, revision: zustand.k.revision, veroeffentlicht: zustand.k.veroeffentlicht };
+  // Ob die Karte online steht, ist sofort gespeichert und gehört nicht zu «Rückgängig»
+  const { revision, veroeffentlicht, online } = zustand.k;
+  zustand.k = { ...s.k, revision, veroeffentlicht, online };
   quelleText();
   wegeGeaendert();
   angefasst();

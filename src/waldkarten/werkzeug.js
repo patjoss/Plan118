@@ -21,6 +21,7 @@ import {
   karteSpeichern,
   liste,
   listeLaden,
+  onlineSetzen,
   planStand,
   skizzeEntfernen,
   skizzeLaden,
@@ -95,6 +96,21 @@ async function sichern() {
     return (gut = true);
   } finally {
     if (!gut) zustand.geaendert = true;
+  }
+}
+export async function onlineWahl(an) {
+  const k = zustand.k;
+  try {
+    if (!(await selbst.jetzt())) throw new Error($('sicher').textContent);
+    await selbst.exklusiv(async () => {
+      const { online, revision, veroeffentlicht } = await onlineSetzen(k.id, an);
+      k.online = online;
+      // Hat jemand anderes die Karte inzwischen geändert, fragt das nächste Speichern
+      if (revision === (k.revision || 0) + 1) Object.assign(k, { revision, veroeffentlicht });
+    });
+  } finally {
+    if (zustand.k) eigenschaften();
+    standZeigen();
   }
 }
 // Mit art beginnt eine Befahrbarkeitskarte: gleiche Wege und Zeichen, ohne Raster
@@ -295,6 +311,7 @@ export const Werkzeug = (window.Werkzeug = {
     const l = [],
       weg = [];
     for (const o of zustand.karten) {
+      if (o.online === false) continue;
       const v = o.veroeffentlicht;
       if (!v?.datei || !imZiel(v, zustand)) {
         weg.push({ nr: 'Waldbrand', name: o.name, grund: 'noch nicht veröffentlicht' });

@@ -31,7 +31,8 @@ module.exports = async schritt => {
     feld = ({ s }) => s.getByLabel('Kennwort für die Online-Pläne'),
     hoch = ({ s }) => s.getByRole('button', { name: 'Jetzt hochladen' }),
     ergebnis = ({ s }, t) => s.locator('#einstellungen').getByText(t).waitFor({ timeout: 60000 }),
-    lagoris = ({ s }) => s.getByLabel('Passwort für LAGORIS').inputValue();
+    lagoris = ({ s }) => s.getByText('LAGORIS ist eingerichtet').waitFor();
+  let pw;
   try {
     await schritt('bei der ersten Einrichtung wird ein Kennwort festgelegt', async () => {
       await h.einrichten(a, { schutz: true });
@@ -81,11 +82,15 @@ module.exports = async schritt => {
       await hoch(a).click();
       await ergebnis(a, 'Die Online-Seite ist aktualisiert.');
       await h.bis(() => lies().hochgeladen);
-      await a.s.getByLabel('Schnittstelle für LAGORIS').check();
+      await a.s.getByRole('button', { name: 'LAGORIS einrichten' }).click();
+      await a.s.getByRole('button', { name: 'Passwort erstellen', exact: true }).click();
+      pw = await a.s.getByLabel('Passwort für LAGORIS').inputValue();
+      gleich.equal(lies().lagorisPasswort, pw);
+      await a.s.getByRole('button', { name: 'Ist eingetragen' }).click();
       await h.bis(() => zahl() === 2, 60000);
       await hoch(a).waitFor({ timeout: 60000 });
       for (const [n, x] of sftp.dateien)
-        for (const g of [kw, sftp.kennwort]) gleich.ok(!x?.includes(g), `${n} enthält ${g}`);
+        for (const g of [kw, sftp.kennwort, pw]) gleich.ok(!x?.includes(g), `${n} enthält ${g}`);
     });
     await schritt('ein zweiter Computer kennt alles und lädt mit demselben Kennwort hoch', async () => {
       b = await h.start({ ordner: [o] });
@@ -93,7 +98,7 @@ module.exports = async schritt => {
       await online(b);
       gleich.equal(await feld(b).inputValue(), kw);
       await b.s.getByText('Verbunden mit 127.0.0.1 als web').waitFor();
-      gleich.equal(await lagoris(b), await lagoris(a));
+      await lagoris(b);
       await h.bild(b.s, 'zugang-zweiter');
       const { kennung } = paket();
       await hoch(b).click();
@@ -116,10 +121,9 @@ module.exports = async schritt => {
       gleich.equal(lies().kennwort, kw2);
       await online(a);
       gleich.equal(await feld(a).inputValue(), kw2);
-      gleich.equal(await lagoris(a), await lagoris(b));
-      // Die Erinnerung sehen beide, und einer erledigt sie für alle
-      await a.s.getByRole('button', { name: 'Ist eingetragen' }).click();
-      await h.bis(() => !lies().lagorisNeu);
+      // LAGORIS behält sein Passwort
+      await lagoris(a);
+      gleich.equal(lies().lagorisPasswort, pw);
       await a.s.getByLabel('Nach dem Veröffentlichen automatisch').check();
       await h.bis(() => a.s.evaluate(() => plan118.auftrag('serverStand').then(x => x.wert.auto)));
       const n = zahl();
@@ -178,7 +182,7 @@ module.exports = async schritt => {
       'Kennwort der Organisation: Zugangsdaten verschlüsselt, der dritte Computer wird danach gefragt',
       async () => {
         const text = () => fs.readFileSync(datei, 'utf8'),
-          geheimes = [kw2, sftp.kennwort, org1, org2],
+          geheimes = [kw2, sftp.kennwort, org1, org2, pw],
           { kennung } = paket();
         await a.s.locator('#nav').getByRole('button', { name: 'Startseite' }).click();
         await h.einstellung(a.s, 'Kennwort der Organisation');
@@ -214,6 +218,7 @@ module.exports = async schritt => {
         await c.s.getByRole('heading', { name: 'Zuletzt bearbeitet' }).waitFor();
         await online(c);
         gleich.equal(await feld(c).inputValue(), kw2);
+        await lagoris(c);
         await hoch(c).click();
         await ergebnis(c, /Online ist schon alles aktuell|Die Online-Seite ist aktualisiert/);
         gleich.equal(paket().kennung, kennung);
@@ -285,7 +290,9 @@ module.exports = async schritt => {
         await b.s.getByLabel('Bisheriges Kennwort').fill(org2);
         await b.s.getByRole('button', { name: 'Kennwort entfernen' }).click();
         await b.s.locator('dialog').getByRole('button', { name: 'Entfernen' }).click();
-        await h.bis(() => lies().kennwort === kw2 && lies().server.kennwort === sftp.kennwort);
+        await h.bis(
+          () => lies().kennwort === kw2 && lies().lagorisPasswort === pw && lies().server.kennwort === sftp.kennwort
+        );
         a.fehler.splice(
           0,
           Infinity,

@@ -14,7 +14,7 @@ import { Ablage } from '../gemeinsam/ablage.js';
 import { Organisation } from '../gemeinsam/organisation.js';
 import { frage, zeichnung } from './grund.js';
 import { Huelle, WERKZEUGE } from './huelle.js';
-import { lagorisListe, lagorisPasswort } from './lagoris.js';
+import { geltendes, lagorisListe } from './lagoris.js';
 import { auftrag } from './speicherort.js';
 
 export const RUNDEN = 600000;
@@ -147,7 +147,7 @@ export function aufServer({ selbst, zuSchwach, ersetzen }) {
         !ersetzen &&
         !(await frage(
           'Kennwort der Online-Seite ersetzen?',
-          'Auf dem Webserver gilt ein anderes Kennwort als das eingetragene. Ersetzt du es, kommt mit dem bisherigen niemand mehr auf die Seite, auch LAGORIS nicht. Kennst du das bisherige, brich ab und trage es ein.',
+          'Auf dem Webserver gilt ein anderes Kennwort als das eingetragene. Ersetzt du es, kommt mit dem bisherigen niemand mehr auf die Seite. Kennst du das bisherige, brich ab und trage es ein.',
           'Ersetzen'
         ))
       )
@@ -224,7 +224,7 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
     },
     wurzel = Ablage.wurzel('arbeit', '');
   const salz = await salzHolen(e, wurzel),
-    lagoris = !!e.online?.lagoris;
+    lagoris = await geltendes({ ...e.online, salz }, kennwort, RUNDEN);
   const alles = [],
     weg = [];
   for (const [name, , titel] of WERKZEUGE) {
@@ -251,7 +251,7 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
       `Es ist noch nichts veröffentlicht. Ins Online-Paket kommen nur veröffentlichte ${weitere ? 'Pläne' : 'Einsatzpläne'}.`
     );
   const salzB = Uint8Array.from(atob(salz), c => c.charCodeAt(0)),
-    k = await schluesselAus(kennwort, salzB, lagoris),
+    k = await schluesselAus(kennwort, salzB, !!lagoris),
     nenne = await namensgeber(kennwort, salzB),
     drin = new Set(),
     tag = new Date(),
@@ -359,7 +359,7 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
     ),
     liste = { org: Organisation.name(org), logo: orgLogo, farbe, aufFarbe, symbole, l: V },
     plaene = lagoris && lagorisListe(fuerLagoris),
-    gleich = await nenne(text(JSON.stringify(plaene ? [liste, plaene] : liste)));
+    gleich = await nenne(text(JSON.stringify(plaene ? [liste, plaene, lagoris] : liste)));
   // Fehlt eine Datei im Programm, darf sie nie leer auf der Seite landen
   const holen = async n => {
     const r = await fetch('fremd/' + n),
@@ -412,7 +412,7 @@ export async function bauen({ kennwort, inhalt, weitere, e, melden, abbruch, zie
   if (plaene) {
     const lSalz = b64((await crypto.subtle.digest('SHA-256', new Uint8Array([...salzB, 1]))).slice(0, 16)),
       kL = await schluesselAus(
-        await lagorisPasswort(kennwort, salz, RUNDEN),
+        lagoris,
         Uint8Array.from(atob(lSalz), c => c.charCodeAt(0))
       ),
       inhaltL = {

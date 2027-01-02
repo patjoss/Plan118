@@ -71,7 +71,7 @@ module.exports = async schritt => {
       await s.getByRole('button', { name: 'Jetzt hochladen' }).click();
       // Das Ergebnis steht beim Webserver, nicht beim ZIP
       await s
-        .locator('.einstkarte', { hasText: 'Direkt auf den Webserver' })
+        .locator('.einstkarte', { has: s.locator('.online-stand') })
         .getByText('Die Online-Seite ist aktualisiert.')
         .waitFor({ timeout: 60000 });
       await h.bild(s, 'on-server');
@@ -93,6 +93,18 @@ module.exports = async schritt => {
       gleich.ok(![...sftp.dateien.keys()].some(n => n.includes('plaene-2026')));
     });
     await schritt('ein schwaches Kennwort von früher gilt weiter, ein neues schwaches nicht', async () => {
+      // Ist der Webserver verbunden, steht der Knopf zuoberst
+      gleich.equal(
+        await s.locator('#e-inhalt > section').first().getByRole('button', { name: 'Jetzt hochladen' }).count(),
+        1
+      );
+      const nochNicht = s.getByText('Die Änderung gilt erst, wenn die Seite hochgeladen ist.');
+      gleich.ok(await nochNicht.isHidden());
+      await s.getByLabel('Ohne Dossiers').check();
+      await nochNicht.waitFor();
+      await h.bild(s, 'on-noch-nicht');
+      await s.getByLabel('Alles', { exact: false }).first().check();
+      await nochNicht.waitFor({ state: 'hidden' });
       const feld = s.getByLabel('Kennwort für die Online-Pläne'),
         hoch = s.getByRole('button', { name: 'Jetzt hochladen' }),
         n = zahl(),
@@ -130,9 +142,10 @@ module.exports = async schritt => {
       a.fehler.splice(0, Infinity, ...a.fehler.filter(x => !/mindestens 16 Zeichen/.test(x))); // gewollt
     });
     await schritt(
-      'LAGORIS bekommt Adresse und eigenes Passwort und liest damit die Liste und das Dossier',
+      'LAGORIS bekommt ein eigenes Passwort, das nur einmal dasteht, und liest damit die Liste und das Dossier',
       async () => {
-        const schalter = s.getByLabel('Schnittstelle für LAGORIS'),
+        const einrichten = s.getByRole('button', { name: 'LAGORIS einrichten' }),
+          fertig = () => s.getByRole('button', { name: 'Jetzt hochladen' }).waitFor({ timeout: 60000 }),
           datei = n => sftp.dateien.get('plaene-seite/' + n),
           paket = () => JSON.parse(String(datei('paket.json'))),
           auf = (b, k) => {
@@ -141,24 +154,41 @@ module.exports = async schritt => {
             return Buffer.concat([c.update(b.subarray(12, -16)), c.final()]);
           },
           n = zahl();
-        gleich.ok(await schalter.isDisabled());
+        gleich.ok(await einrichten.isDisabled());
         await s.getByText('Zuerst unter «Verbindung ändern» die Adresse der Seite eintragen.').waitFor();
         await s.getByRole('button', { name: 'Verbindung ändern' }).click();
         const d = s.locator('dialog').first();
         await d.getByLabel('Adresse der Seite').fill('https://127.0.0.1:1/plaene');
         await d.getByRole('button', { name: 'Verbindung prüfen' }).click();
         await d.waitFor({ state: 'detached' });
-        await schalter.check();
+        const fenster = async () => {
+          await s.getByRole('button', { name: 'Passwort erstellen', exact: true }).click();
+          const wert = await s.getByLabel('Passwort für LAGORIS').inputValue();
+          gleich.equal(await s.getByLabel('Adresse für LAGORIS').inputValue(), 'https://127.0.0.1:1/plaene/');
+          await s.keyboard.press('Escape');
+          await s.getByText('Das Passwort steht nur jetzt da.').waitFor();
+          await h.bild(s, 'on-lagoris-passwort');
+          await s.getByRole('button', { name: 'Ist eingetragen' }).click();
+          await s.getByLabel('Passwort für LAGORIS').waitFor({ state: 'detached' });
+          gleich.ok(!(await s.locator('body').innerHTML()).includes(wert));
+          return wert;
+        };
+        await einrichten.click();
+        await h.bild(s, 'on-lagoris-fenster');
+        const pw = await fenster();
         await h.bis(() => zahl() === n + 1, 60000);
-        gleich.equal(await s.getByLabel('Adresse für LAGORIS').inputValue(), 'https://127.0.0.1:1/plaene/');
-        const pw = await s.getByLabel('Passwort für LAGORIS').inputValue(),
-          z = paket().lagoris;
         gleich.match(pw, /^([A-Z2-9]{5}-){5}[A-Z2-9]{5}$/);
         gleich.ok(!JSON.stringify(paket()).includes(pw));
-        await s.getByLabel('Passwort für LAGORIS').scrollIntoViewIfNeeded();
-        await h.bild(s, 'on-lagoris');
-        const kL = crypto.pbkdf2Sync(pw, Buffer.from(z.salz, 'base64'), z.runden, 32, 'sha256'),
-          l = JSON.parse(String(auf(datei(z.datei), kL)));
+        gleich.equal(gemeinsam().lagorisPasswort, pw);
+        const liste = kennwort => {
+            const z = paket().lagoris;
+            return JSON.parse(
+              String(
+                auf(datei(z.datei), crypto.pbkdf2Sync(kennwort, Buffer.from(z.salz, 'base64'), z.runden, 32, 'sha256'))
+              )
+            );
+          },
+          l = liste(pw);
         gleich.equal(l.lagoris, 1);
         gleich.equal(l.plaene.length, 1);
         gleich.ok(l.plaene[0].nr.endsWith(nr));
@@ -170,28 +200,45 @@ module.exports = async schritt => {
         gleich.equal(String(pdf.subarray(0, 5)), '%PDF-');
         await h.bis(() => s.evaluate(() => plan118.auftrag('serverStand').then(x => !x.wert.offen)));
         await s.getByRole('button', { name: 'Jetzt hochladen' }).waitFor({ timeout: 60000 });
-        // Ein neues Kennwort ändert das Passwort für LAGORIS. Das steht da, bis jemand es dort eingetragen hat
-        const neu = s.getByText('Trage es dort ein, sonst holt LAGORIS keine Einsatzpläne mehr.'),
-          feld = s.getByLabel('Kennwort für die Online-Pläne');
-        gleich.equal(await neu.count(), 0);
-        for (const [i, k] of ['Lerche-Brunnen-Kessel-73', kw].entries()) {
-          await feld.fill(k);
-          await s.getByRole('button', { name: 'Jetzt hochladen' }).click();
-          await h.bis(() => zahl() === n + 2 + i, 60000);
-          await neu.waitFor({ timeout: 60000 });
-          await s.getByRole('button', { name: 'Jetzt hochladen' }).waitFor({ timeout: 60000 });
-          gleich.equal((await s.getByLabel('Passwort für LAGORIS').inputValue()) === pw, k === kw);
-          if (!i) {
-            await neu.scrollIntoViewIfNeeded();
-            await h.bild(s, 'on-lagoris-neu');
-          }
-          await s.getByRole('button', { name: 'Ist eingetragen' }).click();
-          await neu.waitFor({ state: 'detached' });
-        }
-        gleich.ok(!gemeinsam().lagorisNeu);
-        // Ausschalten nimmt die Liste vom Webserver
-        await schalter.uncheck();
+        // Nach dem Hochladen zeichnet sich der Teil nochmals
+        const da = s.getByText('LAGORIS ist eingerichtet');
+        await h.bis(() => da.evaluate(e => (e.scrollIntoView({ block: 'center' }), true)).catch(() => false));
+        await h.bild(s, 'on-lagoris');
+        // Ein neues Kennwort der Seite lässt LAGORIS in Ruhe, auch mit dem Passwort von früher, das aus dem Kennwort entstand
+        const feld = s.getByLabel('Kennwort für die Online-Pläne');
+        await feld.fill('Lerche-Brunnen-Kessel-73');
+        await s.getByRole('button', { name: 'Jetzt hochladen' }).click();
+        await h.bis(() => zahl() === n + 2, 60000);
+        await fertig();
+        gleich.equal(liste(pw).plaene.length, 1);
+        await h.bis(() => gemeinsam().kennwort !== kw);
+        setze(x => {
+          delete x.lagorisPasswort;
+          delete x.lagorisSeit;
+        });
+        await s.getByRole('button', { name: 'Jetzt hochladen' }).click();
+        await h.bis(() => zahl() === n + 3, 60000);
+        await fertig();
+        const { lagorisPasswort } = await import('../../src/huelle/lagoris.js'),
+          frueher = await lagorisPasswort('Lerche-Brunnen-Kessel-73', gemeinsam().salz, 600000);
+        gleich.equal(liste(frueher).plaene.length, 1);
+        await feld.fill(kw);
+        await s.getByRole('button', { name: 'Jetzt hochladen' }).click();
         await h.bis(() => zahl() === n + 4, 60000);
+        await fertig();
+        gleich.equal(liste(frueher).plaene.length, 1);
+        // Ein neues Passwort sperrt das bisherige aus
+        await s.getByRole('button', { name: 'Neues Passwort erstellen' }).click();
+        const neu = await fenster();
+        await h.bis(() => zahl() === n + 5, 60000);
+        await fertig();
+        gleich.equal(liste(neu).plaene.length, 1);
+        gleich.throws(() => liste(frueher));
+        // Ausschalten nimmt die Liste vom Webserver
+        await s.getByRole('button', { name: 'Ausschalten' }).click();
+        await s.locator('dialog').getByRole('button', { name: 'Ausschalten' }).click();
+        await h.bis(() => zahl() === n + 6, 60000);
+        gleich.ok(!Object.keys(gemeinsam()).some(k => k.startsWith('lagoris')));
         gleich.equal(paket().lagoris, undefined);
         await s.getByRole('button', { name: 'Jetzt hochladen' }).waitFor({ timeout: 60000 });
         basis = zahl();
